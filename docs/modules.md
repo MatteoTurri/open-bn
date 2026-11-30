@@ -21,7 +21,7 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | module | size | notes |
 |---|---:|---|
 | `top` | 66,892 | the Top Menu: Small natives (`topIsp*` read `/opt0/bn/sysconf/ispch`) |
-| `photo` | 23,380 | |
+| `photo` | 23,380 | the photo list, dates of the database and Shift-JIS/UTF-8 conversions for the pages |
 | `moviedata` | 58,736 | |
 | `netconf` | 83,396 | |
 | `download` | 150,696 | |
@@ -104,7 +104,7 @@ fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 
 ## State
 
-Only `top` is decompiled. The other twelve modules are still to be decompiled: `photo`,
+`top` and `photo` are decompiled. The other eleven modules are still to be decompiled:
 `moviedata`, `netconf`, `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`,
 `player` and the ATOK engine (`atokcodeconv`, `atok12engine`). The scripts already name the
 natives of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
@@ -112,6 +112,7 @@ natives of each library after its module (`src/bnx/include/<library>.inc`, `docs
 | module | named | unnamed | universe | matched | skipped | anomalies |
 |---|---:|---:|---:|---:|---:|---|
 | `top` | 135 | 42 (12,816 B) | 177 functions, 36,244 B | 177 (36,244 B) | 0 | 496 B of linker lazy-binding stubs at the end of `.text` |
+| `photo` | 15 | 17 (7,696 B) | 32 functions, 15,240 B | 32 (15,240 B) | 0 | 400 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -166,3 +167,26 @@ keeps it, ours read a pointer and dropped it. The kit's `libgcc.a`, built by the
 the same function as `top.so` (25/25 rows). The toolchain carries the upstream fix that initializes
 `nonnull` to 0 (`docker/patches/cp-rtti-nonnull.patch`, `docs/compiler.md`), and with it the
 function matches the original.
+
+### `photo`
+
+`photo.so` has 15,688 B of `.text`, 292 B of `.rodata`, 200 B of `.data`, base address
+`0x5ffe0000`, SHA1 `cde8eecff46d8d9a133e7bdf47a91a12402ff80b` when linked. Its units
+(`config/modules/photo/units.txt`) are `crtstuff.c`, `src/modules/photo/photo.cpp` and
+`crtstuff_end.c`: no libgcc members, and no `.gcc_except_table` (the unit is built with
+`-fno-exceptions`, `.eh_frame` holds only the terminator). `photo.cpp` holds `Init`/`Exit` (they
+switch the USB keyboard key table and set `BB_USB_MEDIACHECK`), the seven natives of
+`src/bnx/include/photo.inc` (a `vector<string>` of photo paths, `photoDateGetFromDB`, the
+Shift-JIS/UTF-8 conversions through `sceCcc*`), and the STL copies they instantiate.
+
+The order of the linkonce copies in `.text` and `.data` is decided by the headers alone. Like
+`top.cpp`, `photo.cpp` includes `app/stringutil.h` without using it: the inline constructors of
+`StringUtil` request `Rep::clone` and `replace` first, and the allocator copies, requested from
+inside `clone`, come out just before it, as in the original. The same order fixed the form of
+the inline three-argument `Variables::GetVariable` of `src/app/variables.h`, which no caller
+uses and which bn proves only indirectly (all 13 original units that name `9Variables` carry the
+`"out of memory"` literal of `_S_oom_malloc`). Any inline there that inserts into a
+`list<string>` expands the allocator at the include: in `.text` it puts `_S_oom_malloc`,
+`_S_chunk_alloc` and `_S_refill` after `clone` and `replace`, in `.data` `_S_free_list` and
+`_S_node_allocator_lock` before `__malloc_alloc_oom_handler`. The form that returns the first
+value or the default only copies strings, keeps bn identical and gives the order of `photo.so`.
