@@ -104,15 +104,16 @@ fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 
 ## State
 
-`top` and `photo` are decompiled. The other eleven modules are still to be decompiled:
-`moviedata`, `netconf`, `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`,
-`player` and the ATOK engine (`atokcodeconv`, `atok12engine`). The scripts already name the
+`top`, `photo` and `moviedata` are decompiled. The other ten modules are still to be decompiled:
+`netconf`, `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`, `player` and the
+ATOK engine (`atokcodeconv`, `atok12engine`). The scripts already name the
 natives of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
 |---|---:|---:|---:|---:|---:|---|
 | `top` | 135 | 42 (12,816 B) | 177 functions, 36,244 B | 177 (36,244 B) | 0 | 496 B of linker lazy-binding stubs at the end of `.text` |
 | `photo` | 15 | 17 (7,696 B) | 32 functions, 15,240 B | 32 (15,240 B) | 0 | 400 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -190,3 +191,25 @@ uses and which bn proves only indirectly (all 13 original units that name `9Vari
 `_S_chunk_alloc` and `_S_refill` after `clone` and `replace`, in `.data` `_S_free_list` and
 `_S_node_allocator_lock` before `__malloc_alloc_oom_handler`. The form that returns the first
 value or the default only copies strings, keeps bn identical and gives the order of `photo.so`.
+
+### `moviedata`
+
+`moviedata.so` has 32,792 B of `.text`, 1,124 B of `.rodata`, 552 B of `.data`, base address
+`0x5ffe0000`, SHA1 `9159c5f12c22b9dc55b6437a9a345366af0059f2` when linked. Its units
+(`config/modules/moviedata/units.txt`) are the libgcc members of `top` plus two more, `L_op_new`
+of `cp/new1.cc` (`__builtin_new`, `src/modules/libgcc/rt_opnew.cc`) and `cp/new.cc`
+(`set_new_handler`, `bad_alloc`, the placement `operator new`), and the Sony unit
+`src/modules/moviedata/moviedata.cpp`. It holds `Init`/`Exit` (empty) and the two natives of the
+module: `moviedataReadStart` starts a bn `thJob` that reads one user data entry of a movie file,
+kept as a string or made into a texture (a TIM2 image) when the job is done (the scripts read
+entry 0, the title, and entry 3, the thumbnail); `moviedataReadSync` returns the result. The
+per-script state, `MoviedataData`, is user data `"_MVD"` of the script,
+as `ImgData` of `src/natives/natives_img.cpp` is in bn.
+
+The order of the linkonce copies is decided by the first inline that requests them, as for
+`photo`, but here without `app/stringutil.h`: the inline constructor of `MoviedataData`, declared
+right after `<string>` and before the headers of bn, default-constructs its `string` member and
+requests `nilRep`, then `Rep::clone` with the allocator copies; `lexicographical_compare` comes
+only after, from the `<vector>` that `thread/thjob.h` includes. That gives the original order in
+`.text` (`_S_oom_malloc`, `_S_chunk_alloc`, `_S_refill`, `clone`, `lexicographical_compare`) and
+in `.data` (`nilRep` before the allocator data).
