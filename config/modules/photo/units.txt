@@ -1,0 +1,7 @@
+# Compilation units of the module photo.so (BN_TARGET=photo), same format as config/units.txt:
+#   source | cflags | asflags | skip
+# Sources shared with bn (ref/) are listed by their path; module code goes in src/modules/photo/.
+# Order: the order of the units in the module's .text.
+ref/gcc-2.95.2/crtstuff.c |  |  |
+src/modules/photo/photo.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG |  | 
+ref/gcc-2.95.2/crtstuff_end.c |  |  |

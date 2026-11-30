@@ -91,8 +91,9 @@ def parse_frames(b):
 class Orig:
     def __init__(self):
         self.elf = Elf(os.path.join(ROOT, TARGET.elf))
-        self.sec = {n: self.elf.by_name[n] for n in SECS}
-        self.raw = {n: self.elf.bytes_of(self.sec[n]) for n in SECS}
+        # A module built with -fno-exceptions has no .gcc_except_table (photo.so): an absent section is empty.
+        self.sec = {n: self.elf.by_name.get(n, {'addr': 0, 'size': 0}) for n in SECS}
+        self.raw = {n: self.elf.bytes_of(self.sec[n]) if n in self.elf.by_name else b'' for n in SECS}
         self.frames = parse_frames(self.raw['.eh_frame'])
         # pc_begin -> [FDE offset]
         self.fde_by_pc = {}
