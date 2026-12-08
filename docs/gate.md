@@ -84,6 +84,13 @@ branch targets relative, GOT/`$gp` offsets and relocations masked, and the local
 collapsed into the CALL16 form. Two functions match when the normalized rows are identical. The
 original side is disassembled once and cached in `build/cache/`, keyed by the hash of the normalizer.
 
+A name that several units emit (a `.gnu.linkonce` copy of a template or an inline) is reported with
+the result of the last unit in `units.txt` that is not skipped for it, and a difference in any other copy
+fails the gate. The linker keeps the first copy in link order, which for a module is the order of
+`units.txt` and for `bn` is the order `tools/relink/link_order.py` computes from the addresses. So for
+`bn` the copy that is linked may not be the one reported: today every copy matches, and a copy that
+stopped matching would fail the gate anyway, but its result would be credited to another unit.
+
 ### Identity of the static functions
 
 A local function of an object has no name in the binary, so the gate decides which original address
