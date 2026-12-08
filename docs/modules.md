@@ -34,6 +34,70 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `atokcodeconv` | 216,744 | ATOK engine (JustSystems): code conversion; no `FuncTable` |
 | `atok12engine` | 2,514,788 | ATOK engine (JustSystems): the conversion engine; no `FuncTable` |
 
+### Builds with symbols: BB Navigator 0.10
+
+The modules above are stripped. The prerelease *PlayStation BB Navigator Version 0.10
+(Japan)* ships four modules that are not: their `.symtab` names the static functions, and
+those statics are C++ functions, so their mangled names also give their parameter types.
+They are a different build from the Definitive Patch modules (other addresses, other code),
+so they give names, signatures and types, never bytes to compare.
+
+| module | size | sha1 | debug data |
+|---|---:|---|---|
+| `netconf` | 93,131 | `9166ea4bac8cbadf5f4b05427272e867a210df2f` | `.symtab`: 208 functions, 74 of them static |
+| `ispconf` | 175,655 | `9f43666780d55abb36584e633c635d6fd8b9705e` | `.symtab`: 217 functions, 77 of them static |
+| `browser` | 196,763 | `f171104ff3a89e00b76467365933046bcaefaaff` | `.symtab` and `.mdebug` (its stabs are mostly libgcc's); not among the Definitive Patch modules |
+| `player` | 1,687,696 | `0b66b1eaa34bdaf99e254e37b77d7911067dc6ef` | `.symtab` (1,869 functions) and `.mdebug` with full stabs: types, structs, enums, about thirty source files (`player.cpp`, `PlayControl.cpp`, `cdp_*.c`, `hdp_*.c`, `tc_*.c`, ...) |
+
+`config/modules/netconf/bbnav010_symbols.txt` and `config/modules/ispconf/bbnav010_symbols.txt`
+list every function and object of the 0.10 `.symtab` (address, size, type, bind, name); no
+tool reads them. What they show against the Definitive Patch:
+
+- `netconf`: the 135 exported functions of the Definitive Patch module are all in 0.10. The
+  statics are the natives (`_netConfOpen__FP5__amxPi` and the others; `Open`, `Close`,
+  `Default`, `Backup`, `Restore`, `Detect` and `Test` have an `_async` twin),
+  `_netconf_read_dev`/`_netconf_read_ifc` (on a `NET_CONFIG`), the `_file_*` helpers,
+  `_call_netcfg`, `_call_cpnc`, `_parse_main`, `_parse_bnupdate`, `_read_bnupdate`,
+  `_connect_test` (a `sockaddr_in`), `_send_command`, `_thread_main`.
+- `ispconf`: 133 of the 142 exported functions are in 0.10. The 9 missing are instances of
+  `map<string,string>` and `vector<string>` (the `_Rb_tree` `insert_unique`, `lower_bound`,
+  `_M_erase`, `_M_insert`, `vector::_M_insert_aux`, `string::compare`, the `pair` destructor,
+  `__uninitialized_copy_aux`): the Definitive Patch module uses a map and a vector of strings
+  that 0.10 does not. The statics are the natives (`_ispConfInit`, `_ispConfInstall` with its
+  `_async` twin, ...), the parsers of the downloaded files with one `_func_*` per key
+  (`_parse_isp` with `_func_isp_*`, `_parse_config` with `_func_config_*`, `_parse_dnas` with
+  `_func_dnas_*`), the downloads (`_download_file`, `_download_channel`, `_download_config`,
+  `_download_dnas`, `_download_isp`), `_decode_base64`, the channel database (`_db_init`,
+  `_db_exit` on a `thDBAccess`, `_check_channel`, `_insert_channel`, `_insert_script_key`) and
+  the DNAS slots (`_read_dnas_slot`, `_remove_dnas_slot`).
+
+The disc is in the archive.org item `sony_playstation2_p` (Redump), which can be downloaded
+only with an archive.org account: `PlayStation BB Navigator - Version 0.10 (Prerelease)
+(Japan) (Disc 1).zip`, 690,129,786 bytes, md5 `800c138ab41540844a0d622aa999bf72` (Disc 2 is
+not needed). The modules are four layers down; the installer `HDDINST.ELF` on the disc has
+its symbols, and the format below comes from it (`UDUsePackFile`, `UDReadPackFile`,
+`KUL_Decrypt`, `KUL_Rand_PDES`, `pseudoDES`):
+
+1. The zip holds one `MODE2/2352` track: each 2352-byte sector carries 2048 bytes of data at
+   offset 24, which gives an ISO 9660 image.
+2. On the ISO, `FILESB/INSTALL.PAK` is an `fpkr` archive. Header (16 bytes): magic `fpkr`,
+   big-endian 16-bit version at 4; from version 2 the bytes 6-7, 8-11 and 12-15 are encrypted
+   in that order with one key stream seeded `0x8098967f`. Little-endian words: 8 is the
+   sector size (0x800), 12 the number of entries. The entries (288 bytes each) follow,
+   encrypted as one stream seeded `count | 0x80000000`. Entry: word 0 flags (bit 31: the data
+   is encrypted), word 4 first sector, word 8 size, the type at 12 (`fpkr`), a CRC at 20, the
+   name at 32 as a length byte followed by the characters. The data of an entry is at
+   `sector * 0x800`, encrypted with a stream seeded `size | 0x80000000`.
+3. The cipher is an XOR with `ran4` of *Numerical Recipes in C* (2nd ed., §7.5) returning the
+   integer: a negative seed `s` starts the state at (counter 1, `-s`), each call runs `psdes`
+   (4 rounds, the book's constants) on (`-s`, counter) and increments the counter. Each call
+   gives four key bytes, the low bytes of `r >> 3`, `r >> 2`, `r >> 1`, `r`.
+4. The entry `linux_p4.daz` (266 MB) is a zlib stream; inflated, it is the 512 MB image of
+   the APA partition `__linux.4`, and the file system inside it is ReiserFS 3 (4096-byte
+   blocks) starting at offset `0x3FF000`, its superblock at `0x40F000`. Recent Linux kernels
+   no longer have ReiserFS; reading it means walking its tree from the root block of the
+   superblock. The modules are in `/bn/modules/`.
+
 ## Layout: one `modules/<name>` folder per root
 
 The tools take their paths from `tools/target.py`; the target is chosen with
@@ -104,9 +168,9 @@ fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 
 ## State
 
-`top`, `photo` and `moviedata` are decompiled. The other ten modules are still to be decompiled:
-`netconf`, `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`, `player` and the
-ATOK engine (`atokcodeconv`, `atok12engine`). The scripts already name the
+`top`, `photo`, `moviedata` and `netconf` are decompiled. The other nine modules are still to be
+decompiled: `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`, `player` and the ATOK
+engine (`atokcodeconv`, `atok12engine`). The scripts already name the
 natives of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
@@ -114,6 +178,7 @@ natives of each library after its module (`src/bnx/include/<library>.inc`, `docs
 | `top` | 135 | 42 (12,816 B) | 177 functions, 36,244 B | 177 (36,244 B) | 0 | 496 B of linker lazy-binding stubs at the end of `.text` |
 | `photo` | 15 | 17 (7,696 B) | 32 functions, 15,240 B | 32 (15,240 B) | 0 | 400 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `netconf` | 135 | 95 (27,172 B) | 230 functions, 50,784 B | 230 (50,784 B) | 0 | 1,264 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -213,3 +278,27 @@ requests `nilRep`, then `Rep::clone` with the allocator copies; `lexicographical
 only after, from the `<vector>` that `thread/thjob.h` includes. That gives the original order in
 `.text` (`_S_oom_malloc`, `_S_chunk_alloc`, `_S_refill`, `clone`, `lexicographical_compare`) and
 in `.data` (`nilRep` before the allocator data).
+
+### `netconf`
+
+`netconf.so` has 52,512 B of `.text`, 3,780 B of `.rodata`, 784 B of `.data`, base address
+`0x5ffe0000`, SHA1 `70e158bf3bc5ec0d701d82b3d917332f2741eb98` when linked. Its libgcc members are
+those of `top`. The Sony code is two units, told apart by the 16-byte alignment of the second
+(functions inside a unit are 8-aligned), in the same order as the 0.10 build, whose names and
+signatures they keep:
+
+- `src/modules/netconf/netconf_file.cpp` (with `netconf_file.h`): the reader and writer of Sony's netcnf
+  settings files (a `[device]` and a `[network]` section) into a `NET_CONFIG`.
+- `src/modules/netconf/netconf.cpp`: `Init`/`Exit`, which start and stop the thread of the module,
+  the 19 natives of `src/bnx/include/netconf.inc` with the `_async` workers they queue on that
+  thread, and the helpers they use: `ps2netcfg` and `ps2cpnc` run with `fork`/`execv`, the copies to
+  and from the memory card, the test connection to the server of the system update.
+
+Both units are built without `-DNDEBUG`: the `.rodata` of each holds the assert strings of
+`<std/bastring.cc>` from its own copies of the `string` members, even where the linker keeps the copy
+of the other unit. `NET_CONFIG` is a typedef of an unnamed struct: its implicit constructor and
+destructor, used by the global `netconf`, are local symbols (`__4$_36` in 0.10). `netconf.cpp`
+includes `http/httpfile.h` for the URL parser of the update server; its inline `File` members put the
+empty string first in the unit's `.rodata`. `<netinet/in.h>` compiles only with the kit's headers seen
+as system headers (`docs/compiler.md`, Headers).
+

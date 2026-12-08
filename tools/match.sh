@@ -86,13 +86,13 @@ mkdir -p "$OUT"
 rm -f "$OUT/orig.txt" "$OUT/ours.txt"   # never leave stale listings behind if the compilation fails
 
 # --- compilation ------------------------------------------------------------
-INC_C="-nostdinc -Isrc -I$I/fixinc -I$I/ginclude -Idocker/kit/rootfs/usr/include"
+INC_C="-nostdinc -Isrc -I$I/fixinc -I$I/ginclude -isystem docker/kit/rootfs/usr/include"
 # libstdc++ headers from the path of Sony's installation (`__FILE__` of the asserts of
 # <std/bastring.cc>), as in the gate: tools/check.py, CROSS_CXX
 CROSS_CXX=/usr/cross/mipsEEel-linux/include/g++-3
 [ -e "$CROSS_CXX" ] || { mkdir -p "$(dirname "$CROSS_CXX")" && ln -sfn "$(pwd)/$I/libstdc++" "$CROSS_CXX"; } 2>/dev/null
 [ -e "$CROSS_CXX/std/bastring.h" ] || { echo "error: link $CROSS_CXX not created: old image? rerun make env" >&2; exit 2; }
-INC_CXX="-nostdinc -Isrc -I$I/fixinc -I$CROSS_CXX -I$I/libstdc++/stl -I$I/libstdc++/std -I$I/cpinc -I$I/libio -I$I/ginclude -Idocker/kit/rootfs/usr/include"
+INC_CXX="-nostdinc -Isrc -I$I/fixinc -I$CROSS_CXX -I$I/libstdc++/stl -I$I/libstdc++/std -I$I/cpinc -I$I/libio -I$I/ginclude -isystem docker/kit/rootfs/usr/include"
 
 case "$SRC" in
     *.cpp|*.cc|*.cxx|*.C) CC="$TOOL/g++"; INC="$INC_CXX" ;;
@@ -108,7 +108,7 @@ python3 tools/extract_assets.py > /dev/null || { python3 tools/extract_assets.py
 # the unit's -I flags go in front of the kit sysroot (as in tools/check.py: unit_includes_first)
 UINC=$(printf '%s\n' $EXTRA | grep '^-I' | tr '\n' ' ')
 EXTRA=$(printf '%s\n' $EXTRA | grep -v '^-I' | tr '\n' ' ')
-INC=$(printf '%s' "$INC" | sed "s|-Idocker/kit/rootfs/usr/include|$UINC-Idocker/kit/rootfs/usr/include|")
+INC=$(printf '%s' "$INC" | sed "s|-isystem docker/kit/rootfs/usr/include|$UINC-isystem docker/kit/rootfs/usr/include|")
 sh -c "$(python3 tools/srcpath.py "$SRC" "$CC -B$TOOL/ -S -O2 $INC $EXTRA -o $OUT/out.s")"
 
 # DNAS (docs/dnas.md): the protection scaffolding is substituted into the .s

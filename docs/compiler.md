@@ -29,7 +29,12 @@ rest, from the kit's sources and patch. gas assembles with `-mips2 -m5900`. Dema
 **Headers.** The kit's glibc and kernel headers (`make kit`, `docker/kit/rootfs`) and the C++ headers
 of the period (libstdc++, libio, `ginclude`, from the patched gcc tree: `make headers`). In the
 original build the libstdc++ headers were under `/usr/cross/mipsEEel-linux/include/g++-3/` (the path of
-`bastring.cc` is in `.rodata`).
+`bastring.cc` is in `.rodata`). The kit's sysroot is passed with `-isystem`, as the sysroot of the
+cross compiler is a system directory: g++ 2.95 tolerates in a system header what it rejects in a user
+one, such as `struct ip_opts { ... char ip_opts[40]; }` of `<bits/in.h>`, which every C++ unit
+including `<netinet/in.h>` reads (the module `netconf`). Every unit that compiles with `-I` gives the
+same object with `-isystem` (the target defines `NO_IMPLICIT_EXTERN_C`: system headers are not wrapped in
+an implicit `extern "C"`).
 
 ### The compiler patches
 

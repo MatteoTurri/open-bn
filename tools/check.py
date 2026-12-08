@@ -99,7 +99,7 @@ def dnas_ref_mod():
     return dnas_ref
 KEEP_ROWS = False        # keep the normalized rows of the skips in the results (LCS triage)
 
-INC_C = f'-nostdinc -Isrc -I{INCROOT}/fixinc -I{INCROOT}/ginclude -Idocker/kit/rootfs/usr/include'
+INC_C = f'-nostdinc -Isrc -I{INCROOT}/fixinc -I{INCROOT}/ginclude -isystem docker/kit/rootfs/usr/include'
 # The libstdc++ headers are included from the path of Sony's installation: the
 # `__FILE__` of the asserts of <std/bastring.cc> ends up in .rodata, and the original has
 # "/usr/cross/mipsEEel-linux/include/g++-3/std/bastring.cc" in 9 places.
@@ -123,7 +123,7 @@ def cross_include():
         sys.exit(f'functions  error: cannot create link {CROSS_CXX} -> {target} ({e}): old image? run make env')
 
 
-SYSROOT_INC = '-Idocker/kit/rootfs/usr/include'
+SYSROOT_INC = '-isystem docker/kit/rootfs/usr/include'
 
 
 def unit_includes_first(inc, flags):
@@ -137,7 +137,7 @@ def unit_includes_first(inc, flags):
 
 INC_CXX = (f'-nostdinc -Isrc -I{INCROOT}/fixinc -I{CROSS_CXX} -I{INCROOT}/libstdc++/stl '
            f'-I{INCROOT}/libstdc++/std -I{INCROOT}/cpinc -I{INCROOT}/libio '
-           f'-I{INCROOT}/ginclude -Idocker/kit/rootfs/usr/include')
+           f'-I{INCROOT}/ginclude -isystem docker/kit/rootfs/usr/include')
 
 # e.g.: 00000000 g     F .text  00000098 adler32   (l = local)
 OBJ_SYM_RE = re.compile(r'^([0-9a-f]+) [ ]?(?:g|w|l)\s+F (\S+)\s+([0-9a-f]+)\s+(\S+)$')
