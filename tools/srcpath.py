@@ -13,7 +13,7 @@ To reproduce it the unit is compiled from the right cwd with the original path:
                                         virtual tree in build/vpath/<k>: real directories for
                                         every component, relative links to the file and its
                                         siblings (works in the container too)
-The rest of the command line (toolchain, -I, -B, output) becomes absolute.
+The rest of the command line (toolchain, -I, -B, -isystem, output) becomes absolute.
 
 As a module: command(src, cc_cmd_without_source) -> shell line to run; for the
 units not in the table it changes nothing.
@@ -43,7 +43,7 @@ def table():
 
 
 def _abs(cmd):
-    """-I/-B/-o and the first token (the compiler) relative -> absolute against ROOT."""
+    """-I/-B/-o/-isystem and the first token (the compiler) relative -> absolute against ROOT."""
     out = []
     for i, t in enumerate(cmd.split()):
         m = re.match(r'^(-I|-B|-include)(.+)$', t)
@@ -51,7 +51,7 @@ def _abs(cmd):
             t = m.group(1) + os.path.normpath(os.path.join(ROOT, m.group(2))) + ('/' if m.group(2).endswith('/') else '')
         elif i == 0 and not t.startswith('/') and '/' in t:
             t = os.path.join(ROOT, t)
-        elif out and out[-1] == '-o' and not t.startswith('/'):
+        elif out and out[-1] in ('-o', '-isystem') and not t.startswith('/'):
             t = os.path.join(ROOT, t)
         out.append(t)
     return ' '.join(out)
