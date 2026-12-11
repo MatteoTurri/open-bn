@@ -1,0 +1,216 @@
+name: Build Open-BN PS2 Linux Runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make python3 curl zip
+
+      - name: Download original executable
+        run: |
+          set -euo pipefail
+
+          mkdir -p orig
+          cd orig
+
+          curl -fL \
+            'https://archive.org/download/psbbn-definitive-patch-v4.1/language-pak-jpn-v1.1.0.tar.gz' \
+            -o language-pak.tar.gz
+
+          tar -xzf language-pak.tar.gz './__linux.4/bn/bn'
+
+          mv __linux.4/bn/bn bn-jpn.elf
+
+          echo "0bb9908a1d423edc77d116514003866898e5cf6b  bn-jpn.elf" | sha1sum -c -
+
+          cd ..
+
+      - name: Bootstrap toolchain
+        run: make bootstrap
+
+      - name: Verify source
+        run: make check
+
+      - name: Link executable
+        run: make link
+
+      - name: Compare executable
+        run: make link-cmp
+
+      - name: Extract and verify original modules
+        run: |
+          set -euo pipefail
+          make modules
+
+          test -s orig/modules/player.so
+
+          echo "Original modules extracted and verified."
+
+      - name: Assemble runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PATCH="build/relink/dl/psbbn-definitive-patch-v4.1.0.tar.gz"
+
+          if [ ! -f "$PATCH" ]; then
+            echo "ERROR: PSBBN Definitive Patch archive not found:"
+            echo "$PATCH"
+            echo "Files downloaded by make link:"
+            find build/relink -maxdepth 3 -type f
+            exit 1
+          fi
+
+          mkdir -p runtime/extract runtime/opt0/bn
+
+          echo "Extracting original PSBBN application..."
+
+          tar -xzf "$PATCH" \
+            -C runtime/extract \
+            --no-same-owner \
+            ./__linux.4/bn
+
+          SOURCE="runtime/extract/__linux.4/bn"
+          DEST="runtime/opt0/bn"
+
+          if [ ! -d "$SOURCE" ]; then
+            echo "ERROR: Expected PSBBN application directory not found."
+            find runtime/extract -maxdepth 5 -type d
+            exit 1
+          fi
+
+          cp -a "$SOURCE/." "$DEST/"
+
+          echo "Installing rebuilt Open-BN executable..."
+
+          cp build/relink/bn.elf "$DEST/bn"
+
+          echo "Installing Japanese player module..."
+
+          mkdir -p "$DEST/modules"
+          cp orig/modules/player.so "$DEST/modules/player.so"
+
+          echo "Checking required application modules..."
+
+          MODULES=(
+            dbconvert
+            download
+            edclient
+            ispconf
+            mailer
+            movie
+            moviedata
+            netconf
+            photo
+            top
+            player
+          )
+
+          for module in "${MODULES[@]}"; do
+            FILE="$DEST/modules/$module.so"
+
+            if [ ! -s "$FILE" ]; then
+              echo "ERROR: Missing module: $FILE"
+              exit 1
+            fi
+
+            echo "OK: $module.so"
+          done
+
+          echo "Checking ATOK modules..."
+
+          ATOK="$DEST/im/atok/usr/atokserver"
+
+          test -s "$ATOK/atokcodeconv.so"
+          test -s "$ATOK/atok12engine.so"
+
+          echo "OK: ATOK modules"
+
+          echo "Checking application resources..."
+
+          test -d "$DEST/modules"
+          test -s "$DEST/bn"
+
+          BNSHA=$(sha1sum "$DEST/bn" | cut -d ' ' -f 1)
+
+          if [ "$BNSHA" != "0bb9908a1d423edc77d116514003866898e5cf6b" ]; then
+            echo "ERROR: Rebuilt executable SHA1 mismatch."
+            exit 1
+          fi
+
+          echo "Executable SHA1 verified: $BNSHA"
+
+          rm -rf runtime/extract
+
+          echo "Runtime assembly completed."
+
+      - name: Create runtime package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > runtime/README.txt <<'EOF'
+          OPEN-BN - PS2 LINUX RUNTIME
+
+          Main executable:
+          opt0/bn/bn
+
+          Application modules:
+          opt0/bn/modules/
+
+          ATOK modules:
+          opt0/bn/im/atok/usr/atokserver/
+
+          This package contains the Open-BN application,
+          its original resources, modules and scripts.
+
+          It is intended for an existing compatible PS2 Linux installation.
+
+          IMPORTANT:
+          This is not a bootable Linux image.
+          This is not an OPL-compatible ELF.
+          Do not replace system libraries or the Linux kernel with this package.
+          EOF
+
+          cd runtime
+          zip -qr ../open-bn-ps2-runtime.zip .
+
+          cd ..
+
+          echo "Package information:"
+          ls -lh open-bn-ps2-runtime.zip
+
+          unzip -l open-bn-ps2-runtime.zip | head -80
+
+      - name: Upload complete runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-bn-ps2-runtime
+          path: open-bn-ps2-runtime.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload standalone ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-bn-ps2-elf
+          path: build/relink/bn.elf
+          if-no-files-found: error
+          retention-days: 30

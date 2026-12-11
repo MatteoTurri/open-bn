@@ -1,0 +1,55 @@
+name: Build Open-BN for PS2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make python3 curl
+
+      - name: Download original PSBBN executable
+        run: |
+          mkdir -p orig
+          cd orig
+          curl -fL \
+            'https://archive.org/download/psbbn-definitive-patch-v4.1/language-pak-jpn-v1.1.0.tar.gz' \
+            -o language-pak.tar.gz
+          tar xzf language-pak.tar.gz './__linux.4/bn/bn'
+          mv __linux.4/bn/bn bn-jpn.elf
+          echo "0bb9908a1d423edc77d116514003866898e5cf6b  bn-jpn.elf" | sha1sum -c -
+
+      - name: Bootstrap toolchain
+        run: make bootstrap
+
+      - name: Run verification
+        run: make check
+
+      - name: Link executable
+        run: make link
+
+      - name: Compare with original
+        run: make link-cmp
+
+      - name: Upload PS2 executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-bn-ps2
+          path: build/relink/bn.elf
+          if-no-files-found: error
+          retention-days: 14
