@@ -6,7 +6,7 @@ items for the code go here, not in comments (`docs/code-conventions.md`).
 
 ## Constructs accepted without a proof of their exact form
 
-The rule for the source is that someone at Sony could plausibly have written it, for a reason. Nineteen
+The rule for the source is that someone at Sony could plausibly have written it, for a reason. Twenty-one
 functions reach their bytes only with a construct whose effect is visible in the binary but whose exact
 form the binary cannot prove. Each one has a plausible reason, and each is open to a better form:
 
@@ -29,6 +29,8 @@ form the binary cannot prove. Each one has a plausible reason, and each is open 
 | `i_conv_cert` | `src/modules/player/tcore/ri_mqt_params.c` | a dead store `n_cert = I_ALIGN4(sz);` (seen only in the line labels) | a leftover |
 | `ScanPD` (`static_5FFFFD90`) | `src/modules/player/libusbpd.c` | `int err = 0;` never set, tested in the scan loop | a check left after its setter was removed |
 | `mqtFGetMediaData` (`static_60054310`) | `src/modules/player/tcore/qt/mqt_parse.c` | `int retry = 0;` never set, and a dead `size = 0;` | a retry left after its setter was removed |
+| `install_movie` (`static_5FFEF7E8`) | `src/modules/download/download_local.cpp` | `DL_TRACE(dst)` in the free-name loop, and `db` created at its first use | a debug trace of each name tried |
+| `install_photo` (`static_5FFF3B38`) | `src/modules/download/download_local.cpp` | a `DL_ASSERT` on a time stamp at the start of `if (created)` | a release-build check that the stamp fits |
 | `data_load` | `src/fs/thloadicon.cpp` | `thScopeGuard` (`src/thread/thscopeguard.h`), a local guard object | a scope guard |
 | `decode` | `src/image/thimagedecoder.cpp` | `thScopeGuard` | as above |
 
@@ -85,6 +87,14 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - The `SCE_DNAS2_STATUS_*` codes of `src/dnas/scednas2.h` are named after the code that sets them; the words
   `unk_04` and `unk_08` of `DNAS2DownloadReq` and bit 0 of `DNAS2InitConf.flags` have no known use.
 - `_channel_path` is never read: a leftover of the 0.10 build, which downloaded the channels there.
+
+## The download module
+
+- The include order and `ExtNone` give the original linkonce order, but other forms would give it too.
+- `type_list_movie` has a third type, `MOVIE_CONTENT_REAL`, that the search never reaches: its extension
+  seems dropped from `ext_list_movie`.
+- The unused `static` buffers of the `precheck_*` functions: the `.bss` proves their size, not their owners.
+- The `DL_ERR_*` codes (`src/modules/download/download.h`) skip -51001, -51004, -51015 and -51016.
 
 ## Chloe
 
