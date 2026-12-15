@@ -930,7 +930,7 @@ static int createGameTable(void)
 	db->m_commandList.push_back(info);
 	db->start();
 	pthread_join(db->m_tid, 0);
-	if (db->m_resultStatus == 1 || db->m_resultStatus == 2) {
+	if (db->m_resultStatus == THDB_COMMAND_OK || db->m_resultStatus == THDB_TUPLES_OK) {
 		db->release();
 		return 1;
 	}

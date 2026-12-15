@@ -172,8 +172,8 @@ A module linked differently has `config/modules/<name>/link.txt` (`soname`, `ver
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf` and `player` are decompiled. The other seven modules are
-still to be decompiled: `download`, `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `download` and `player` are decompiled. The other six
+modules are still to be decompiled: `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
 (`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
@@ -184,6 +184,7 @@ still to be decompiled: `download`, `edclient`, `movie`, `dbconvert`, `mailer` a
 | `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `netconf` | 135 | 95 (27,172 B) | 230 functions, 50,784 B | 230 (50,784 B) | 0 | 1,264 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `ispconf` | 142 | 69 (28,740 B) | 211 functions, 52,788 B | 211 (52,788 B) | 0 | 1,040 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `download` | 158 | 57 (85,376 B) | 215 functions, 115,288 B | 215 (115,288 B) | 0 | 1,184 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
@@ -318,6 +319,28 @@ except `_clear_isp`, `_write_isp` and `_write_list`, which replace its channel d
 `<map>` come after the project headers, so that the inline `File` members of `http/httpfile.h` put the empty
 string first in `.rodata`. The 65,864 B of DNAS data in the unit's `.data` are assets. All 211 functions match
 and the linked `ispconf.so` has the original SHA1 `c820529de3858916b15df4ff2615e92e7e3144a5`.
+
+### `download`
+
+`download.so` downloads a URL with `HttpFile`, or copies a local file, and installs it as a movie or a photo
+in the content partition and its database. The Sony code is two units: `src/modules/download/download.cpp`
+(`Init`/`Exit` and the `download*` natives) and `download_local.cpp` (the local side). The libgcc members are
+those of `moviedata` plus `libgcc_pure.c` (`__pure_virtual`), built without `-fexceptions`: with it, its
+`.eh_frame` entry has no counterpart in the original. All 215 functions match and the
+linked `download.so` has the original SHA1 `bc732d747b3a9789e81814cfeb5de8ef020767db`.
+
+What the match depends on:
+
+- The order of the includes of both units, with `ExtCmp` and the unused `ExtNone` defined before
+  `app/strutil.h`, fixes the order of the linkonce copies and data and of the typeinfo names
+  (`docs/compiler.md`, non-inline template members): do not reorder them. `download.cpp` includes
+  `thread/commandinfo.h` without using it: its inline string destructor puts `nilRep` after the allocator
+  statics.
+- `download_local.cpp` compares `m_resultStatus` with the constants of `enum thDBResult`
+  (`src/fs/thdbaccess.h`): with plain integers g++ folds the two tests into one range check.
+- `precheck_movie_db` and `precheck_photo_db` keep a `static char sql[1024]` and `static char date[64]` they
+  never use: without them `.bss` is smaller than the original's. `sBuf` is `aligned(64)`: the original's
+  `.bss` is 64-aligned.
 
 ### `player`
 

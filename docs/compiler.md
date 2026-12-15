@@ -185,14 +185,15 @@ non-parameter insn. Hence:
   the end of a normal function, `finish_function` adds two jumps, two barriers and a label, so the size
   of a function depends on what precedes it in the file.
 
-**End of the unit** (`finish_file`), in rounds: template instances that are too large come out at once;
-vtables; `__static_initialization_and_destruction_0`, written right away; the artificial functions in
-use; then `saved_inlines` in order, writing what is public and not comdat (`#pragma implementation`
-members) or referenced out of line, round after round. `_GLOBAL_$I$`/`$D$` always come last. A deferred
-`static` function that is never called out of line is never written.
+**End of the unit** (`finish_file`), in rounds: the pending template instances (the non-inline template
+members below), each written at once; vtables; `__static_initialization_and_destruction_0`, written
+right away; the artificial functions in use; then `saved_inlines` in order, writing what is public and
+not comdat (`#pragma implementation` members) or referenced out of line, round after round.
+`_GLOBAL_$I$`/`$D$` always come last. A deferred `static` function that is never called out of line is
+never written.
 
-So a C++ unit at `-O3` reads: [too large, in definition order] [static initialization] [deferred, in
-definition order, by rounds] [`_GLOBAL_$I$`]. The order of the definitions in the source is the order
+So a C++ unit at `-O3` reads: [pending template instances, in order of first mention] [static
+initialization] [deferred, in definition order, by rounds] [`_GLOBAL_$I$`]. The order of the definitions in the source is the order
 of `.text`, and it is deliberate everywhere.
 
 **String constants** are written to `.rodata` when the RTL of a function is generated, and the RTL of
@@ -200,11 +201,17 @@ an inline function is generated at its definition. Moving an inline function mov
 `.rodata`, whether it is called or not.
 
 **Comdat copies.** An inline function or a template instance without an effective `#pragma interface`
-goes to `.gnu.linkonce.t.<name>` as a weak symbol, at its place in `saved_inlines`. The linker keeps the
+goes to `.gnu.linkonce.t.<name>` as a weak symbol: an inline one at its place in `saved_inlines`, a
+non-inline template member at its place in the pending list (below). The linker keeps the
 first copy per name in link order, at the end of `.text`, in per-object blocks in the order of each
 `.s`: the neighbours of a copy say which unit emitted it, and the call form inside it (local page
 against CALL16) tells between two candidate units. A kept copy whose name has a strong definition
 elsewhere stays in the image without a name (`docs/gate.md`, orphan linkonce copies).
+
+**Non-inline template members** (the `basic_string` members of `bastring.cc`, `_List_base::clear`,
+the allocator statics) are not deferred: at the end of the unit g++ writes each one out, called or not, in
+the order of its first mention in the source (headers and unused inline bodies included). The position of
+an include or of an inline helper moves them (`src/modules/download/`).
 
 **A call in the original does not mean "callee defined after the caller".** The inliner copies the
 calls of a saved body as they were: if the caller expands a function W, W's calls stay calls, also to
@@ -335,7 +342,8 @@ programmer could have written.
 - Variables, buffers and fields that are never read but occupy their place in the layout, marked
   `/* unused, but part of the layout */`.
 - Debug and assertion macros that compile to nothing or to a release check (`THFO_ASSERT`, `XML_TRACE`,
-  `DNAS2_TRACE`, `BN_TRACE` of `src/natives/bntrace.h`, `JACKET_CHECK`) and the scope guard
+  `DNAS2_TRACE`, `BN_TRACE` of `src/natives/bntrace.h`, `DL_TRACE`/`DL_ASSERT` of the download module,
+  `JACKET_CHECK`) and the scope guard
   `thScopeGuard`: the reason for each is in `docs/open-questions.md`.
 
 ## 8. Forms kept because the plain one changes the code
