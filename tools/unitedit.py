@@ -17,6 +17,8 @@ Usage:
   python3 tools/unitedit.py --new src/new.cpp --cflags '-O2'      # new row (at the end)
   python3 tools/unitedit.py src/old.c --remove                    # removes the row (TU merge)
   python3 tools/unitedit.py src/old.c --rename src/dir/old.c      # file moved: row kept in place
+  python3 tools/unitedit.py --new src/b.c --after src/a.c         # new row right after src/a.c's
+  python3 tools/unitedit.py src/b.c --after src/a.c               # move the row (and its comment)
 
 `--remove` is for unit merges: when two "units" turn out to be a single TU of
 the original, the code moves into the host file and the absorbed unit's row
@@ -30,6 +32,11 @@ is (the order of units.txt is the order of tools/check.py:assign_statics) and
 the rest of the row stays as is, spaces included. `--remove` + `--new` would
 move it to the end. It cannot be combined with the other options; it refuses if
 NEW is already a unit or if the file NEW does not exist.
+
+`--after ANCHOR` places the row right after ANCHOR's row (the order of
+units.txt is the order of the units in .text): with `--new` the new row goes
+there instead of at the end; alone it moves an existing row there, with the
+comment block above it. Moving cannot be combined with the other options.
 
 Exits 1 without writing anything if: the unit does not exist (and --new was not
 given), it already exists (with --new), the row is malformed, or the file would
@@ -88,8 +95,18 @@ def main():
                     help='Remove the row and its comment block (TU merge)')
     ap.add_argument('--rename', metavar='NEW',
                     help='change the source path keeping the row in place')
+    ap.add_argument('--after', metavar='ANCHOR',
+                    help='place the row right after the row of ANCHOR (with --new or alone)')
     ap.add_argument('--show', action='store_true')
     a = ap.parse_args()
+
+    if a.after is not None and not a.new and (a.remove or a.show or a.rename is not None
+                                              or a.skip_add or a.skip_del
+                                              or a.cflags is not None
+                                              or a.asflags is not None
+                                              or a.note or a.note_file):
+        print('[X] moving with --after cannot be combined with the other options')
+        sys.exit(1)
 
     if a.rename is not None and (a.new or a.remove or a.show or a.skip_add or a.skip_del
                                  or a.cflags is not None or a.asflags is not None
@@ -109,6 +126,44 @@ def main():
         if t and not t.startswith('#') and t.split('|')[0].strip() == a.unit:
             idx = i
             break
+
+    def row_of(unit):
+        for i, raw in enumerate(lines):
+            t = raw.strip()
+            if t and not t.startswith('#') and t.split('|')[0].strip() == unit:
+                return i
+        return None
+
+    if a.after is not None and row_of(a.after) is None:
+        print('[X] %s has no row in %s: no place to put the row after' % (a.after, UNITS))
+        sys.exit(1)
+
+    if a.after is not None and not a.new:
+        if idx is None:
+            print('[X] %s has no row in %s: nothing to move' % (a.unit, UNITS))
+            sys.exit(1)
+        if a.after == a.unit:
+            print('[X] a row cannot be moved after itself')
+            sys.exit(1)
+        first = idx
+        while first and lines[first - 1].lstrip().startswith('#'):
+            first -= 1          # the comment block above the row moves with it
+        block = lines[first:idx + 1]
+        del lines[first:idx + 1]
+        at = row_of(a.after) + 1
+        lines[at:at] = block
+        errs = validate(lines)
+        if errs:
+            print('[X] move refused, file untouched:')
+            for e in errs:
+                print('   ', e)
+            sys.exit(1)
+        tmp = UNITS + '.tmp%d' % os.getpid()
+        with open(tmp, 'w') as f:
+            f.writelines(lines)
+        os.replace(tmp, UNITS)                   # atomic: no half-written file
+        print('[OK] %s moved after %s (line %d)' % (a.unit, a.after, at + len(block)))
+        return
 
     if a.rename is not None:
         if idx is None:
@@ -162,8 +217,12 @@ def main():
                   (a.unit, idx + 1))
             sys.exit(1)
         src, cf, af, sk = a.unit, a.cflags or '', a.asflags or '', []
-        idx = len(lines)
-        lines.append('')
+        if a.after is not None:
+            idx = row_of(a.after) + 1
+            lines.insert(idx, '')
+        else:
+            idx = len(lines)
+            lines.append('')
     else:
         if idx is None:
             print('[X] %s has no row in %s (to create it: --new)' % (a.unit, UNITS))

@@ -10,6 +10,12 @@ build/relink/dl/; none of this is tracked (copyrighted bytes stay out of the rep
 docs/original-bytes.md).
 """
 
+import os as _os
+import sys as _sys
+
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+import target as _target  # noqa: E402
+
 OUT = 'build/relink'              # pipeline outputs
 DL = f'{OUT}/dl'                  # downloaded/extracted third-party files (fetch.py)
 LIBS = f'{OUT}/libs'              # shared libraries for -L / -rpath-link (make_libs.py)
@@ -45,11 +51,14 @@ LINKER_GEN = frozenset({'__gmon_start__', '__start___vpu_symtab', '__stop___vpu_
                         '__start___dmamem_symtab', '__stop___dmamem_symtab'})
 
 
-def unit_obj(u):
-    """The gate's .o for unit u (same rule as tools/check.py)."""
+def unit_obj(u, t=None):
+    """The gate's .o for unit u (same rule as tools/check.py): <objdir>/<unit with non-alnum as _>/out.o, where
+    objdir is build/check/ for bn and build/modules/<name>/check/ for a module. t: a tools/target.py target,
+    by default the current one (BN_TARGET); the bn-only link tools pass target.get('bn')."""
     import re
-    return 'build/check/' + re.sub(r'[^A-Za-z0-9_]', '_', u) + '/out.o'
-
+    if t is None:
+        t = _target.get()
+    return t.objdir + '/' + re.sub(r'[^A-Za-z0-9_]', '_', u) + '/out.o'
 
 if __name__ == '__main__':
     import shlex, sys

@@ -15,7 +15,7 @@ Usage of each tool named here: `tools/README.md`.
 | format | `tools/format.py --check` | a file of `src/` not formatted by clang-format 23.1.5 (`docs/code-conventions.md`, section 7) |
 | toolchain | `tools/check_toolchain.py` | a compiler patch other than the two allowed for gcc and the one of the Small compiler, a gcc build without `-msse2 -mfpmath=sse`, or a toolchain binary other than the pinned build (`docs/compiler.md`) |
 | unnamed functions | `tools/statics.py --verify-list` | `config/static_funcs.txt` differs from the functions the detector finds in the original |
-| assets | `tools/extract_assets.py` | `orig/bn-jpn.elf` missing, or a hash of `config/assets.txt` that does not match (`docs/original-bytes.md`) |
+| assets | `tools/extract_assets.py` | `orig/bn-jpn.elf` missing, or a hash of `config/assets.txt` (for a module also of `config/modules/<name>/assets.txt`) that does not match (`docs/original-bytes.md`) |
 | functions | `tools/check.py` | a function that does not match, or a GOT identity outside the debt |
 | data | `tools/datacheck.py` | a placed data block that differs |
 | exceptions | `tools/ehcheck.py` | an `.eh_frame` / `.gcc_except_table` block that is not `ok` |
@@ -26,8 +26,8 @@ the other steps on the host. Before comparing, `tools/check.py` checks the SHA1 
 `config/bn.yaml`.
 
 `BN_TARGET=<module> make check` runs the same steps on a module (`docs/modules.md`), with its paths
-(`config/modules/<name>/`, `build/modules/<name>/`), and without the assets and scripts steps: a module has
-neither.
+(`config/modules/<name>/`, `build/modules/<name>/`), and without the scripts step; the assets step also
+extracts the module's `assets.txt`, if it has one.
 The non-compiled data regions of `config/data_regions.txt` are bn's only.
 
 ## Units

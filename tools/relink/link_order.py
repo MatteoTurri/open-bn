@@ -31,7 +31,7 @@ import json, os, re, sys
 from elftools.elf.elffile import ELFFile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paths import OUT as HERE, UNITS, KIT_USRLIB as KIT, GCCLIB, BLOBS, MERGED, INPUTS_SHA1, unit_obj  # noqa: E402
+from paths import OUT as HERE, UNITS, KIT_USRLIB as KIT, GCCLIB, BLOBS, MERGED, INPUTS_SHA1, unit_obj, _target  # noqa: E402
 
 # the kit's crt1.o as is, with its .mdebug (see the note in tools/relink/link.sh)
 CRT_HEAD = [f'{KIT}/crt1.o', f'{KIT}/crti.o', f'{GCCLIB}/crtbegin.o']
@@ -210,7 +210,7 @@ def main():
     for u in order:
         if u in CRT_UNITS:
             continue  # replaced by the kit's objects (crtbegin at the head, crtend at the tail)
-        objs.append((u, unit_obj(u), u))
+        objs.append((u, unit_obj(u, _target.get('bn')), u))  # the link of bn, whatever BN_TARGET says
     for p in CRT_TAIL:
         objs.append((os.path.basename(p), p, None))
     check_inputs([path for _, path, _ in objs])

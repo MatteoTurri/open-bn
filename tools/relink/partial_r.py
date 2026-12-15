@@ -18,7 +18,7 @@ Writes to build/relink/:
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paths import OUT, PARTIAL_R, unit_obj  # noqa: E402
+from paths import OUT, PARTIAL_R, unit_obj, _target  # noqa: E402
 
 
 def lines(path):
@@ -32,7 +32,8 @@ def lines(path):
 
 def main():
     order = lines(f'{OUT}/link_order.txt')
-    group = [unit_obj(p) if p.endswith(('.c', '.cpp')) else p for p in lines(PARTIAL_R)]
+    bn = _target.get('bn')       # the link of bn: its objects whatever BN_TARGET says
+    group = [unit_obj(p, bn) if p.endswith(('.c', '.cpp')) else p for p in lines(PARTIAL_R)]
     if group:
         dup = sorted({p for p in group if order.count(p) != 1})
         if dup:

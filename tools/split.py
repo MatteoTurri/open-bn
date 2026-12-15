@@ -128,8 +128,24 @@ def main():
         print(f'warning: {len(funcs)} functions in the universe, {written} written')
 
 
+# a row of objdump's hex dump ("addr:\t16 00 1c 3c c0 2a ..."): bytes it took for data
+DATA_ROW_RE = re.compile(r'^\s*[0-9a-f]+:\t(?:[0-9a-f]{2} ){4}')
+
+
+def disassemble_all(start, end):
+    """The rows of [start, end) disassembled with -D. objdump prints as data the bytes
+    after a symbol that is not a function: in player.so, which keeps its .symtab, the
+    crti code of glibc's initfini.c at the start of .text follows the NOTYPE symbols
+    `_ftext` and `call_gmon_start`, and comes out as a hex dump without -D."""
+    out = subprocess.run([OBJDUMP, '-z', '-D', '-j', '.text', f'--start-address={start:#x}',
+                          f'--stop-address={end:#x}', ELF], capture_output=True, text=True).stdout
+    return [l.rstrip('\n') for l in out.splitlines() if INSN_RE.match(l)]
+
+
 def flush(cur, index_lines):
     start, end, name, lines = cur
+    if any(DATA_ROW_RE.match(l) for l in lines):
+        lines = disassemble_all(start, end)
     fname = f'{start:08X}_{safe_name(name)}.s'
     with open(os.path.join(OUTDIR, fname), 'w') as f:
         f.write(f'# {name} @ {start:#x} size {end - start:#x}\n')

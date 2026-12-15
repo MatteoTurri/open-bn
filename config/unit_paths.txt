@@ -196,3 +196,4 @@ ref/sslc-2.1.0/ssl/ssl_lib_cache.c | ./ssl/../ssl/ssl_lib.c
 ref/sslc-2.1.0/ssl/ssl_lib_ciplist.c | ./ssl/../ssl/ssl_lib.c
 ref/sslc-2.1.0/ssl/ssl_lib_ctx.c | ./ssl/../ssl/ssl_lib.c
 ref/sslc-2.1.0/ssl/ssl_lib_hshake.c | ./ssl/../ssl/ssl_lib.c
+src/modules/player/MDGroup.c | MDGroup.c

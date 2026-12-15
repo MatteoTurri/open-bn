@@ -1,0 +1,5 @@
+ = 0x600D9830; // type:func size:0x3C
+Init = 0x5FFE9F90; // type:func size:0xE0
+Exit = 0x5FFEA070; // type:func size:0xC4
+VERS_1.0 = 0x00000000; // size:0x0
+FuncTable = 0x6013F384; // size:0x10

@@ -1,0 +1,205 @@
+# Paths and working directories of the original build of player.so, for the names in its .mdebug
+# player.so was not stripped: gas wrote into its .mdebug one file descriptor per file name cc1 gave it (the
+# source as the compiler got it on its command line, and every header or #line file with code in the unit),
+# and cc1 wrote into the stabs of the units built with -g their working directory and the names of the files
+# (N_SO, N_SOL). The names below are those of the original's file descriptors and stabs; tools/srcpath.py
+# compiles these units through the preprocessor's output with its line markers renamed, and with the
+# original working directory (tools/fixtime.py --cwd). Units in config/unit_paths.txt (their __FILE__) keep
+# that path here.
+# unit | original path | original working directory (units with stabs) | renames: ours=original ...
+# every unit: the system headers were those of /usr/include
+* | | | docker/kit/rootfs/usr/include=/usr/include
+src/modules/player/player.cpp | player.cpp |  |
+src/modules/player/PlayControl.cpp | PlayControl.cpp |  |
+src/modules/player/cdp_common.c | ../cdplayer/cdp_common.c |  |
+src/modules/player/cdp_commandfunc.c | cdp_commandfunc.c |  |
+src/modules/player/cdp_comsubfunc.c | cdp_comsubfunc.c |  |
+src/modules/player/cdp_control.c | cdp_control.c |  |
+src/modules/player/cdp_daread.c | cdp_daread.c |  |
+src/modules/player/cdp_playfunc.c | cdp_playfunc.c |  |
+src/modules/player/cdp_playthread.c | cdp_playthread.c |  |
+src/modules/player/cdp_tocread.c | cdp_tocread.c |  |
+src/modules/player/libcdp.c | libcdp.c |  |
+src/modules/player/cdr_func.c | cdr_func.c |  |
+src/modules/player/dsp_write.c | dsp_write.c |  |
+src/modules/player/fft.c | fft.c |  |
+src/modules/player/hdp_commandfunc.c | hdp_commandfunc.c |  |
+src/modules/player/hdp_common.c | hdp_common.c |  |
+src/modules/player/hdp_playfunc.c | hdp_playfunc.c |  |
+src/modules/player/hdp_playthread.c | hdp_playthread.c |  |
+src/modules/player/libhdp.c | libhdp.c |  |
+src/modules/player/omgFunc.c | omgFunc.c |  |
+src/modules/player/libusbpd.c | libusbpd.c |  |
+src/modules/player/tcore/tc_get_contents_info.c | tc_get_contents_info.c |  |
+src/modules/player/tcore/tc_import.c | tc_import.c |  |
+src/modules/player/tcore/tc_import_mqt.c | tc_import_mqt.c |  |
+src/modules/player/tcore/tc_import_util.c | tc_import_util.c |  |
+src/modules/player/tcore/tc_init.c | tc_init.c |  |
+src/modules/player/tcore/tc_init_context.c | tc_init_context.c |  |
+src/modules/player/tcore/tc_init_drm_table_wrapper.c | tc_init_drm_table_wrapper.c |  |
+src/modules/player/tcore/tc_mqt_common.c | tc_mqt_common.c |  |
+src/modules/player/tcore/tc_netmd_get_info.c | tc_netmd_get_info.c |  |
+src/modules/player/tcore/tc_ocmloader.c | tc_ocmloader.c |  |
+src/modules/player/tcore/tc_pd.c | tc_pd.c |  |
+src/modules/player/tcore/tc_play.c | tc_play.c |  |
+src/modules/player/tcore/tc_restore.c | tc_restore.c |  |
+src/modules/player/tcore/tc_right_status.c | tc_right_status.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/tc_setup.c | tc_setup.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/setup |
+src/modules/player/tcore/tc_setup_ekb.c | tc_setup_ekb.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/setup |
+src/modules/player/tcore/tc_setup_service_data.c | tc_setup_service_data.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/setup |
+src/modules/player/tcore/tc_system.c | tc_system.c |  |
+src/modules/player/tcore/track_context.c | track_context.c |  |
+src/modules/player/tcore/vmc_ci.c | vmc_ci.c |  |
+src/modules/player/tcore/vmc_co.c | vmc_co.c |  |
+src/modules/player/tcore/vmc_co_context.c | vmc_co_context.c |  |
+src/modules/player/tcore/vmc_utils.c | vmc_utils.c |  |
+src/modules/player/write_log.c | write_log.c |  |
+src/modules/player/tcore/falcon_ci.c | falcon_ci.c |  |
+src/modules/player/tcore/falcon_co.c | falcon_co.c |  |
+src/modules/player/tcore/falcon_co_context.c | falcon_co_context.c |  |
+src/modules/player/tcore/falcon_utils.c | falcon_utils.c |  |
+src/modules/player/tcore/mf_api.c | mf_api.c |  |
+src/modules/player/tcore/mf_mqt.c | mf_mqt.c |  |
+src/modules/player/tcore/mf_wrap.c | mf_wrap.c |  |
+src/modules/player/tcore/mswm_ci.c | mswm_ci.c |  |
+src/modules/player/tcore/mswm_co.c | mswm_co.c |  |
+src/modules/player/tcore/mswm_co_context.c | mswm_co_context.c |  |
+src/modules/player/tcore/netmd_ci.c | netmd_ci.c |  |
+src/modules/player/tcore/netmd_co.c | netmd_co.c |  |
+src/modules/player/tcore/netmd_co_context.c | netmd_co_context.c |  |
+src/modules/player/tcore/netmd_utils.c | netmd_utils.c |  |
+src/modules/player/tcore/pblist.c | pblist.c |  |
+src/modules/player/tcore/pd_drm.c | pd_drm.c |  |
+src/modules/player/tcore/pd_utils.c | pd_utils.c |  |
+src/modules/player/tcore/rendering_service.c | rendering_service.c |  |
+src/modules/player/tcore/ri_mqt_params.c | ri_mqt_params.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/ri_right_params.c | ri_right_params.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/ri_right_parser.c | ri_right_parser.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/ri_right_rule.c | ri_right_rule.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/ri_status_params.c | ri_status_params.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/ri_utils.c | ri_utils.c | /home/kimai/prod_tcore_1.3.1_020816/prod_tcore/src/right |
+src/modules/player/tcore/tc_crypto.c | tc_crypto.c |  |
+src/modules/player/tcore/tc_dataloader.c | tc_dataloader.c |  |
+src/modules/player/tcore/tc_ekb_utils.c | tc_ekb_utils.c |  |
+src/modules/player/tcore/tc_ekbman.c | tc_ekbman.c |  |
+src/modules/player/tcore/tc_ekbman_utils.c | tc_ekbman_utils.c |  |
+src/modules/player/tcore/tc_error_map.c | tc_error_map.c |  |
+src/modules/player/tcore/tc_error_map_mqt.c | tc_error_map_mqt.c |  |
+src/modules/player/tcore/tc_icvman.c | tc_icvman.c |  |
+src/modules/player/tcore/tc_icvman_sub.c | tc_icvman_sub.c |  |
+src/modules/player/tcore/tc_mgekb_file.c | tc_mgekb_file.c |  |
+src/modules/player/tcore/tc_misc.c | tc_misc.c |  |
+src/modules/player/tcore/tc_ms_device.c | tc_ms_device.c |  |
+src/modules/player/tcore/tc_ms_directory.c | tc_ms_directory.c |  |
+src/modules/player/tcore/tc_ms_file.c | tc_ms_file.c |  |
+src/modules/player/tcore/tc_ms_file_io.c | tc_ms_file_io.c |  |
+src/modules/player/tcore/tc_msio_sub.c | tc_msio_sub.c |  |
+src/modules/player/tcore/urwrap.c | urwrap.c |  |
+src/modules/player/tcore/x509-mgr.c | x509-mgr.c |  |
+src/modules/player/tcore/colist_man.c | colist_man.c |  |
+src/modules/player/tcore/mgpdcmd.c | mgpdcmd.c |  |
+src/modules/player/tcore/mgrms.c | mgrms.c |  |
+src/modules/player/tcore/mqt_utils.c | mqt_utils.c |  |
+src/modules/player/tcore/tc_drmicv.c | tc_drmicv.c |  |
+src/modules/player/tcore/tc_mgekb_utils.c | tc_mgekb_utils.c |  |
+src/modules/player/tcore/ur.c | ur.c |  |
+src/modules/player/tcore/mgcrl.c | mgcrl.c |  |
+# the tsalwrap wrappers: the .c generated from the .sc (its functions are in the .sc, through #line)
+src/modules/player/tsalwrap/drm.c | drm.c |  |
+src/modules/player/tsalwrap/drm_ripping.c | drm_ripping.c |  |
+src/modules/player/tsalwrap/drm_labelgate.c | drm_labelgate.c |  |
+src/modules/player/tsalwrap/renderer.c | renderer.c |  |
+src/modules/player/tsalwrap/ripper.c | ripper.c |  |
+src/modules/player/tsalwrap/pdlcm.c | pdlcm.c |  |
+src/modules/player/tsalwrap/drm_icv.c | drm_icv.c |  |
+src/modules/player/tsalwrap/tsalwrap_common.c | /home/moto/work/ps2/tsalwrap/src/tsalwrap_common.c |  |
+src/modules/player/tsalwrap/drm_dnk.c | drm_dnk.c |  |
+src/modules/player/tcore/qt/mqt_parse.c | mqt_parse.c |  |
+src/modules/player/tcore/qt/mqtinf_p.c | mqtinf_p.c |  |
+src/modules/player/tcore/qt/mqtparse_api.c | mqtparse_api.c |  |
+src/modules/player/tcore/qt/mqtext_prs/mqtext_p.c | /home/kimai/prod_tcore_1.3.1_020816/qt/mqtext_prs/mqtext_p.c |  |
+src/modules/player/tcore/qt/utils/atr3inf.c | /home/kimai/prod_tcore_1.3.1_020816/qt/utils/atr3inf.c |  |
+src/modules/player/tcore/qt/common/mqt_common.c | /home/kimai/prod_tcore_1.3.1_020816/qt/common/mqt_common.c |  |
+src/modules/player/tcore/qt/common/mqt_sys.c | /home/kimai/prod_tcore_1.3.1_020816/qt/common/mqt_sys.c |  |
+src/modules/player/tcore/qt/mqtext_comp/mqtext_c.c | /home/kimai/prod_tcore_1.3.1_020816/qt/mqtext_comp/mqtext_c.c |  |
+src/modules/player/tcore/qt/mqtcomp_api.c | mqtcomp_api.c |  |
+src/modules/player/tcore/qt/utils/ekb.c | /home/kimai/prod_tcore_1.3.1_020816/qt/utils/ekb.c |  |
+src/modules/player/tcore/qt/mqt_compose.c | mqt_compose.c |  |
+src/modules/player/tcore/qt/mqtinf_c.c | mqtinf_c.c |  |
+src/modules/player/sal/libspp3/spp_sup.c | /home/moto/work/SAL-devl/libspp3/spp_sup.c |  |
+src/modules/player/sal/utils/ber.c | /home/moto/work/SAL-devl/utils/ber.c |  |
+src/modules/player/sal/sal/sal.c | /home/moto/work/SAL-devl/sal/sal.c |  |
+src/modules/player/sal/sal/kern_malloc.c | /home/moto/work/SAL-devl/sal/kern_malloc.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-len.c | ebuf/asn-len.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-tag.c | ebuf/asn-tag.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-int.c | ebuf/asn-int.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-bool.c | ebuf/asn-bool.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-bits.c | ebuf/asn-bits.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-octs.c | ebuf/asn-octs.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-oid.c | ebuf/asn-oid.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-null.c | ebuf/asn-null.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-list.c | ebuf/asn-list.c |  |
+ref/snacc-1.3bbn/c-lib/src/str-stk.c | ebuf/str-stk.c |  |
+ref/snacc-1.3bbn/c-lib/src/nibble-alloc.c | ebuf/nibble-alloc.c |  |
+ref/snacc-1.3bbn/c-lib/src/print.c | ebuf/print.c |  |
+ref/snacc-1.3bbn/c-lib/src/asn-any.c | ebuf/asn-any.c |  |
+ref/snacc-1.3bbn/c-lib/src/hash.c | ebuf/hash.c |  |
+ref/snacc-1.3bbn/c-lib/src/exp-buf.c | ebuf/exp-buf.c |  |
+ref/d3des-5.09/d3des.c | d3des.c |  |
+src/modules/player/nwwm/nwwmee/nwwm.c | ../nwwm/nwwmee/nwwm.c |  |
+src/modules/player/nwwm/nwwmee/AVC.c | ../nwwm/nwwmee/AVC.c |  |
+src/modules/player/nwwm/nwwmee/AVCtypes.c | ../nwwm/nwwmee/AVCtypes.c |  |
+src/modules/player/nwwm/nwwmee/NetMDAPI.c | ../nwwm/nwwmee/NetMDAPI.c |  |
+src/modules/player/sonyusb.c | sonyusb.c |  |
+src/modules/player/vmc/vmcee/vmcee.c | ../vmc/vmcee/vmcee.c |  |
+src/modules/player/vmclinux.c | vmclinux.c |  |
+src/modules/player/libdatabase.c | libdatabase.c |  |
+# SQLite: built from the RPM sources, the generated parse.c and opcodes.c in the top directory
+ref/sqlite-2.7.2/src/main.c | ./src/main.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/os.c | ./src/os.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/printf.c | ./src/printf.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/random.c | ./src/random.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/table.c | ./src/table.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/tokenize.c | ./src/tokenize.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/util.c | ./src/util.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/vdbe.c | ./src/vdbe.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/btree.c | ./src/btree.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/build.c | ./src/build.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/delete.c | ./src/delete.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/expr.c | ./src/expr.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/func.c | ./src/func.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/hash.c | ./src/hash.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/insert.c | ./src/insert.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/gen/opcodes.c | opcodes.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/pager.c | ./src/pager.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/gen/parse.c | parse.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/select.c | ./src/select.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/update.c | ./src/update.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/where.c | ./src/where.c | /usr/src/RPM/SOURCES/sqlite |
+ref/sqlite-2.7.2/src/trigger.c | ./src/trigger.c | /usr/src/RPM/SOURCES/sqlite |
+# the libgcc members, built in the object directory of the gcc RPM: the soft-float ones from the
+# generated dp-bit.c and fp-bit.c, the others from ../../gcc, with its include/
+src/modules/libgcc/fpbit_dpadd.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_dpcmp.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_dptofp.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_dptoli.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_dpdiv.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_fpcmp_parts_d.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_make_fp.c | fp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=fp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_dpmul.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_pack_d.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_pack_f.c | fp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=fp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_fptodp.c | fp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=fp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_litodp.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/libgcc_udivdi3.c | ../../gcc/libgcc2.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+src/modules/libgcc/fpbit_unpack_d.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/fpbit_unpack_f.c | fp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=fp-bit.c ref/gcc-2.95.2=../../gcc
+src/modules/libgcc/rt_opdel.cc | ../../gcc/cp/new2.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+src/modules/libgcc/rt_opnew.cc | ../../gcc/cp/new1.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+ref/gcc-2.95.2/cp/tinfo.cc | ../../gcc/cp/tinfo.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+src/modules/libgcc/libgcc_eh.c | ../../gcc/libgcc2.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+src/modules/libgcc/fpbit_make_dp.c | dp-bit.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2/fp-bit.c=dp-bit.c ref/gcc-2.95.2=../../gcc
+ref/gcc-2.95.2/cp/exception.cc | ../../gcc/cp/exception.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+ref/gcc-2.95.2/frame.c | ../../gcc/frame.c | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+ref/gcc-2.95.2/cp/new.cc | ../../gcc/cp/new.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include
+ref/gcc-2.95.2/cp/tinfo2.cc | ../../gcc/cp/tinfo2.cc | /usr/src/RPM/BUILD/gcc-2.95.2/obj-mipsel-linux/gcc | ref/gcc-2.95.2=../../gcc docker/toolchain/include/cpinc=include

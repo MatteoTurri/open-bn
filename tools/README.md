@@ -20,7 +20,8 @@ or through the Makefile target shown.
   - `python3 tools/got_callees.py SYMBOL [SYMBOL...]`
 - **`normalize_asm.py`**: Normalize an objdump listing for the matching diff.
 - **`srcpath.py`**: Compile a unit with the original path (config/unit_paths.txt).
-- **`fixtime.py`**: Run a command making it see a fixed time.
+  - `python3 tools/srcpath.py SRC "compiler line"     the shell line (tools/match.sh)`
+- **`fixtime.py`**: Run a command making it see a fixed time (and, with --cwd, a fixed working directory).
   - `python3 tools/fixtime.py EPOCH -- command ...     (EPOCH in seconds, read as UTC: TZ=UTC)`
 - **`extract_assets.py`**: Extract the assets from the user's original ELF (never committed: docs/original-bytes.md).
   - `python3 tools/extract_assets.py           # extract (rewrites only the changed files)`
@@ -92,6 +93,8 @@ or through the Makefile target shown.
 - **`relink/link_module.sh`** [container] `BN_TARGET=<module> make link`: Link a module with ld 2.9EE: the shared object build/modules/<name>/<name>.so.
 - **`relink/paths.py`**: Paths and constants shared by the link pipeline (docs/linking.md).
   - `them with `eval "$(python3 tools/relink/paths.py --sh)"` (quoted shell assignments).`
+- **`mdebug.py`**: Dump and compare the `.mdebug` (MIPS ECOFF symbolic debug) of two ELF files.
+  - `python3 tools/mdebug.py dump ELF [--fd N|NAME] [--ext]   text dump (all FDRs or one)`
 
 ## Formatter (`make format`)
 

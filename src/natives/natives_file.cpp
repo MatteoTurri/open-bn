@@ -38,7 +38,10 @@
 static int g_fileState = 0;
 static thFileOperation *g_fileJob = 0;
 
-/* Filled by ioctl 0x53E0 on /dev/sda (80 bytes). */
+/* A private request of the USB storage driver on /dev/sda: the state of the device. */
+#define USB_STORAGE_IOCTL_STAT 0x53E0
+
+/* Filled by USB_STORAGE_IOCTL_STAT (80 bytes). */
 struct UsbStat {
 	/* 0x00 */ char pad0[20];
 	/* 0x14 */ int present;
@@ -317,7 +320,7 @@ static cell AMX_NATIVE_CALL n_fileGetUSBStat(AMX *amx, cell *params)
 	stat = 0;
 	fd = open(dev, O_RDONLY | O_NONBLOCK);
 	if (fd > 0) {
-		ioctl(fd, 0x53E0, &st);
+		ioctl(fd, USB_STORAGE_IOCTL_STAT, &st);
 		stat = st.present != 0;
 	}
 	if (amx_GetAddr(amx, params[1], &cptr) == 0)

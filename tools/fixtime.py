@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a command making it see a fixed time.
+"""Run a command making it see a fixed time (and, with --cwd, a fixed working directory).
 
 gcc 2.95 expands `__DATE__`/`__TIME__` to the system time of the compilation, and
 giflib puts them in .rodata (VersionStr): the original has the times of Sony's build
@@ -8,7 +8,14 @@ LD_PRELOAD does not work: the command is traced with ptrace (children included: 
 gcc driver spawns cpp/cc1) and the wanted value is written at the exit of the time
 syscalls. The compiler is not modified: only its environment is.
 
+With `--cwd DIR` the getcwd syscall returns DIR (and PWD is removed from the
+environment, so that libiberty's getpwd asks the kernel): cc1 writes the working
+directory of the compilation into the first N_SO stab of the units built with -g, which
+ends up in the .mdebug of an unstripped module (player.so: `/home/kimai/...`, a
+directory that does not exist here).
+
     python3 tools/fixtime.py EPOCH -- command ...     (EPOCH in seconds, read as UTC: TZ=UTC)
+    python3 tools/fixtime.py [EPOCH] --cwd DIR -- command ...
 
 Linux x86-64 or aarch64 kernel (>= 5.3: PTRACE_GET_SYSCALL_INFO). The tracee can be
 i386, x86-64 or aarch64: on an Apple Silicon host (Docker Desktop) the tracer runs under
@@ -19,7 +26,8 @@ It never hangs: every ptrace call is checked (an error kills the traced tree and
 3 with a message), the tracee dies with the tracer (PTRACE_O_EXITKILL), there is a
 timeout (FIXTIME_TIMEOUT, seconds, default 600: exits 124) and, if the command ends
 without any time syscall having been rewritten, it exits 4 (the time was not fixed: the
-result is not reliable). FIXTIME_ALLOW_NONE=1 disables this last check."""
+result is not reliable; the same with --cwd and no getcwd rewritten).
+FIXTIME_ALLOW_NONE=1 disables this last check."""
 import ctypes
 import os
 import signal
@@ -44,12 +52,12 @@ SYSINFO_NONE, SYSINFO_ENTRY, SYSINFO_EXIT = 0, 1, 2
 # return register in the regset, format of time_t/timeval/timespec
 I386, X86_64, AARCH64 = 0x40000003, 0xc000003e, 0xc00000b7
 ARCH = {
-    I386: dict(time=13, gtod=78, cgt=(265, 403), cgt64=(403,), regs=17 * 4, ret=6, w='<I',
-               tv='<ii'),
-    X86_64: dict(time=201, gtod=96, cgt=(228,), cgt64=(), regs=27 * 8, ret=10, w='<Q',
-                 tv='<qq'),
-    AARCH64: dict(time=None, gtod=169, cgt=(113,), cgt64=(), regs=34 * 8, ret=0, w='<Q',
-                  tv='<qq'),
+    I386: dict(time=13, gtod=78, cgt=(265, 403), cgt64=(403,), getcwd=183, regs=17 * 4, ret=6,
+               w='<I', tv='<ii'),
+    X86_64: dict(time=201, gtod=96, cgt=(228,), cgt64=(), getcwd=79, regs=27 * 8, ret=10,
+                 w='<Q', tv='<qq'),
+    AARCH64: dict(time=None, gtod=169, cgt=(113,), cgt64=(), getcwd=17, regs=34 * 8, ret=0,
+                  w='<Q', tv='<qq'),
 }
 DEBUG = bool(os.environ.get('FIXTIME_DEBUG'))
 REALTIME_CLOCKS = (0, 5)              # CLOCK_REALTIME, CLOCK_REALTIME_COARSE
@@ -164,10 +172,25 @@ def hide_vdso(pid, sp):
             mem_write(pid, sp + off + i, struct.pack(fmt[:2], 1))  # AT_IGNORE
 
 
+def fix_cwd(pid, entry, rval, cwd):
+    """At the exit of getcwd: write `cwd` into the caller's buffer. Returns 1 if it did."""
+    arch, nr, args = entry
+    if cwd is None or nr != ARCH[arch]['getcwd'] or rval[1]:
+        return 0
+    data = cwd.encode() + b'\0'
+    if not args[0] or args[1] < len(data):
+        return 0
+    mem_write(pid, args[0], data)
+    set_return(pid, arch, len(data))
+    return 1
+
+
 def fix_exit(pid, entry, rval, epoch):
     """At the exit of a time syscall: write the fixed time. Returns 1 if it rewrote it."""
     arch, nr, args = entry
     a = ARCH[arch]
+    if epoch is None:
+        return 0
     if DEBUG and nr in (a['time'], a['gtod']) + a['cgt']:
         sys.stderr.write(f'fixtime: pid {pid} arch {arch:#x} syscall {nr} args {args[:2]} -> {rval}\n')
     if rval[1]:                                  # the syscall failed: leave it alone
@@ -191,10 +214,20 @@ def fix_exit(pid, entry, rval, epoch):
 
 
 def main():
-    if len(sys.argv) < 4 or sys.argv[2] != '--':
+    if '--' not in sys.argv[1:]:
         sys.exit(__doc__)
-    epoch = int(sys.argv[1])
-    argv = sys.argv[3:]
+    k = sys.argv.index('--')
+    opts, argv = sys.argv[1:k], sys.argv[k + 1:]
+    epoch, cwd = None, None
+    while opts:
+        if opts[0] == '--cwd' and len(opts) > 1:
+            cwd, opts = opts[1], opts[2:]
+        elif opts[0].isdigit() and epoch is None:
+            epoch, opts = int(opts[0]), opts[1:]
+        else:
+            sys.exit(__doc__)
+    if not argv or (epoch is None and cwd is None):
+        sys.exit(__doc__)
     timeout = int(os.environ.get('FIXTIME_TIMEOUT', '600'))
     allow_none = os.environ.get('FIXTIME_ALLOW_NONE') == '1'
     os.environ['TZ'] = 'UTC'
@@ -203,6 +236,8 @@ def main():
         try:
             ptrace(PTRACE_TRACEME, 0)
             os.kill(os.getpid(), signal.SIGSTOP)    # the parent sets the options
+            if cwd is not None:
+                os.environ.pop('PWD', None)         # getpwd: no shortcut through $PWD
             os.execvp(argv[0], argv)
         except BaseException as e:
             os.write(2, f'fixtime: {e}\n'.encode())
@@ -221,7 +256,7 @@ def main():
     signal.signal(signal.SIGALRM, lambda *_: die(f'timeout of {timeout} s exceeded: '
                                                   f'command killed ({" ".join(argv)})', 124))
     signal.alarm(timeout)
-    fixed, status = 0, 0
+    fixed, fixed_cwd, status = 0, 0, 0
     pending = {}                                  # pid -> (arch, nr, args) at syscall entry
     try:
         _, st = os.waitpid(pid, 0)
@@ -251,11 +286,14 @@ def main():
                 if op == SYSINFO_ENTRY:
                     pending[p] = (arch, nr, args)
                 elif op == SYSINFO_EXIT and p in pending:
-                    fixed += fix_exit(p, pending.pop(p), args, epoch)
+                    entry = pending.pop(p)
+                    fixed += fix_exit(p, entry, args, epoch)
+                    fixed_cwd += fix_cwd(p, entry, args, cwd)
             elif event:
                 if event == 4:                    # PTRACE_EVENT_EXEC: new image
                     pending.pop(p, None)
-                    hide_vdso(p, syscall_info(p)[2])
+                    if epoch is not None:
+                        hide_vdso(p, syscall_info(p)[2])
             elif sig == signal.SIGSTOP and new:
                 pass                              # first stop of a newly created child
             else:                                 # real signal, SIGTRAP included: deliver it
@@ -268,12 +306,16 @@ def main():
     except (Fail, OSError) as e:
         die(f'tracing failed, command killed: {e}', 3)
     signal.alarm(0)
-    if status == 0 and fixed == 0 and not allow_none:
+    if status == 0 and epoch is not None and fixed == 0 and not allow_none:
         sys.stderr.write('fixtime: no time syscall rewritten: the time was not fixed '
                          '(FIXTIME_ALLOW_NONE=1 to accept it)\n')
         sys.exit(4)
+    if status == 0 and cwd is not None and fixed_cwd == 0 and not allow_none:
+        sys.stderr.write('fixtime: no getcwd rewritten: the working directory was not fixed '
+                         '(FIXTIME_ALLOW_NONE=1 to accept it)\n')
+        sys.exit(4)
     if os.environ.get('FIXTIME_VERBOSE'):
-        sys.stderr.write(f'fixtime: {fixed} time syscalls rewritten\n')
+        sys.stderr.write(f'fixtime: {fixed} time syscalls, {fixed_cwd} getcwd rewritten\n')
     sys.exit(status)
 
 

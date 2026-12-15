@@ -301,6 +301,27 @@ programmer could have written.
   range check.
 - An early `return` or a `switch` in place of an equivalent `if`, or an accessor call in place of a
   field access, where the inliner threshold of section 4 decides immediate or deferred emission.
+- Each error exit inside a loop with its own copy of the cleanup and `return`, not a shared `goto error`
+  (`WriteInfoBlockFor*Title` of player.so's `AVC.c`).
+- The common tail after an if/else written once after it, not inside the success branch (`get_asn_element`,
+  `tsalwrap_common.c`).
+- An element read written out with early `return`s instead of a call of the reader (`read_ret_asn_ex`,
+  `tsalwrap_common.c`).
+- `neg ? ~(w - 1) : w` where the original branches around one `negu` (`sal_proc`, `sal/sal.c`).
+- A four-character code as `MF_FOURCC('s', 'o', 'u', 'n')` or `MQT_GET_UINT32("sinf")`, not a plain constant,
+  where the original hoists it out of a loop (`mfMqtRelease`, `mqtFreeSampleDescriptionAtom`).
+- One variable reused for the same kind of value in two parts of a function (`mqtAddMediaSample`), in two cases of a
+  switch (`StatusControl`, `hdp_playthread.c`), or as the result of both arms of an if/else
+  (`FalconCalcFileSizeOnFalcon`, `nwwm.c`): it is one pseudo, and the register allocation follows.
+- A guarded do-while in place of a `for` where the original counts up and keeps an entry test (`CheckinFromPDNetMD`,
+  `libusbpd.c`).
+- A statement repeated at the end of an arm instead of once after the if/else (`step++` in `_CDDAPlayTh`), or two
+  `else if` arms with the same body instead of `a || b` (`GetPlayInfo`, `cdp_daread.c`).
+- A count in an initialized variable instead of a constant (`dspMakeFFTData`, `dsp_write.c`), and the read loop of
+  the CD ripper written with frame counts and named temporaries (`CdRippingThread`, `cdr_func.c`).
+- Dead code that only shows in the scheduling or the placement around it: a dead `if` that assigns dead variables
+  (`netmd_co_init`), an error or retry flag never set (`ScanPD`, `mqtFGetMediaData`), a store overwritten at once
+  (`getMsaEKB`). They are listed in `docs/open-questions.md`.
 - `2.0f * x * y` in place of a named `x2`: `fold` turns `x * 2` into `x + x`, which changes the insn
   count, not the code.
 - An explicit `return;` at the end of a constructor, and `return new T(...)` instead of a temporary,

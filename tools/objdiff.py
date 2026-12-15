@@ -4,6 +4,9 @@
     python3 tools/objdiff.py snapshot [UNITS_FILE]   # copy build/check/<unit>/out.o into build/objdiff/snapshot/
     python3 tools/objdiff.py compare  [UNITS_FILE]   # after `make check` (full or UNITS=): compare with the snapshot
 
+With BN_TARGET=<module> the objects are those of build/modules/<name>/check/, the snapshot goes to
+build/modules/<name>/objdiff/snapshot/ and the default UNITS_FILE is config/modules/<name>/units.txt.
+
 Never compiles: it reads the objects the gate produced (srcpath, dnas_subst, assets, same cwd).
 Per unit it compares sections (set, order, type/flags/align/size/content), relocations, global
 symbols (set, order, attributes) and local symbols, ignoring `.mdebug` and the numeric suffixes of
@@ -26,8 +29,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'relink'))
 from paths import unit_obj  # noqa: E402  (same naming rule as tools/check.py)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
 
-SNAP = os.environ.get('OBJDIFF_SNAP', 'build/objdiff/snapshot')
+_T = target.get()          # BN_TARGET: bn or a module (tools/target.py)
+SNAP = os.environ.get('OBJDIFF_SNAP', f'{_T.build}/objdiff/snapshot')
 MANIFEST = f'{SNAP}/manifest.json'
 VERBOSE = os.environ.get('VERBOSE', '') not in ('', '0')
 DETAIL_CAP = 12
@@ -282,7 +288,7 @@ def compare(old, new):
 
 
 def units_of(argv):
-    return read_units(argv[0] if argv else os.path.join(ROOT, 'config/units.txt'))
+    return read_units(argv[0] if argv else os.path.join(ROOT, _T.units))
 
 
 def git_head():
@@ -323,7 +329,7 @@ def cmd_snapshot(argv):
     with open(MANIFEST, 'w') as f:
         json.dump(man, f, indent=1, sort_keys=True)
     for u in missing[:UNIT_CAP]:
-        print(f'objdiff    warning: {u}: no object in build/check (run make check first)')
+        print(f'objdiff    warning: {u}: no object in {_T.objdir} (run make check first)')
     if len(missing) > UNIT_CAP:
         print(f'objdiff    ... and {len(missing) - UNIT_CAP} more without an object')
     print(f'objdiff    snapshot of {len(units) - len(missing)} units at {head} in {SNAP}')
@@ -345,7 +351,7 @@ def cmd_compare(argv):
             bad += 1
             continue
         if not os.path.exists(cur):
-            lines.append([f'{u}  no object in build/check'])
+            lines.append([f'{u}  no object in {_T.objdir}'])
             bad += 1
             continue
         asm = os.path.join(os.path.dirname(cur), 'out.s')

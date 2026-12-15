@@ -127,11 +127,21 @@ SYSROOT_INC = '-isystem docker/kit/rootfs/usr/include'
 
 
 def unit_includes_first(inc, flags):
-    """Move the -I flags of a unit in front of the kit sysroot, so that a header of the unit is not
-    hidden by a system header with the same name (glibc has an err.h, SSL-C has its own)."""
+    """Move the -I and -isystem flags of a unit in front of the kit sysroot, so that a header of the unit
+    is not hidden by a system header with the same name (glibc has an err.h, SSL-C has its own) and a
+    system directory of the unit (the 2.2.19 kernel headers of ref/linux-2.2.19) comes before the kit's."""
     toks = flags.split()
-    incs = [t for t in toks if t.startswith('-I')]
-    rest = [t for t in toks if not t.startswith('-I')]
+    incs, rest = [], []
+    i = 0
+    while i < len(toks):
+        if toks[i].startswith('-I'):
+            incs.append(toks[i])
+        elif toks[i] == '-isystem' and i + 1 < len(toks):
+            incs += toks[i:i + 2]
+            i += 1
+        else:
+            rest.append(toks[i])
+        i += 1
     return inc.replace(SYSROOT_INC, ' '.join(incs + [SYSROOT_INC])), ' '.join(rest)
 
 
@@ -386,7 +396,8 @@ def _orig_rows(sha1, syms):
     st_h = ''
     if os.path.exists(statics.LIST):
         st_h = '-st' + hashlib.sha1(open(statics.LIST, 'rb').read()).hexdigest()[:8]
-    path = f'{CACHE_DIR}/orig-{sha1[:12]}-{norm_h}{dnas_h}{st_h}.json.gz'
+    # -D2: the functions objdump -d prints as data are disassembled with -D
+    path = f'{CACHE_DIR}/orig-{sha1[:12]}-{norm_h}{dnas_h}{st_h}-D2.json.gz'
     if os.path.exists(path):
         with gzip.open(path, 'rt') as f:
             cache = json.load(f)
@@ -404,6 +415,13 @@ def _orig_rows(sha1, syms):
         i = bisect_left(addrs, addr)
         j = bisect_left(addrs, addr + size)
         cache[sym] = normalize_asm.normalize_rows(rows[i:j])
+        if not cache[sym]:
+            # objdump prints as data the bytes after a symbol that is not a function
+            # (player.so keeps its .symtab: the crti code of glibc's initfini.c follows
+            # the NOTYPE `_ftext`/`call_gmon_start`); -D disassembles them (as split.py)
+            out = run(f'{OBJDUMP} -z -D -j .text --start-address={addr:#x} '
+                      f'--stop-address={addr + size:#x} {ELF}').stdout
+            cache[sym] = normalize_asm.normalize_rows(normalize_asm.parse_rows(out.splitlines()))
     if prot:
         drows = normalize_asm.parse_rows(
             run(f'{OBJDUMP} -z -d {img}').stdout.splitlines())
@@ -791,7 +809,8 @@ def do_unit(unit, syms, cache):
             ok, total, bad = compare(cache.get(pick, []), ours)
         plan.append({'src': src, 'skip': skip,
                      'pick': pick, 'lname': lname, 'anchor': anchor_addr,
-                     'rows': rows, 'size': osize, 'off': ooff, 'ok': ok, 'total': total,
+                     'rows': rows, 'size': osize, 'off': ooff, 'sec': objsyms[lname][2],
+                     'ok': ok, 'total': total,
                      'bad': bad, 'ours': ours, 'got': got_by.get(lname),
                      'gotloc': gotloc_by.get(lname), 'gotlo': gotlo_by.get(lname),
                      'hits': [] if ok else content_hits(rows, osize, pick)})
@@ -820,6 +839,23 @@ def do_unit(unit, syms, cache):
     # The assignment is not done here: it is done in assign_statics(), once for
     # all the units. See its docstring for why.
     return results, failed, log, plan
+
+
+def _zone_dist(a, e, zone):
+    """Distance of the original address `a` from the zone of e's unit: the
+    (address, .o section, .o offset) of the locals it has already placed. The
+    linker does not reorder a TU, so a placed local at offset o0 puts this one,
+    at offset o in the same section, near address + (o - o0): the distance is
+    measured from there (two adjacent units with twin stubs, e.g. the init/fin
+    of tsalwrap's drm_ripping.c and drm_labelgate.c, would otherwise take each
+    other's copies at the border)."""
+    ds = []
+    for za, zsec, zoff in zone:
+        if zsec is not None and zsec == e.get('sec') and e.get('off') is not None:
+            ds.append(abs(a - (za + e['off'] - zoff)))
+        else:
+            ds.append(abs(a - za))
+    return min(ds)
 
 
 def _assign_order(plans, syms, claimed, zones):
@@ -852,7 +888,7 @@ def _assign_order(plans, syms, claimed, zones):
             a = syms[c][0]
             ds = [abs(a - ref)] if ref else []
             if z:
-                ds.append(min(abs(a - q) for q in z))
+                ds.append(_zone_dist(a, e, z))
             return min(ds) if ds else a
         return min(d(c) for c in free)
 
@@ -907,11 +943,11 @@ def assign_statics(plans, syms, cache):
         if not ok:
             hits = [c for c in e['hits'] if c not in claimed]
             if hits:
-                def dist(c, _ref=anchor_addr, _z=zones.get(src)):
+                def dist(c, _ref=anchor_addr, _z=zones.get(src), _e=e):
                     a = syms[c][0]
                     ds = [abs(a - _ref)] if _ref else []
                     if _z:
-                        ds.append(min(abs(a - z) for z in _z))
+                        ds.append(_zone_dist(a, _e, _z))
                     return min(ds) if ds else a
 
                 hits.sort(key=dist)
@@ -950,7 +986,7 @@ def assign_statics(plans, syms, cache):
             leftovers.append(e)
             continue
         claimed.add(sym)
-        zones.setdefault(src, []).append(syms[sym][0])
+        zones.setdefault(src, []).append((syms[sym][0], e.get('sec'), e.get('off')))
         is_skip = sym in skip
         STATIC_LOG.setdefault(src, []).append(
             {'local': lname, 'addr': syms[sym][0], 'size': e['size'], 'orig_size': syms[sym][1],
@@ -1311,7 +1347,7 @@ def main():
     if failed:
         head += f', {len(failed)} failed'
     if out_json != TARGET.check_json:
-        head += f' (scoped: {out_json}, build/check.json untouched)'
+        head += f' (scoped: {out_json}, {TARGET.check_json} untouched)'
     print(head)
 
     def debt_warning(label, R, path):

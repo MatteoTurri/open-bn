@@ -113,6 +113,7 @@ DATA_UNIVERSE = ('.rodata', '.data', '.ctors', '.dtors')
 SHT_NOBITS, SHT_REL, SHT_SYMTAB, SHT_DYNSYM = 8, 9, 2, 11
 SHF_ALLOC, SHF_EXECINSTR = 0x2, 0x4
 STT_OBJECT, STT_FUNC, STT_SECTION = 1, 2, 3
+STB_LOCAL = 0
 R_MIPS_32, R_MIPS_GOT16, R_MIPS_LO16, R_MIPS_HI16, R_MIPS_GPREL32 = 2, 9, 6, 5, 12
 R_MIPS_REL32, DT_MIPS_GOTSYM = 3, 0x70000013
 
@@ -221,6 +222,11 @@ class Orig:
             off, info = struct.unpack_from('<II', d, rsec['off'] + k * 8)
             if info & 0xff == R_MIPS_REL32 and gotsym <= info >> 8 < len(dyn):
                 name, value, size, typ, bind, shndx = dyn[info >> 8]
+                if bind == STB_LOCAL and shndx:
+                    # a global the version script hid (player.so): ld 2.9EE writes the
+                    # whole S+A in the file, and the loader adds only the difference
+                    # between the GOT entry and the symbol's value
+                    value = 0
                 out[off] = (name, value, shndx)
         return out
 
@@ -328,6 +334,23 @@ def read_units():
     return check.read_units()
 
 
+_HIDDEN = None
+
+
+def hidden_globals(check_json, orig):
+    """{our name: original address} of the matched functions the universe knows only
+    as static_<addr> (globals hidden by a version script, statics), for names that
+    occur once."""
+    global _HIDDEN
+    if _HIDDEN is None:
+        seen = {}
+        for sym, r in check_json.items():
+            if r.get('ok') and r.get('local') and sym in orig.funcs:
+                seen.setdefault(r['local'], []).append(orig.funcs[sym][0])
+        _HIDDEN = {n: a[0] for n, a in seen.items() if len(a) == 1}
+    return _HIDDEN
+
+
 def do_unit(unit, orig, check_json, hints=None):
     src, flags, asflags, skip = unit
     base = re.sub(r'[^A-Za-z0-9_]', '_', src)
@@ -370,6 +393,10 @@ def do_unit(unit, orig, check_json, hints=None):
     for sym, r in check_json.items():
         if r.get('unit') == src and r.get('ok') and r.get('local'):
             local_addr[r['local']] = orig.funcs[sym][0]
+    # globals of other units that a version script left nameless in .dynsym
+    # (player.so): the universe names them static_<addr>, check.json gives their
+    # name in our build; only names that a single matched function has
+    hidden_addr = hidden_globals(check_json, orig)
     rows_by_sec = our_text_rows(obj)
     for tsec_name, tfuncs in sorted(text_funcs.items()):
         if tsec_name not in rows_by_sec:
@@ -608,6 +635,8 @@ def do_unit(unit, orig, check_json, hints=None):
                     base_addr = orig.funcs[name][0]
                 elif name in orig.objects:
                     base_addr = orig.objects[name][0]
+                elif shndx == 0 and name in hidden_addr:
+                    base_addr = hidden_addr[name]
                 exp = struct.unpack_from('<I', theirs, off)[0]
                 dyn = orig.dynrel.get(delta + off)
                 if dyn and dyn[2]:
@@ -931,21 +960,11 @@ def main():
     if '--populate-skips' in sys.argv:
         return populate_skips()
     orig = Orig()
-    try:
-        check_json = json.load(open(os.path.join(ROOT, TARGET.check_json)))
-    except FileNotFoundError:
-        sys.exit(f'data       error: {TARGET.check_json} is missing: run tools/check.py first')
-    # Scoped gate: the anchors come from the functions matched in this run,
-    # which are in the scoped check (build/check-<base>.json, same name as
-    # check.py), not in the global check.json, which may be stale. Without the
-    # overlay a data block anchored only by a freshly matched function would be
-    # unanchored in the scoped run and DIFF in the full gate.
-    if SCOPED:
-        scoped = os.path.join(ROOT, f'{TARGET.build}/check-{_SCOPE}.json')
-        if os.path.exists(scoped):
-            check_json.update(json.load(open(scoped)))
-        else:
-            print(f'warning: {os.path.relpath(scoped, ROOT)} is missing: anchors from the global check.json')
+    # Scoped gate: the anchors come from the functions matched in this run, which are in the
+    # scoped check (build/check-<base>.json, same name as check.py), laid over the global
+    # check.json, which may be stale or missing. Without the overlay a data block anchored only
+    # by a freshly matched function would be unanchored in the scoped run and DIFF in the full gate.
+    check_json = TARGET.gate_results('data')
     units = read_units()
     n_asm = build_asm_index()
     if not n_asm:
