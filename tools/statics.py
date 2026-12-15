@@ -113,8 +113,8 @@ def load(path=LIST):
 def text_image(path=None):
     """The .text bytes of the image: for bn the DNAS-decrypted one, for a module the .so
     itself. That is right for a module without encrypted code (top.so has no DNAS
-    reference at all); edclient.so and ispconf.so mention DNAS and need checking before
-    they become targets (docs/modules.md)."""
+    reference at all); edclient.so mentions DNAS and needs checking before it becomes a
+    target (docs/modules.md)."""
     if path is None and not TARGET.is_main:
         TARGET.check_original()
         path = TARGET.path(ELF)
