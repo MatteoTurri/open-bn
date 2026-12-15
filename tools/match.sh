@@ -105,9 +105,17 @@ esac
 python3 tools/extract_assets.py > /dev/null || { python3 tools/extract_assets.py; exit 2; }
 # original path for `__FILE__` (config/unit_paths.txt, tools/srcpath.py), as in the
 # gate: cwd and argument as in Sony's build for the listed units, unchanged for the others
-# the unit's -I flags go in front of the kit sysroot (as in tools/check.py: unit_includes_first)
-UINC=$(printf '%s\n' $EXTRA | grep '^-I' | tr '\n' ' ')
-EXTRA=$(printf '%s\n' $EXTRA | grep -v '^-I' | tr '\n' ' ')
+# the unit's -I and -isystem flags go in front of the kit sysroot (as in tools/check.py: unit_includes_first)
+UINC=''
+REST=''
+NEXT_SYS=''
+for t in $EXTRA; do
+    if [ -n "$NEXT_SYS" ]; then UINC="$UINC-isystem $t "; NEXT_SYS=''
+    elif [ "$t" = -isystem ]; then NEXT_SYS=1
+    else case "$t" in -I*) UINC="$UINC$t " ;; *) REST="$REST$t " ;; esac
+    fi
+done
+EXTRA=$REST
 INC=$(printf '%s' "$INC" | sed "s|-isystem docker/kit/rootfs/usr/include|$UINC-isystem docker/kit/rootfs/usr/include|")
 sh -c "$(python3 tools/srcpath.py "$SRC" "$CC -B$TOOL/ -S -O2 $INC $EXTRA -o $OUT/out.s")"
 

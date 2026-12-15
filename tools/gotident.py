@@ -737,12 +737,14 @@ class Orig:
 def _dynsym_bindings(data, secs):
     """{dynsym name: 'GLOBAL' | 'WEAK' | 'LOCAL' | 'UND'} of the original (for the
     diagnosis subclass: a weak callee is a linkonce copy of a template/inline, one
-    absent from .dynsym is a static)."""
+    absent from .dynsym is a static). The unnamed LOCAL entries of a version script
+    (player.so) are named from .symtab and count as LOCAL."""
     S = {s['nm']: s for s in secs}
     ds, dstr = S.get('.dynsym'), S.get('.dynstr')
     out = {}
     if not (ds and dstr):
         return out
+    localized = gc.symtab_entries(data, S)
     for i in range(ds['size'] // 16):
         o = ds['offset'] + i * 16
         st_name = int.from_bytes(data[o:o + 4], 'little')
@@ -750,6 +752,14 @@ def _dynsym_bindings(data, secs):
         e = data.index(b'\0', dstr['offset'] + st_name)
         name = data[dstr['offset'] + st_name:e].decode()
         shndx = int.from_bytes(data[o + 14:o + 16], 'little')
+        if not st_name and shndx and info >> 4 == 0 and (info & 0xF) in (1, 2) and localized:
+            # a global a version script made local (player.so): unnamed in .dynsym, named by .symtab
+            value = int.from_bytes(data[o + 4:o + 8], 'little')
+            size = int.from_bytes(data[o + 8:o + 12], 'little')
+            name = gc.symtab_name(localized, value, size, info & 0xF) or ''
+            if name:
+                out.setdefault(name, 'LOCAL')
+            continue
         if name:
             # UND = import not defined in the binary (libc, ld.so): it cannot be in any TU
             out[name] = 'UND' if shndx == 0 else {0: 'LOCAL', 1: 'GLOBAL', 2: 'WEAK'}.get(info >> 4, '?')

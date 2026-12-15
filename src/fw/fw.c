@@ -9,6 +9,7 @@
 #include <linux/ps2/gs.h>
 #include <linux/ps2/dev.h>
 #include <linux/ps2/ee.h>
+#include "lib/ps2dev_ext.h"
 #include "ps2sync.h"
 #include "fw.h"
 #include "fw_libgraph.h"
@@ -105,13 +106,10 @@ typedef struct {
 	/* 0x26 */ short clear;  /* nonzero: the clear packet draws a full-buffer clear */
 } fwGsBufEnvEntry;  /* size = 0x28 */
 
-/* Register list for the GS driver ioctl of fwGsPutDispEnvCB: 4 {value,
- * register} pairs plus the {count, ptr} header. */
+/* Register list of fwGsPutDispEnvCB: 4 {value, register} pairs and their
+ * header for PS2IOC_SGSSREG_VB. */
 static struct ps2_gssreg g_fwGsCBPacket[4];
-static struct {
-	int num;
-	void *ptr;
-} g_fwGsCBHeader;
+static struct ps2_gssreg_vb g_fwGsCBHeader;
 /* One flag per table entry: the allocator only uses 0..31, entries 32/33 are
  * the kick base buffers registered by fwGsInitBufEnv. */
 static int g_fwGsBufEnvAlloc[34];
@@ -231,7 +229,7 @@ void fwGsPutCrtBlendEnv(int handle)
 	}
 }
 
-/* Same registers as fwGsPutDispEnv, sent in one ioctl as an A+D packet. */
+/* Same registers as fwGsPutDispEnv, sent in one ioctl for the next vertical blank. */
 void fwGsPutDispEnvCB(int handle)
 {
 	sceGsDispEnv *env = g_fwGsBufEnv[handle].crtBlendEnv;
@@ -245,8 +243,8 @@ void fwGsPutDispEnvCB(int handle)
 		g_fwGsCBPacket[3].val = env->bgcolor;
 		g_fwGsCBPacket[3].reg = 14;
 		g_fwGsCBHeader.num = 4;
-		g_fwGsCBHeader.ptr = g_fwGsCBPacket;
-		ioctl(g_fd_gs, 0x8008ee35, &g_fwGsCBHeader);
+		g_fwGsCBHeader.data = g_fwGsCBPacket;
+		ioctl(g_fd_gs, PS2IOC_SGSSREG_VB, &g_fwGsCBHeader);
 	}
 }
 

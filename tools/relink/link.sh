@@ -94,6 +94,7 @@ vlog $H/dnas_protect.log
 # a modified bn (docs/original-bytes.md): whoever changes the program drops this step
 python3 tools/relink/compact_rel.py $H/bn.protected.elf $H/bn.elf > $H/compact_rel.log || { cat $H/compact_rel.log >&2; exit 1; }
 vlog $H/compact_rel.log
-n=$(grep -c 'REJECTED' $H/compact_rel.log || true)
-[ "$n" = 0 ] || echo "warning: compact_rel: $n .compact_rel entries rejected, see $H/compact_rel.log" >&2
+# the count of the summary line: the log lists only the first 20 rejected entries
+n=$(sed -n 's/.*, rejected \([0-9]*\) .*/\1/p' $H/compact_rel.log)
+[ "${n:-0}" = 0 ] || echo "warning: compact_rel: $n .compact_rel entries rejected, see $H/compact_rel.log" >&2
 echo "linked $H/bn.elf"

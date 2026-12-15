@@ -98,6 +98,30 @@ class Target:
         """The value of $gp: .got + 0x7ff0 (MIPS ABI; bn: 0x100D9910)."""
         return self.sections()['.got'][0] + 0x7FF0
 
+    def gate_results(self, tool):
+        """The function results of the last gate run, as tools/check.py wrote them: {unit: {...}}.
+
+        Full run: build/check.json (a module's build/modules/<name>/check.json), required. Scoped run
+        (UNITS=<file>): the scoped build/check-<base>.json of this run over the full one if a full run
+        exists; only the scoped file is required, since a scoped run anchors on the functions of its own
+        units (a fresh clone or a new module has no full check.json yet). `tool` names the caller in the
+        error message."""
+        import json
+        import re
+        units_file = os.environ.get('UNITS', self.units)
+        full = self.path(self.check_json)
+        if units_file == self.units:
+            if not os.path.exists(full):
+                sys.exit(f'{tool:10} error: {self.check_json} is missing: run tools/check.py first')
+            return json.load(open(full))
+        base = re.sub(r'[^A-Za-z0-9_.-]', '_', os.path.basename(units_file).rsplit('.', 1)[0])
+        scoped = f'{self.build}/check-{base}.json'
+        if not os.path.exists(self.path(scoped)):
+            sys.exit(f'{tool:10} error: {scoped} is missing: run tools/check.py with the same UNITS first')
+        res = json.load(open(full)) if os.path.exists(full) else {}
+        res.update(json.load(open(self.path(scoped))))
+        return res
+
     def check_original(self):
         """Exit with a message if the original is missing or (modules) has another sha1."""
         p = self.path(self.elf)
@@ -144,7 +168,7 @@ def main():
     if '--sh' in sys.argv[1:]:
         # for shell scripts (tools/match.sh): eval "$(python3 tools/target.py --sh)"
         t = get()
-        for k in ('name', 'elf', 'symtab', 'statics', 'units', 'asm', 'build'):
+        for k in ('name', 'elf', 'config', 'symtab', 'statics', 'units', 'asm', 'build'):
             print(f"T_{k.upper()}='{getattr(t, k)}'")
         return
     if '--list' in sys.argv[1:]:

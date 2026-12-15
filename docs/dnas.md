@@ -131,19 +131,20 @@ obfuscated, sweets and fruit). The only entry point is `bn_do_reboot()` in `src/
   encrypted, the `/dev/akmem` probe. Then `ChloeMaple` decrypts **stage 1** into a fresh page-aligned
   RWX buffer (XOR with a running key, initial value 35, that adds each encrypted byte rotated left by
   3), calls it with the context and wipes it.
-- The other chain (`ChloeCake` .. `ChloePekoe`) writes a buffer to physical memory through
-  `/dev/akmem` with the same two requests stage 1 uses (`_IOW('W', 0, int[2])` for the window,
-  `_IOW('W', 1, int[3])` to start), then sets `"BootNative"`, `0xBFC00000` and `"DVD Player"` into
-  the context.
+- The other chain (`ChloeCake` .. `ChloePekoe`) runs only when `ChloeBanana` fails, with an empty buffer,
+  and never reaches `execl`: it is a decoy.
 
-**Stage 1** (`ChloeDoushite`..`ChloeUsotsuki`, 1,152 B of `.data`) is user-space PIC MIPS code, 288
-instructions. It opens `/dev/akmem`, decrypts **stage 2** with the same cipher and writes it to
-physical memory at `0x81000000`, builds a parameter block from the context (download slots included),
-writes the signature `"PS2REBOO"` and sends the start request.
+**Stage 1** (`ChloeDoushite`..`ChloeUsotsuki`, 1,152 B of `.data`) is user-space PIC MIPS code. Through
+`/dev/akmem` it loads at `0x81000000` (16 MB physical) stage 2 (decrypted with the same cipher), the program read from
+the disk at `+0x40000` and the download slots at `+0x3F000`, patches into stage 2 the address of the kernel's
+`sbios` variable, and commits the entry `0x81000000` with the argument `"PS2REBOOT"`.
 
-**Stage 2** (`ChloeKnife`..`ChloeFork`, 42,848 B of `.data`) is bare-metal EE code: it loads its
-arguments from immediates patched at run time, sets `sp = 0xA0100000`, jumps to `0x01000C00`, and then
-programs the INTC (`0xB000F000`) and DMAC (`0xB000E000`) registers, taking the machine back from Linux.
+**Stage 2** (`ChloeKnife`..`ChloeFork`, 42,848 B of `.data`) is bare-metal EE code in four layers: a DES
+layer, a payload hidden in VIF1/VU1 and GS transfers, the payload itself, and a compressed loader. The payload
+takes the machine back from Linux through the SBIOS (an IOP reset), puts the ROM kernel, the loader and the
+disk program in place and jumps to the ROM kernel. The loader applies the kernel patch for the `0100J`/`0101J`
+ROMs and ends with `ExecPS2(0x100000, 0, 3, {"rom0:MBRBOOT", slot count, slot table})`: the disk program is
+the MBR program of the APA header, started as the native HDD boot does, with the downloads as arguments.
 
 ### `/dev/akmem`
 
@@ -152,20 +153,23 @@ physical memory and runs it in place of Linux at the next reboot. It comes from 
 to boot NetBSD from Windows CE on MIPS handhelds; Sony included it in the 2.2.19 kernel of PSBBN. Its
 user-space loader `akload.c` and the NetBSD driver patch (2001) are published by the PS2 Linux
 community project "akmem boot loader" (https://ps2-linux.tensioncore.com/projects/akmem.html). The
-interface, as `akload` and `bn` use it:
+PSBBN driver itself is in the 2.4.17 tree of https://github.com/CosmicScale/PSBBN-Definitive-Patch-Kernel
+(`drivers/char/akmem/`). The interface, as `akload` and `bn` use it:
 
 1. `_IOW('W', 0, ...)` (`MEMIOCTL_AKALLOC`) takes `{nsegments, segments}` with one segment
-   `{start, end}` of physical addresses; the driver reserves kernel pages for that range. In
-   `ChloeCake` the range starts at 1 MB.
+   `{start, end}` of physical addresses; the driver reserves kernel pages for that range.
 2. `write()` at a file offset equal to a physical address stores the program into those pages.
 3. `_IOW('W', 1, ...)` (`MEMIOCTL_AKCOMMIT`) records the entry point and the arguments `argc`/`argv`
-   for the program. The NetBSD header has a fourth word, `env`; `bn` passes three. In `ChloeCake` the
-   entry is the load address and the arguments are the download slots.
-4. `/sbin/reboot`: the reboot path of the kernel copies the pages to their addresses, flushes the
-   caches and jumps to the entry with `a0 = argc`, `a1 = argv`. `akload -r` runs `/sbin/reboot` right
-   after the commit, as `bn_do_reboot()` does.
+   for the program (three words: the NetBSD header has a fourth, `env`).
+4. `/sbin/reboot`: the driver copies the pages to their addresses and jumps to the entry with
+   `a0 = argc`, `a1 = argv`. `bn_do_reboot()` runs it right after the commit.
 
 The `Chloe*` functions are decompiled and matched like the rest of the program; the two blobs are not:
 they are the `encrypted` regions of `config/data_regions.txt`, cut from the original by
 `tools/relink/make_blobs.py` at link time. Decompiling them and encrypting them in the build, as for
 DNAS, is open (`docs/open-questions.md`).
+
+A kernel that replaces PSBBN's must offer `/dev/akmem` with these requests, the reboot path that runs the
+committed program, and a `/proc/ksyms` line `<address> sbios` (`ChloeChocolate` reads `"%x %s"`, so the
+`/proc/kallsyms` format does not fit); the `sbios` variable and the SBIOS buffers must lie outside
+what stage 2 overwrites: `0xE00000` to `0x1040000` plus the disk program.

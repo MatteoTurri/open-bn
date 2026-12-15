@@ -301,16 +301,12 @@ def union(iv):
 def main():
     os.chdir(ROOT)          # universe.symbols() reads config/ with relative paths
     orig = Orig()
-    check_json = json.load(open(os.path.join(ROOT, TARGET.check_json)))
-    # scoped gate (UNITS=file): as in datacheck, the freshly matched functions are in
-    # the scoped check build/check-<base>.json, and the full gate's JSON is not touched
+    # scoped gate (UNITS=file): as in datacheck, the freshly matched functions are in the scoped
+    # check build/check-<base>.json, laid over the full gate's JSON (TARGET.gate_results)
+    check_json = TARGET.gate_results('eh')
     units_file = os.environ.get('UNITS', TARGET.units)
     scoped = units_file != TARGET.units
-    if scoped:
-        sbase = re.sub(r'[^A-Za-z0-9_.-]', '_', os.path.basename(units_file).rsplit('.', 1)[0])
-        sj = os.path.join(ROOT, f'{B}/check-{sbase}.json')
-        if os.path.exists(sj):
-            check_json.update(json.load(open(sj)))
+    sbase = re.sub(r'[^A-Za-z0-9_.-]', '_', os.path.basename(units_file).rsplit('.', 1)[0])
     units = read_units()
     only = sys.argv[sys.argv.index('--unit') + 1] if '--unit' in sys.argv else None
     if only:

@@ -112,6 +112,42 @@ def load_symbols(path):
     return sym_by_addr, sym_info
 
 
+def symtab_entries(data, sec_by_name):
+    """{address: [(name, size, type)]} of the FUNC (2) and OBJECT (1) symbols of .symtab, in table
+    order ({} if the file is stripped). Only player.so among the originals keeps its .symtab."""
+    st, ss = sec_by_name.get('.symtab'), sec_by_name.get('.strtab')
+    out = {}
+    if not (st and ss):
+        return out
+    for i in range(1, st['size'] // 16):
+        o = st['offset'] + i * 16
+        st_name, value, size, info, _other, shndx = struct.unpack_from('<IIIBBH', data, o)
+        if st_name and shndx and (info & 0xF) in (1, 2):
+            end = data.index(b'\0', ss['offset'] + st_name)
+            out.setdefault(value, []).append((data[ss['offset'] + st_name:end].decode(), size, info & 0xF))
+    return out
+
+
+def symtab_name(entries, value, size=None, stype=None):
+    """The .symtab name of the object at `value`: the one with the same size and type if given,
+    else the first with a size (at an address shared with a size-0 label, e.g. crtstuff's
+    force_to_data and __vt_12CPlayControl in player.so), else the first; None if there is none."""
+    cands = entries.get(value, [])
+    for n, sz, t in cands:
+        if size is not None and sz == size and t == stype:
+            return n
+    for n, sz, t in cands:
+        if sz:
+            return n
+    return cands[0][0] if cands else None
+
+
+def symtab_names(data, sec_by_name):
+    """{address: name} of the FUNC and OBJECT symbols of .symtab (symtab_name without size/type)."""
+    e = symtab_entries(data, sec_by_name)
+    return {v: symtab_name(e, v) for v in e}
+
+
 def make_gotsym_resolver(data, sections):
     """Return resolve(target_addr) -> (dynsym_name, got_idx, symidx) or None,
     using the positional DT_MIPS_GOTSYM/DT_MIPS_LOCAL_GOTNO index instead of
@@ -141,10 +177,18 @@ def make_gotsym_resolver(data, sections):
     if local_gotno is None or gotsym is None or symtabno is None:
         return None
     dynsym_count = dynsym['size'] // 16
+    localized = symtab_entries(data, sec_by_name)
 
     def dynsym_name(idx):
         o = dynsym['offset'] + idx * 16
-        st_name = struct.unpack_from('<I', data, o)[0]
+        st_name, value, size, info, _other, shndx = struct.unpack_from('<IIIBBH', data, o)
+        if st_name == 0:
+            if shndx == 0 or info >> 4 != 0 or (info & 0xF) not in (1, 2):
+                return ''           # the null entry, section symbols
+            # a LOCAL FUNC/OBJECT: a symbol a version script made local. ld 2.9EE leaves it in
+            # .dynsym without a name, with its slot in the GLOBAL region of the GOT (player.so);
+            # its name is the one of .symtab for the same address, size and type
+            return symtab_name(localized, value, size, info & 0xF) or f'<localized@{value:#x}>'
         end = data.index(b'\0', dynstr['offset'] + st_name)
         return data[dynstr['offset'] + st_name:end].decode()
 

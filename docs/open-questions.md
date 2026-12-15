@@ -6,7 +6,7 @@ items for the code go here, not in comments (`docs/code-conventions.md`).
 
 ## Constructs accepted without a proof of their exact form
 
-The rule for the source is that someone at Sony could plausibly have written it, for a reason. Nine
+The rule for the source is that someone at Sony could plausibly have written it, for a reason. Nineteen
 functions reach their bytes only with a construct whose effect is visible in the binary but whose exact
 form the binary cannot prove. Each one has a plausible reason, and each is open to a better form:
 
@@ -19,6 +19,16 @@ form the binary cannot prove. Each one has a plausible reason, and each is open 
 | `n_domGetData` (`static_004F24E8`) | `src/natives/natives_dom.cpp` | `BN_TRACE` | as above |
 | `getproperty` | `src/fs/thfileoperation.cpp` | `THFO_ASSERT`, a release assert that only type-checks its expression | checks on names read from memory cards |
 | `fo_svfolder_copy` | `src/fs/thfileoperation.cpp` | `THFO_ASSERT` | as above |
+| `TocRead` (`static_5FFF23A0`) | `src/modules/player/cdp_tocread.c` | an empty `CDP_DPRINTF` under a test of the volatile `stats.toc_count` | a debug trace |
+| `hdpBasicCommandDivision` (`static_5FFF94C8`) | `src/modules/player/hdp_playfunc.c` | `FILE *fp[2]` with only `fp[0]` used | an array left from an older version |
+| `netmd_co_init` (`static_600232E0`) | `src/modules/player/tcore/netmd_co.c` | a dead `if` that assigns `result` and `total` | a leftover check |
+| `getMsaEKB` (`static_6006DCC8`) | `src/modules/player/tcore/qt/utils/ekb.c` | `end = sig->sig_size;` overwritten at once | a first assignment left when the sum was added |
+| `mqt_conv_enc_at3_to_mqt` (`static_60008ED8`) | `src/modules/player/tcore/tc_import_mqt.c` | `size = 4;` restated before a reuse | the size of the 32-bit writes restated |
+| `hdpFileRead` (`static_5FFFCBE0`) | `src/modules/player/hdp_playthread.c` | the favorites color restated at the end of the function | a leftover after a removed change |
+| `StatusControl` (`static_5FFF0E48`) | `src/modules/player/cdp_playthread.c` | a toc byte read for an empty `CDP_DPRINTF` before `GetTimeFlag = 0;` | a debug trace |
+| `i_conv_cert` | `src/modules/player/tcore/ri_mqt_params.c` | a dead store `n_cert = I_ALIGN4(sz);` (seen only in the line labels) | a leftover |
+| `ScanPD` (`static_5FFFFD90`) | `src/modules/player/libusbpd.c` | `int err = 0;` never set, tested in the scan loop | a check left after its setter was removed |
+| `mqtFGetMediaData` (`static_60054310`) | `src/modules/player/tcore/qt/mqt_parse.c` | `int retry = 0;` never set, and a dead `size = 0;` | a retry left after its setter was removed |
 | `data_load` | `src/fs/thloadicon.cpp` | `thScopeGuard` (`src/thread/thscopeguard.h`), a local guard object | a scope guard |
 | `decode` | `src/image/thimagedecoder.cpp` | `thScopeGuard` | as above |
 
@@ -50,28 +60,31 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
   say what the thing is or does; the names of functions we chose (statics without a name in the binary,
   helpers) need checking against their body, callers and tables. Names that come from the binary
   (`.dynsym`, the native tables, mangled names) stay.
-- 51 distinct `unk_XX` fields remain, spread over most folders of `src/`: their meaning is not known.
+- 51 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
+  known.
 - DNAS2 data whose role is not known: `dnas2_dec_a_keys` and `dnas2_dec_b_keys` (`dnas2m11_slots.c`,
   `dnas2m12_slots.c`: keys of the two slot decoders, with no other visible difference between them),
   `dnas2_blk_marker` (`dnas2m12_blocks.c`: 32 bytes compared with the block at `+0xFC80`) and
   `dnas2_keyslots` (`dnas2keyload.c`).
 
+## The player module
+
+- The ioctl requests of the PS2 CD/DVD, GS, remote, USB storage and sound drivers that the kit does not define
+  are named after their use (`src/lib/ps2dev_ext.h`, `cdp_common.h`, ...): their real names are not known.
+- `SeekTrack` (`cdp_daread.c`) reports a seek error when the stream ioctl returns 0, its success value.
+- `HDP_COMMON.playMode` holds a repeat mode (0 to 2) but `PLAYER_SET_PREFS` writes 4 for shuffle.
+- `HDP_CMD_CHECKOUT_TEST` (`hdp_playfunc.c`) reads database row `command.param - 1` on every turn instead of
+  row `i`; probably a defect, not verified enough for a `NOTE: bug:` marker.
+- The `unk_XX` fields of the players and of the OpenMG check-out, some Net MD AV/C codes (`AVC.c`) and parts
+  of the Falcon protocol (`nwwm.c`) keep numbers whose meaning neither the code nor the standards give.
+
 ## Chloe
 
-`docs/dnas.md` describes what is known. Open:
+`docs/dnas.md` describes both stages and the reboot path. Open:
 
-- The two encrypted blobs (stage 1, 1,152 B; stage 2, 42,848 B) are copied from the original. The goal
-  is to decompile them and have the build encrypt them, as for the DNAS regions.
-- About 28 KB in the middle of stage 2 have an entropy of 7.95 bits per byte: compressed, or encrypted a
-  second time; not decoded.
-- `/dev/akmem` is known (`docs/dnas.md`), but the PSBBN kernel's own version of the driver is not
-  public: the layout of the parameter block stage 1 builds, with the `"PS2REBOO"` signature, is
-  inferred from the code that builds it only.
-- Hypothesis for the whole: when the user launches PS2 content, `bn` loads the program from the disk and,
-  through `/dev/akmem` and a reboot, installs a small native boot in physical memory that restarts the EE
-  outside Linux and runs that program with the downloads. The program read by `ChloeBanana` from `/dev/hda` is probably
-  the boot of the system partition, and the other chain (`"DVD Player"`) the boot of the native DVD
-  player. Neither is proved.
+- The two encrypted blobs are copied from the original. Decompiling them and having the build encrypt them
+  would need the encoders of all four layers of stage 2.
+- The `kpatch` program inside the loader and its IRX module are not decompiled.
 
 ## VU microcode
 

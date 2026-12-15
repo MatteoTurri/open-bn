@@ -30,13 +30,13 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `movie` | 246,712 | |
 | `dbconvert` | 550,024 | |
 | `mailer` | 771,440 | |
-| `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand` |
+| `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand`; not stripped |
 | `atokcodeconv` | 216,744 | ATOK engine (JustSystems): code conversion; no `FuncTable` |
 | `atok12engine` | 2,514,788 | ATOK engine (JustSystems): the conversion engine; no `FuncTable` |
 
 ### Builds with symbols: BB Navigator 0.10
 
-The modules above are stripped. The prerelease *PlayStation BB Navigator Version 0.10
+The modules above are stripped, except `player`. The prerelease *PlayStation BB Navigator Version 0.10
 (Japan)* ships four modules that are not: their `.symtab` names the static functions, and
 those statics are C++ functions, so their mangled names also give their parameter types.
 They are a different build from the Definitive Patch modules (other addresses, other code),
@@ -145,6 +145,8 @@ The gate is `tools/check.py` with the module's paths: units in
 and do not fail the gate (for bn, whose universe is complete, they do). The identity
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
+A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
+(`docs/original-bytes.md`; only `player` has some).
 Two things of bn are off for modules: the DNAS references and the orphan linkonce copies,
 which depend on bn's linkonce region after `crtstuff_end`.
 
@@ -165,13 +167,15 @@ The link (`tools/relink/link_module.sh`) is the `g++ -shared` line with ld 2.9EE
 `-shared` gives the base `0x5ffe0000` and the whole layout. After the strip, the `relvaddr`
 fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 `tools/relink/compact_rel.py`, for the same reason as for bn (`docs/original-bytes.md`).
+A module linked differently has `config/modules/<name>/link.txt` (`soname`, `version-script`,
+`strip no`); only `player` has one.
 
 ## State
 
-`top`, `photo`, `moviedata` and `netconf` are decompiled. The other nine modules are still to be
-decompiled: `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer`, `player` and the ATOK
-engine (`atokcodeconv`, `atok12engine`). The scripts already name the
-natives of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
+`top`, `photo`, `moviedata`, `netconf` and `player` are decompiled. The other eight modules are still to be
+decompiled: `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
+(`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
+(`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
 |---|---:|---:|---:|---:|---:|---|
@@ -179,6 +183,7 @@ natives of each library after its module (`src/bnx/include/<library>.inc`, `docs
 | `photo` | 15 | 17 (7,696 B) | 32 functions, 15,240 B | 32 (15,240 B) | 0 | 400 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `netconf` | 135 | 95 (27,172 B) | 230 functions, 50,784 B | 230 (50,784 B) | 0 | 1,264 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -302,3 +307,25 @@ includes `http/httpfile.h` for the URL parser of the update server; its inline `
 empty string first in the unit's `.rodata`. `<netinet/in.h>` compiles only with the kit's headers seen
 as system headers (`docs/compiler.md`, Headers).
 
+### `player`
+
+`player.so` is the only module that was not stripped: it keeps `.symtab` (every static named) and `.mdebug`,
+whose file descriptors give the source file, and so the unit, of every address range. Its `.text`: the Sony
+player (`player.cpp`, `PlayControl.cpp`, the CD player `cdp_*.c`, the HDD player `hdp_*.c`, ripping, portable
+devices), the OpenMG core (`tcore/`, `prod_tcore_1.3.1_020816`) with its `mqt` container library, Net MD and
+the memory card (`nwwm/`, `vmc/`), the DRM wrappers (`tsalwrap/`), SAL, the snacc ASN.1 runtime and DES,
+SQLite 2.7.2 (the units of bn, same flags), and the libgcc members of `top` plus the soft-float ones
+(`src/modules/libgcc/fpbit_*.c`) and `__udivdi3`.
+
+Its link differs from the other modules' (`config/modules/player/link.txt`): `DT_SONAME` `player.so.0`, the
+version script `player.ver`, which exports only `Init`, `Exit` and `FuncTable` (the other globals keep a GOT
+slot without a name in `.dynsym`; `tools/got_callees.py` names them from `.symtab`), and no strip. Since the
+file keeps `.mdebug`, `.symtab` and `.strtab`, the original SHA1 also needs the original file names, working
+directories, bindings and symbol order: `config/modules/player/unit_paths.txt` gives the names, and
+`tools/srcpath.py` compiles those units in two steps, rewriting the line markers of the preprocessor's output
+(`tools/fixtime.py --cwd` for the working directory). `tools/mdebug.py` compares two `.mdebug` file descriptor
+by file descriptor. `hdp_playfunc.c` is compiled against the headers of the 2.2.19 kernel of PSBBN
+(`ref/linux-2.2.19`).
+
+All 2,470 functions match, every section is identical, and the linked `player.so` has the original SHA1
+`10287cc8a7bc6b08b4312461c5418fd2c72e4b4d`. What is still open is in `docs/open-questions.md`.
