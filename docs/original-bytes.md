@@ -70,7 +70,8 @@ by the data gate like any other data, and placed by the symbol, not by address.
 
 A module has its own list, `config/modules/<name>/assets.txt`, in the same format, taken from
 `orig/modules/<name>.so` into `assets/modules/<name>/`. `player` has six (31,489 B): the EKBs, the device
-SAL and the security files that the OpenMG core installs on its first setup.
+SAL and the security files that the OpenMG core installs on its first setup. `ispconf` has two (65,864 B):
+the pass phrase and the encrypted authentication data it gives `sceDNAS2Init`.
 
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into

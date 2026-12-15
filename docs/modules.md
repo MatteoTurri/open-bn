@@ -25,7 +25,7 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `moviedata` | 58,736 | |
 | `netconf` | 83,396 | |
 | `download` | 150,696 | |
-| `ispconf` | 153,884 | no encrypted code; `.data` holds about 64 KB of encrypted DNAS authentication data |
+| `ispconf` | 153,884 | the installation of the ISP settings; no encrypted code; `.data` holds 65,864 B of DNAS authentication data |
 | `edclient` | 160,408 | encrypted DNAS2 regions (`__sce_dnas2_symbol7*`, `sceDNAS2KakinEncrypt`/`Decrypt`), used to encrypt the saved ID |
 | `movie` | 246,712 | |
 | `dbconvert` | 550,024 | |
@@ -146,7 +146,7 @@ and do not fail the gate (for bn, whose universe is complete, they do). The iden
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
 A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
-(`docs/original-bytes.md`; only `player` has some).
+(`docs/original-bytes.md`; `player` and `ispconf` have some).
 Two things of bn are off for modules: the DNAS references and the orphan linkonce copies,
 which depend on bn's linkonce region after `crtstuff_end`.
 
@@ -172,8 +172,8 @@ A module linked differently has `config/modules/<name>/link.txt` (`soname`, `ver
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf` and `player` are decompiled. The other eight modules are still to be
-decompiled: `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
+`top`, `photo`, `moviedata`, `netconf`, `ispconf` and `player` are decompiled. The other seven modules are
+still to be decompiled: `download`, `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
 (`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
@@ -183,6 +183,7 @@ decompiled: `download`, `ispconf`, `edclient`, `movie`, `dbconvert`, `mailer` an
 | `photo` | 15 | 17 (7,696 B) | 32 functions, 15,240 B | 32 (15,240 B) | 0 | 400 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `netconf` | 135 | 95 (27,172 B) | 230 functions, 50,784 B | 230 (50,784 B) | 0 | 1,264 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `ispconf` | 142 | 69 (28,740 B) | 211 functions, 52,788 B | 211 (52,788 B) | 0 | 1,040 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
@@ -306,6 +307,17 @@ destructor, used by the global `netconf`, are local symbols (`__4$_36` in 0.10).
 includes `http/httpfile.h` for the URL parser of the update server; its inline `File` members put the
 empty string first in the unit's `.rodata`. `<netinet/in.h>` compiles only with the kit's headers seen
 as system headers (`docs/compiler.md`, Headers).
+
+### `ispconf`
+
+`ispconf.so` installs the settings of an ISP: through DNAS it downloads the pass phrase and the authentication
+data of the ISP's file, then that file, and over HTTP the configuration file it names; it writes the settings
+under `/opt0/bn/sysconf/`. The Sony code is one unit, `src/modules/ispconf/ispconf.cpp`, built with the flags
+of `netconf.cpp`, with the libgcc members of `moviedata`. The statics keep the 0.10 names and signatures,
+except `_clear_isp`, `_write_isp` and `_write_list`, which replace its channel database. `<vector>` and
+`<map>` come after the project headers, so that the inline `File` members of `http/httpfile.h` put the empty
+string first in `.rodata`. The 65,864 B of DNAS data in the unit's `.data` are assets. All 211 functions match
+and the linked `ispconf.so` has the original SHA1 `c820529de3858916b15df4ff2615e92e7e3144a5`.
 
 ### `player`
 

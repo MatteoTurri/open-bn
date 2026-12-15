@@ -78,6 +78,14 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - The `unk_XX` fields of the players and of the OpenMG check-out, some Net MD AV/C codes (`AVC.c`) and parts
   of the Falcon protocol (`nwwm.c`) keep numbers whose meaning neither the code nor the standards give.
 
+## The ispconf module
+
+- `__get_error`: what the server's error pages -80 and -82 mean is not known, and the `case -83` of the source
+  is a guess (any value below -82 compiles the same).
+- The `SCE_DNAS2_STATUS_*` codes of `src/dnas/scednas2.h` are named after the code that sets them; the words
+  `unk_04` and `unk_08` of `DNAS2DownloadReq` and bit 0 of `DNAS2InitConf.flags` have no known use.
+- `_channel_path` is never read: a leftover of the 0.10 build, which downloaded the channels there.
+
 ## Chloe
 
 `docs/dnas.md` describes both stages and the reboot path. Open:
