@@ -68,16 +68,16 @@ static int dat_xml_attr_int(NamedNodeMap *attrs, const char *name)
 
 /* Results of cdlCheckSync (CHECK_* in cdl.sma). */
 enum {
-	CDL_CHECK_RUNNING = 0,
-	CDL_CHECK_OK = 1,
-	CDL_CHECK_ERROR = -1, /* the code is in g_cdlError */
-	CDL_CHECK_SAME_VERSION = -100,
+	CDL_CHECK_RUNNING = 0,          /* the check has not finished */
+	CDL_CHECK_OK = 1,               /* the title can be downloaded and installed */
+	CDL_CHECK_ERROR = -1,           /* the code is in g_cdlError */
+	CDL_CHECK_SAME_VERSION = -100,  /* the same version is installed */
 	CDL_CHECK_LOWER_VERSION = -101, /* a newer version is installed */
-	CDL_CHECK_SAME_INSTALL = -200,
-	CDL_CHECK_LOWER_INSTALL = -201,
-	CDL_CHECK_NO_SPACE_DL = -300,
-	CDL_CHECK_NO_SPACE_PAT = -301,
-	CDL_CHECK_NO_SPACE_INST = -302
+	CDL_CHECK_SAME_INSTALL = -200,  /* the same for the data package, only within cdl_check_run */
+	CDL_CHECK_LOWER_INSTALL = -201, /* a newer data package, only within cdl_check_run */
+	CDL_CHECK_NO_SPACE_DL = -300,   /* no room for the download */
+	CDL_CHECK_NO_SPACE_PAT = -301,  /* no room for the partition of the title */
+	CDL_CHECK_NO_SPACE_INST = -302  /* no room for the installation */
 };
 
 static int g_instRunning;  /* nonzero while an installation runs */
@@ -145,7 +145,7 @@ static void cdl_check_run(thJob *job)
 			return;
 		}
 	}
-	/* the script only gets the two results of the first check */
+	/* the script gets the results of the two packages as one: -101 if either is newer, -100 if both are the same */
 	if (binResult == CDL_CHECK_LOWER_VERSION || dataResult == CDL_CHECK_LOWER_INSTALL) {
 		g_cdlResult = CDL_CHECK_LOWER_VERSION;
 		return;
@@ -221,7 +221,7 @@ static cell AMX_NATIVE_CALL n_cdlCheckStart(AMX *amx, cell *params)
 static cell AMX_NATIVE_CALL n_cdlCheckSync(AMX *amx, cell *params)
 {
 	if (g_cdlJob != 0)
-		return 0;
+		return CDL_CHECK_RUNNING;
 	return g_cdlResult;
 }
 

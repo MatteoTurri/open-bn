@@ -52,8 +52,8 @@ typedef struct {
 #define PDIOC_ZONESZ 0x5001   /* the size of a zone, in bytes */
 #define PDIOC_ZONEFREE 0x5002 /* the number of free zones */
 
-/* The partitions scepfsDread lists on "hdd0:": stat.mode is the type, stat.size the size in sectors. A partition is
-   a power of two from 128 MB to 32 GB in size, and starts at a multiple of its size. */
+/* The partitions scepfsDread lists on "hdd0:": stat.mode is the type, stat.size the size in sectors. A partition pfsd
+   makes is a power of two from 128 MB to 32 GB in size, and starts at a multiple of its size. */
 #define APA_TYPE_FREE 0x0000             /* free space, "__empty" */
 #define APA_MIN_PART_SECTORS 0x40000     /* 128 MB */
 #define APA_MAX_PART_SECTORS 0x4000000   /* 32 GB */

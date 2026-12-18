@@ -10,23 +10,20 @@
 #include "tryinstmanager.h"
 #include "tryinsthistory.h"
 #include "trycreatefs.h"
+#include "trypfsproxy.h"
 #include "lib/scepfsd.h"
+#include "dnas/dnas2cdl.h"
 
 extern "C" {
-
-/* sceTRYInstSizeCheck */
-#define CONTENTS_RESERVE (128 * 1024 * 1024) /* bytes kept free on __contents besides the download */
-#define PART_MB 128                            /* the smallest partition, the unit of the room on the disk */
-#define SIZE_UNIT (128 * 1024)                 /* bytes: the unit the installation is compared in */
 
 static TRYInstManager *g_manager = 0;
 static int g_managerFlag = 0;
 static int g_plusPkg = 0;
 
-/* Compares the string at offset 8 of pkg with "1.00". */
+/* Checks that the download tag pkg (a DNAS2DLTag) is of version "1.00". */
 int sceTRYLibVersionCheck(void *pkg)
 {
-	char *ver = *(char **)((char *)pkg + 8);
+	char *ver = ((DNAS2DLTag *)pkg)->ver;
 
 	return strcmp(ver, "1.00") == 0 ? 0 : TRYINST_ERR_PKG_VERSION;
 }
@@ -46,9 +43,9 @@ int sceTRYInstVerCheck(const char *devPath, char *titleSubId, int pkgType)
 
 	ret = fs->Mount(0, 0, 0, "hdd0", devPath);
 
-	if (ret == -27400 - ENOENT) {  /* TRYPFSProxy::Mount: the partition does not exist */
+	if (ret == TRYPFS_ERR_BASE - ENOENT) {  /* the partition does not exist */
 		delete fs;
-		return 0;
+		return TRYINST_VER_INSTALL;
 	}
 
 	if (ret < 0) {
@@ -106,12 +103,18 @@ int sceTRYInstPreCheck()
 	return 0;
 }
 
+/* Sizes in sceTRYInstSizeCheck. */
+#define CONTENTS_RESERVE (128 * 1024 * 1024) /* bytes kept free on __contents besides the download */
+#define PART_MB (APA_MIN_PART_SECTORS / APA_SECTORS_PER_MB) /* the smallest partition, in MB */
+#define SIZE_UNIT (128 * 1024) /* bytes: the installation and the new partition are compared in these */
+
 /* Checks that the disk has room to download and install a title: dlSize is the size of the download in bytes,
    patName the partition of the title, patSizeMB the size of that partition in MB, instSize the size of the installation
    in bytes (decimal strings). The download goes to __contents, which must keep 128 MB free besides it. If the
-   partition does not exist yet, the disk must have room for it, after the last partition or in free ones, and it
-   must hold the installation; if it exists, its free space must hold the installation, unless a "plus" package
-   (g_plusPkg) adds to it. Returns 0 or a TRYINST_ERR_* error. */
+   partition does not exist yet, the 128 MB partitions that fit after the last partition and those in the free
+   partitions, together, must cover its size, and its size must hold the installation. If it exists, its free space
+   must hold the installation; this is not checked when sceTRYInstVerCheck found a "plus" package (g_plusPkg).
+   Returns 0 or a TRYINST_ERR_* error. */
 int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *patSizeMB, const char *instSize)
 {
 	char path[128];
@@ -131,7 +134,7 @@ int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *pat
 		goto out;
 	}
 	contentsMounted = 1;
-	/* a download left by an interrupted install: its space is free again */
+	/* a download left over by an interrupted download or installation: its space is free again */
 	scepfsRemove("pfs10:/dlcontents/dnas_no_key/content.dat");
 
 	zoneSize = scepfsDevctl("pfs10:", PDIOC_ZONESZ, 0, 0, 0, 0);
@@ -168,7 +171,7 @@ int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *pat
 		r = TRYINST_ERR_PARTITION_MOUNT;
 		goto out;
 	}
-	if (r == 1) {
+	if (r == 1) {  /* the partition does not exist yet */
 		int needParts = atoi(patSizeMB) / PART_MB;
 		int haveUnits;
 		int needUnits;
@@ -189,7 +192,7 @@ int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *pat
 			r = TRYINST_ERR_NO_ROOM_PARTITION;
 			goto out;
 		}
-		/* the installation, and the whole 128 MB partitions of the new one */
+		/* in SIZE_UNIT: the installation, and the new partition rounded down to whole 128 MB partitions */
 		needUnits = (unsigned int)atoi(instSize) / SIZE_UNIT;
 		haveUnits = (unsigned int)atoi(patSizeMB) / PART_MB * (PART_MB * 1024 * 1024 / SIZE_UNIT);
 		if (haveUnits < needUnits) {

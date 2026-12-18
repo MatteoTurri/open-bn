@@ -318,10 +318,11 @@ err:
 	return -1;
 }
 
-/* Number of 128 MB partitions that fit between the end of the last partition of devPath and the end of the disk.
-   A new partition goes after the last one, at a multiple of its size, and pfsd fills the gap with free partitions
-   of 128 MB and up: it can only do so from an end at a multiple of 128 MB. From any other end none is counted, since
-   pfsd would never finish making the partition (a disk with partitions under 128 MB, made by another tool). */
+/* Number of 128 MB partitions that fit between the end of the last partition of devPath and the end of the disk
+   (one that would end exactly at the end of the disk is not counted). A new partition goes after the last one, at a
+   multiple of its size, and pfsd fills the gap with free partitions of 128 MB and up: it can only do so from an end at
+   a multiple of 128 MB. From any other end none is counted: pfsd could not make the partition there either, its gap
+   filling never ends (a disk with partitions under 128 MB, made by another tool). */
 int try_GetUnusedPartitionCount(char *devPath)
 {
 	int count = 0;
