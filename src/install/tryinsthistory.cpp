@@ -245,8 +245,8 @@ int openTmpVerFile(TRYAbstFS *fs, char *path)
 	return -1;
 }
 
+/* Number of free partitions ("__empty") of the given size, in sectors, under path; -1 on error. */
 int CountNumberOfEmptyPartition(char *path, unsigned int size)
-/* Number of empty partitions of the given size under path; -1 on error. */
 {
 	TRY_dirent ent;
 	int fd = scepfsDopen(path);
@@ -255,7 +255,7 @@ int CountNumberOfEmptyPartition(char *path, unsigned int size)
 	if (fd < 0)
 		goto err;
 	while (scepfsDread(fd, &ent) > 0) {
-		if (ent.stat.mode == 0 && ent.stat.size == size)
+		if (ent.stat.mode == APA_TYPE_FREE && ent.stat.size == size)
 			count++;
 	}
 	scepfsDclose(fd);
@@ -264,41 +264,42 @@ err:
 	return -1;
 }
 
-/* Free space in 128 MB units (0x40000 sectors), summed over the empty
-   partitions of each size from 0x4000000 sectors down to 0x40000. */
+/* Room in the free partitions of devPath, as a number of 128 MB partitions: each free partition of 128 MB to 32 GB
+   counts as the 128 MB partitions it holds. */
 int try_GetEmptyPartitionCount(char *devPath)
 {
 	int count = 0;
-	unsigned int size = 0x04000000;
+	unsigned int size = APA_MAX_PART_SECTORS;
 	char buf[16];  /* unused, but part of the layout */
 
 	for (;;) {
 		int shift, scaled, r;
 
-		if (0x1FFFFF < size) {
-			shift = size >> 21;
+		if (size >= APA_SECTORS_PER_GB) {
+			shift = size / APA_SECTORS_PER_GB;
 			sprintf(buf, "%4dGB", shift);
-			scaled = shift << 3;
+			scaled = shift * (APA_SECTORS_PER_GB / APA_MIN_PART_SECTORS);
 		} else {
-			shift = size >> 11;
+			shift = size / APA_SECTORS_PER_MB;
 			sprintf(buf, "%4dMB", shift);
-			scaled = size >> 18;
+			scaled = size / APA_MIN_PART_SECTORS;
 		}
 
 		r = CountNumberOfEmptyPartition(devPath, size);
 		if (r < 0)
 			return -1;
 
-		size = size >> 1;
+		size = size / 2;
 		count = count + r * scaled;
 
-		if (!(0x3FFFF < size))
+		if (size < APA_MIN_PART_SECTORS)
 			return count;
 	}
 }
 
-/* Sum of the sizes (in sectors) of the partitions listed under path; -1 if it
-   cannot be opened. */
+/* Sum of the sizes, in sectors, of the partitions listed under path; -1 if it cannot be opened. On "hdd0:" the list
+   holds every partition, sub-partitions and free ones included: they follow each other from sector 0, so the sum is
+   where the last one ends. */
 int GetTotalUsedSectorCount(char *path)
 {
 	int fd;
@@ -317,19 +318,21 @@ err:
 	return -1;
 }
 
-/* Number of aligned 0x40000-sector partitions that still fit between the used
-   sectors and the device size (devctl 18434). */
+/* Number of 128 MB partitions that fit between the end of the last partition of devPath and the end of the disk.
+   A new partition goes after the last one, at a multiple of its size, and pfsd fills the gap with free partitions
+   of 128 MB and up: it can only do so from an end at a multiple of 128 MB. From any other end none is counted, since
+   pfsd would never finish making the partition (a disk with partitions under 128 MB, made by another tool). */
 int try_GetUnusedPartitionCount(char *devPath)
 {
 	int count = 0;
-	int size = scepfsDevctl(devPath, 18434, 0, 0, 0, 0);
+	int size = scepfsDevctl(devPath, HDIOC_TOTALSECTOR, 0, 0, 0, 0);
 	int used = GetTotalUsedSectorCount(devPath);
 	if (used < 0)
 		goto err;
 	do {
-		if (used & 0x3FFFF)
+		if (used & (APA_MIN_PART_SECTORS - 1))
 			break;
-		used += 0x40000;
+		used += APA_MIN_PART_SECTORS;
 		if (used >= size)
 			break;
 		count++;
