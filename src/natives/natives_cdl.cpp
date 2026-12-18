@@ -66,6 +66,20 @@ static int dat_xml_attr_int(NamedNodeMap *attrs, const char *name)
 	return 0;
 }
 
+/* Results of cdlCheckSync (CHECK_* in cdl.sma). */
+enum {
+	CDL_CHECK_RUNNING = 0,          /* the check has not finished */
+	CDL_CHECK_OK = 1,               /* the title can be downloaded and installed */
+	CDL_CHECK_ERROR = -1,           /* the code is in g_cdlError */
+	CDL_CHECK_SAME_VERSION = -100,  /* the same version is installed */
+	CDL_CHECK_LOWER_VERSION = -101, /* a newer version is installed */
+	CDL_CHECK_SAME_INSTALL = -200,  /* the same for the data package, only within cdl_check_run */
+	CDL_CHECK_LOWER_INSTALL = -201, /* a newer data package, only within cdl_check_run */
+	CDL_CHECK_NO_SPACE_DL = -300,   /* no room for the download */
+	CDL_CHECK_NO_SPACE_PAT = -301,  /* no room for the partition of the title */
+	CDL_CHECK_NO_SPACE_INST = -302  /* no room for the installation */
+};
+
 static int g_instRunning;  /* nonzero while an installation runs */
 static thJob *g_cdlJob;  /* job of cdlCheckStart */
 static thJob *g_authJob;  /* job of authStart */
@@ -80,7 +94,7 @@ void DnasExtension_Init()
 	g_instRunning = 0;
 	g_cdlJob = 0;
 	g_authJob = 0;
-	g_cdlResult = 1;
+	g_cdlResult = CDL_CHECK_OK;
 	g_cdlError = 0;
 	g_authResult = 0;
 }
@@ -88,57 +102,56 @@ void DnasExtension_Init()
 void DnasExtension_Exit()
 {}
 
-/* Body of the cdlCheckStart job: checks the version (sceTRYInstVerCheck, modes
-   1 and 2) and the space (sceTRYInstSizeCheck) of the chosen entry.
-   g_cdlResult becomes 1 on success or a negative reason; an unexpected error
-   gives -1 with its raw code in g_cdlError. */
+/* Body of the cdlCheckStart job: checks the versions of the two packages of the chosen entry (sceTRYInstVerCheck),
+   then the room for it (sceTRYInstSizeCheck), and leaves a CDL_CHECK_* result in g_cdlResult. */
 static void cdl_check_run(thJob *job)
 {
 	char dlsize[32];
 	char instsize[32];
-	int ver = 1;
-	int inst = 1;
+	int binResult = CDL_CHECK_OK;
+	int dataResult = CDL_CHECK_OK;
 	int r;
-	int res;
+	int sizeResult;
 
-	r = sceTRYInstVerCheck(s_patName.c_str(), (char *)s_titleSubId.c_str(), 1);
-	if (r != 0) {
+	r = sceTRYInstVerCheck(s_patName.c_str(), (char *)s_titleSubId.c_str(), TRYINST_PKG_BIN);
+	if (r != TRYINST_VER_INSTALL) {
 		switch (r) {
-		case 1:
-			ver = -100;
+		case TRYINST_VER_SAME:
+			binResult = CDL_CHECK_SAME_VERSION;
 			break;
-		case 2:
-			ver = -101;
+		case TRYINST_VER_NEWER:
+			binResult = CDL_CHECK_LOWER_VERSION;
 			break;
 		case -1:
 		default:
-			g_cdlResult = -1;
+			g_cdlResult = CDL_CHECK_ERROR;
 			g_cdlError = r;
 			return;
 		}
 	}
-	r = sceTRYInstVerCheck(s_patName.c_str(), (char *)s_titleSubId.c_str(), 2);
-	if (r != 0) {
+	r = sceTRYInstVerCheck(s_patName.c_str(), (char *)s_titleSubId.c_str(), TRYINST_PKG_DATA);
+	if (r != TRYINST_VER_INSTALL) {
 		switch (r) {
-		case 1:
-			inst = -200;
+		case TRYINST_VER_SAME:
+			dataResult = CDL_CHECK_SAME_INSTALL;
 			break;
-		case 2:
-			inst = -201;
+		case TRYINST_VER_NEWER:
+			dataResult = CDL_CHECK_LOWER_INSTALL;
 			break;
 		case -1:
 		default:
-			g_cdlResult = -1;
+			g_cdlResult = CDL_CHECK_ERROR;
 			g_cdlError = r;
 			return;
 		}
 	}
-	if (ver == -101 || inst == -201) {
-		g_cdlResult = -101;
+	/* the script gets the results of the two packages as one: -101 if either is newer, -100 if both are the same */
+	if (binResult == CDL_CHECK_LOWER_VERSION || dataResult == CDL_CHECK_LOWER_INSTALL) {
+		g_cdlResult = CDL_CHECK_LOWER_VERSION;
 		return;
 	}
-	if (ver == -100 && inst == -200) {
-		g_cdlResult = -100;
+	if (binResult == CDL_CHECK_SAME_VERSION && dataResult == CDL_CHECK_SAME_INSTALL) {
+		g_cdlResult = CDL_CHECK_SAME_VERSION;
 		return;
 	}
 	sprintf(dlsize, "%d", g_cdlDlSize);
@@ -146,23 +159,23 @@ static void cdl_check_run(thJob *job)
 	r = sceTRYInstSizeCheck(dlsize, s_patName.c_str(), s_patSize.c_str(), instsize);
 	if (r < 0)
 		switch (r) {
-		case -27705:
-			res = -300;
+		case TRYINST_ERR_NO_ROOM_DOWNLOAD:
+			sizeResult = CDL_CHECK_NO_SPACE_DL;
 			break;
-		case -27708:
-			res = -301;
+		case TRYINST_ERR_NO_ROOM_PARTITION:
+			sizeResult = CDL_CHECK_NO_SPACE_PAT;
 			break;
-		case -27709:
-			res = -302;
+		case TRYINST_ERR_NO_ROOM_INSTALL:
+			sizeResult = CDL_CHECK_NO_SPACE_INST;
 			break;
 		default:
-			g_cdlResult = -1;
+			g_cdlResult = CDL_CHECK_ERROR;
 			g_cdlError = r;
 			return;
 		}
 	else
-		res = 1;
-	g_cdlResult = res;
+		sizeResult = CDL_CHECK_OK;
+	g_cdlResult = sizeResult;
 }
 
 /* Stops and releases the cdlCheckStart job; always true. */
@@ -189,7 +202,7 @@ static cell AMX_NATIVE_CALL n_cdlCheckStart(AMX *amx, cell *params)
 	}
 	sceDNAS2CDLQueueGetEntryInfo(&info, params[1]);
 	if (sceTRYLibVersionCheck(&info) >= 0) {
-		g_cdlResult = 0;
+		g_cdlResult = CDL_CHECK_RUNNING;
 		g_cdlError = 0;
 		g_cdlJob = new thJob(0, cdl_check_run, cdl_check_poll, 0);
 		s_patName = info.pat_name;
@@ -199,8 +212,8 @@ static cell AMX_NATIVE_CALL n_cdlCheckStart(AMX *amx, cell *params)
 		g_cdlInstSize = info.inst_size;
 		g_cdlJob->start();
 	} else {
-		g_cdlResult = -1;
-		g_cdlError = -27713;
+		g_cdlResult = CDL_CHECK_ERROR;
+		g_cdlError = TRYINST_ERR_TAG_VERSION;
 	}
 	return 0;
 }
@@ -208,7 +221,7 @@ static cell AMX_NATIVE_CALL n_cdlCheckStart(AMX *amx, cell *params)
 static cell AMX_NATIVE_CALL n_cdlCheckSync(AMX *amx, cell *params)
 {
 	if (g_cdlJob != 0)
-		return 0;
+		return CDL_CHECK_RUNNING;
 	return g_cdlResult;
 }
 
