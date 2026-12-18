@@ -53,9 +53,9 @@ enum {
 
 extern "C" {
 int sceTRYLibVersionCheck(void *pkg);
-int sceTRYInstVerCheck(const char *devPath, char *titleSubId, int mode);
+int sceTRYInstVerCheck(const char *devPath, char *titleSubId, int pkgType);
 int sceTRYInstPreCheck();
-int sceTRYInstSizeCheck(const char *totalSize, const char *name, const char *dataSize, const char *otherSize);
+int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *patSizeMB, const char *instSize);
 int sceTRYInstInit();
 int sceTRYInstStart();
 int sceTRYInstExit();

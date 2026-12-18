@@ -108,19 +108,19 @@ static void cdl_check_run(thJob *job)
 {
 	char dlsize[32];
 	char instsize[32];
-	int ver = CDL_CHECK_OK;
-	int inst = CDL_CHECK_OK;
+	int binResult = CDL_CHECK_OK;
+	int dataResult = CDL_CHECK_OK;
 	int r;
-	int res;
+	int sizeResult;
 
 	r = sceTRYInstVerCheck(s_patName.c_str(), (char *)s_titleSubId.c_str(), TRYINST_PKG_BIN);
 	if (r != TRYINST_VER_INSTALL) {
 		switch (r) {
 		case TRYINST_VER_SAME:
-			ver = CDL_CHECK_SAME_VERSION;
+			binResult = CDL_CHECK_SAME_VERSION;
 			break;
 		case TRYINST_VER_NEWER:
-			ver = CDL_CHECK_LOWER_VERSION;
+			binResult = CDL_CHECK_LOWER_VERSION;
 			break;
 		case -1:
 		default:
@@ -133,10 +133,10 @@ static void cdl_check_run(thJob *job)
 	if (r != TRYINST_VER_INSTALL) {
 		switch (r) {
 		case TRYINST_VER_SAME:
-			inst = CDL_CHECK_SAME_INSTALL;
+			dataResult = CDL_CHECK_SAME_INSTALL;
 			break;
 		case TRYINST_VER_NEWER:
-			inst = CDL_CHECK_LOWER_INSTALL;
+			dataResult = CDL_CHECK_LOWER_INSTALL;
 			break;
 		case -1:
 		default:
@@ -146,11 +146,11 @@ static void cdl_check_run(thJob *job)
 		}
 	}
 	/* the script only gets the two results of the first check */
-	if (ver == CDL_CHECK_LOWER_VERSION || inst == CDL_CHECK_LOWER_INSTALL) {
+	if (binResult == CDL_CHECK_LOWER_VERSION || dataResult == CDL_CHECK_LOWER_INSTALL) {
 		g_cdlResult = CDL_CHECK_LOWER_VERSION;
 		return;
 	}
-	if (ver == CDL_CHECK_SAME_VERSION && inst == CDL_CHECK_SAME_INSTALL) {
+	if (binResult == CDL_CHECK_SAME_VERSION && dataResult == CDL_CHECK_SAME_INSTALL) {
 		g_cdlResult = CDL_CHECK_SAME_VERSION;
 		return;
 	}
@@ -160,13 +160,13 @@ static void cdl_check_run(thJob *job)
 	if (r < 0)
 		switch (r) {
 		case TRYINST_ERR_NO_ROOM_DOWNLOAD:
-			res = CDL_CHECK_NO_SPACE_DL;
+			sizeResult = CDL_CHECK_NO_SPACE_DL;
 			break;
 		case TRYINST_ERR_NO_ROOM_PARTITION:
-			res = CDL_CHECK_NO_SPACE_PAT;
+			sizeResult = CDL_CHECK_NO_SPACE_PAT;
 			break;
 		case TRYINST_ERR_NO_ROOM_INSTALL:
-			res = CDL_CHECK_NO_SPACE_INST;
+			sizeResult = CDL_CHECK_NO_SPACE_INST;
 			break;
 		default:
 			g_cdlResult = CDL_CHECK_ERROR;
@@ -174,8 +174,8 @@ static void cdl_check_run(thJob *job)
 			return;
 		}
 	else
-		res = CDL_CHECK_OK;
-	g_cdlResult = res;
+		sizeResult = CDL_CHECK_OK;
+	g_cdlResult = sizeResult;
 }
 
 /* Stops and releases the cdlCheckStart job; always true. */

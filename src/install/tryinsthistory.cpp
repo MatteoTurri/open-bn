@@ -270,27 +270,27 @@ int try_GetEmptyPartitionCount(char *devPath)
 {
 	int count = 0;
 	unsigned int size = APA_MAX_PART_SECTORS;
-	char buf[16];  /* unused, but part of the layout */
+	char label[16];  /* unused, but part of the layout */
 
 	for (;;) {
-		int shift, scaled, r;
+		int amount, parts, found;
 
 		if (size >= APA_SECTORS_PER_GB) {
-			shift = size / APA_SECTORS_PER_GB;
-			sprintf(buf, "%4dGB", shift);
-			scaled = shift * (APA_SECTORS_PER_GB / APA_MIN_PART_SECTORS);
+			amount = size / APA_SECTORS_PER_GB;
+			sprintf(label, "%4dGB", amount);
+			parts = amount * (APA_SECTORS_PER_GB / APA_MIN_PART_SECTORS);
 		} else {
-			shift = size / APA_SECTORS_PER_MB;
-			sprintf(buf, "%4dMB", shift);
-			scaled = size / APA_MIN_PART_SECTORS;
+			amount = size / APA_SECTORS_PER_MB;
+			sprintf(label, "%4dMB", amount);
+			parts = size / APA_MIN_PART_SECTORS;
 		}
 
-		r = CountNumberOfEmptyPartition(devPath, size);
-		if (r < 0)
+		found = CountNumberOfEmptyPartition(devPath, size);
+		if (found < 0)
 			return -1;
 
 		size = size / 2;
-		count = count + r * scaled;
+		count = count + found * parts;
 
 		if (size < APA_MIN_PART_SECTORS)
 			return count;
@@ -325,15 +325,15 @@ err:
 int try_GetUnusedPartitionCount(char *devPath)
 {
 	int count = 0;
-	int size = scepfsDevctl(devPath, HDIOC_TOTALSECTOR, 0, 0, 0, 0);
-	int used = GetTotalUsedSectorCount(devPath);
-	if (used < 0)
+	int diskSectors = scepfsDevctl(devPath, HDIOC_TOTALSECTOR, 0, 0, 0, 0);
+	int end = GetTotalUsedSectorCount(devPath);
+	if (end < 0)
 		goto err;
 	do {
-		if (used & (APA_MIN_PART_SECTORS - 1))
+		if (end & (APA_MIN_PART_SECTORS - 1))
 			break;
-		used += APA_MIN_PART_SECTORS;
-		if (used >= size)
+		end += APA_MIN_PART_SECTORS;
+		if (end >= diskSectors)
 			break;
 		count++;
 	} while (1);
