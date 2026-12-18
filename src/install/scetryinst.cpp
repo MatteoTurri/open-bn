@@ -20,12 +20,12 @@ static TRYInstManager *g_manager = 0;
 static int g_managerFlag = 0;
 static int g_plusPkg = 0;
 
-/* Checks that the download tag pkg (a DNAS2DLTag) is of version "1.00". */
-int sceTRYLibVersionCheck(void *pkg)
+/* Checks that tag, a download tag (DNAS2DLTag), is of version "1.00". */
+int sceTRYLibVersionCheck(void *tag)
 {
-	char *ver = ((DNAS2DLTag *)pkg)->ver;
+	char *ver = ((DNAS2DLTag *)tag)->ver;
 
-	return strcmp(ver, "1.00") == 0 ? 0 : TRYINST_ERR_PKG_VERSION;
+	return strcmp(ver, "1.00") == 0 ? 0 : TRYINST_ERR_TAG_VERSION;
 }
 
 /* Checks the version of package pkgType (TRYINST_PKG_*) of titleSubId against the history in the partition devPath of
@@ -105,8 +105,8 @@ int sceTRYInstPreCheck()
 
 /* Sizes in sceTRYInstSizeCheck. */
 #define CONTENTS_RESERVE (128 * 1024 * 1024) /* bytes kept free on __contents besides the download */
-#define PART_MB (APA_MIN_PART_SECTORS / APA_SECTORS_PER_MB) /* the smallest partition, in MB */
-#define SIZE_UNIT (128 * 1024) /* bytes: the installation and the new partition are compared in these */
+#define MIN_PART_MB (APA_MIN_PART_SECTORS / APA_SECTORS_PER_MB) /* the smallest partition, in MB */
+#define INST_UNIT (128 * 1024) /* bytes: the installation and the new partition are compared in these */
 
 /* Checks that the disk has room to download and install a title: dlSize is the size of the download in bytes,
    patName the partition of the title, patSizeMB the size of that partition in MB, instSize the size of the installation
@@ -172,7 +172,7 @@ int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *pat
 		goto out;
 	}
 	if (r == 1) {  /* the partition does not exist yet */
-		int needParts = atoi(patSizeMB) / PART_MB;
+		int needParts = atoi(patSizeMB) / MIN_PART_MB;
 		int haveUnits;
 		int needUnits;
 
@@ -192,9 +192,9 @@ int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *pat
 			r = TRYINST_ERR_NO_ROOM_PARTITION;
 			goto out;
 		}
-		/* in SIZE_UNIT: the installation, and the new partition rounded down to whole 128 MB partitions */
-		needUnits = (unsigned int)atoi(instSize) / SIZE_UNIT;
-		haveUnits = (unsigned int)atoi(patSizeMB) / PART_MB * (PART_MB * 1024 * 1024 / SIZE_UNIT);
+		/* in INST_UNIT: the installation, and the new partition rounded down to whole 128 MB partitions */
+		needUnits = (unsigned int)atoi(instSize) / INST_UNIT;
+		haveUnits = (unsigned int)atoi(patSizeMB) / MIN_PART_MB * (MIN_PART_MB * 1024 * 1024 / INST_UNIT);
 		if (haveUnits < needUnits) {
 			r = TRYINST_ERR_NO_ROOM_INSTALL;
 			goto out;

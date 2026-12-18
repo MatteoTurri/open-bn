@@ -51,11 +51,11 @@ enum {
 	TRYINST_ERR_PARTITION_MOUNT = -27710, /* the partition of the title exists but cannot be mounted */
 	TRYINST_ERR_PARTITION_SPACE = -27711, /* the free space of the partition cannot be read */
 	TRYINST_ERR_CONTENT_VERSION = -27712, /* the download is neither of version "1.00" nor "1.01" */
-	TRYINST_ERR_PKG_VERSION = -27713 /* the download tag is not of version "1.00" */
+	TRYINST_ERR_TAG_VERSION = -27713 /* the download tag is not of version "1.00" */
 };
 
 extern "C" {
-int sceTRYLibVersionCheck(void *pkg);
+int sceTRYLibVersionCheck(void *tag);
 int sceTRYInstVerCheck(const char *devPath, char *titleSubId, int pkgType);
 int sceTRYInstPreCheck();
 int sceTRYInstSizeCheck(const char *dlSize, const char *patName, const char *patSizeMB, const char *instSize);

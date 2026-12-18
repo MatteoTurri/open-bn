@@ -273,15 +273,15 @@ int try_GetEmptyPartitionCount(char *devPath)
 	char label[16];  /* unused, but part of the layout */
 
 	for (;;) {
-		int amount, parts, found;
+		int labelSize, parts, found;
 
 		if (size >= APA_SECTORS_PER_GB) {
-			amount = size / APA_SECTORS_PER_GB;
-			sprintf(label, "%4dGB", amount);
-			parts = amount * (APA_SECTORS_PER_GB / APA_MIN_PART_SECTORS);
+			labelSize = size / APA_SECTORS_PER_GB;
+			sprintf(label, "%4dGB", labelSize);
+			parts = labelSize * (APA_SECTORS_PER_GB / APA_MIN_PART_SECTORS);
 		} else {
-			amount = size / APA_SECTORS_PER_MB;
-			sprintf(label, "%4dMB", amount);
+			labelSize = size / APA_SECTORS_PER_MB;
+			sprintf(label, "%4dMB", labelSize);
 			parts = size / APA_MIN_PART_SECTORS;
 		}
 

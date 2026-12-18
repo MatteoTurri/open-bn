@@ -213,7 +213,7 @@ static cell AMX_NATIVE_CALL n_cdlCheckStart(AMX *amx, cell *params)
 		g_cdlJob->start();
 	} else {
 		g_cdlResult = CDL_CHECK_ERROR;
-		g_cdlError = TRYINST_ERR_PKG_VERSION;
+		g_cdlError = TRYINST_ERR_TAG_VERSION;
 	}
 	return 0;
 }
