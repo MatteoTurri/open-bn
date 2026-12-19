@@ -5,8 +5,9 @@
 #   VERBOSE=1                print the detailed statistics of each step
 #   RELINK_ALLOW_STALE=1, RELINK_ALLOW_MISSING=1   let `make link` run with stale objects or missing symbols
 #   VARIANT=<name>           `make link` / `make link-cmp` build and check a variant of config/variants.txt
-#   BN_TARGET=<module>       work on a module of config/modules.txt instead of bn (tools/target.py,
-#                            docs/modules.md): split, symtab, check, link and link-cmp
+#   BN_TARGET=<name>         work on a module of config/modules.txt or a program of config/programs.txt
+#                            instead of bn (tools/target.py, docs/modules.md, docs/programs.md): split,
+#                            symtab, check, link and link-cmp
 DOCKER_ENV = $(if $(BN_TARGET),-e BN_TARGET="$(BN_TARGET)") $(if $(UNITS),-e UNITS="$(UNITS)") $(if $(VERBOSE),-e VERBOSE="$(VERBOSE)") \
     $(if $(VARIANT),-e VARIANT="$(VARIANT)") \
     $(if $(RELINK_ALLOW_STALE),-e RELINK_ALLOW_STALE="$(RELINK_ALLOW_STALE)") $(if $(RELINK_ALLOW_MISSING),-e RELINK_ALLOW_MISSING="$(RELINK_ALLOW_MISSING)")
@@ -14,13 +15,21 @@ DOCKER_ENV = $(if $(BN_TARGET),-e BN_TARGET="$(BN_TARGET)") $(if $(UNITS),-e UNI
 DOCKER_USER = --user $(shell id -u):$(shell id -g) -e HOME=/tmp
 DOCKER = docker run --rm --platform linux/amd64 $(DOCKER_USER) $(DOCKER_ENV) -v "$(PWD):/work" open-bn-env
 
-# A module of config/modules.txt (BN_TARGET), or empty for bn.
-MODULE = $(filter-out bn,$(BN_TARGET))
+# A module of config/modules.txt or a program of config/programs.txt (BN_TARGET), or empty for bn.
+TARGET = $(filter-out bn,$(BN_TARGET))
+# One path or attribute of that target (tools/target.py --get): elf, asm, build, kind, ...
+tget = $(shell BN_TARGET=$(TARGET) python3 tools/target.py --get $(1))
+# An unknown BN_TARGET stops here (target.py prints why): tget would give empty paths.
+ifneq ($(TARGET),)
+ifeq ($(call tget,kind),)
+$(error BN_TARGET=$(TARGET) is not a target)
+endif
+endif
 
 # The reference disassembly (make split) is missing on a fresh clone: check runs split first.
 NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functions.txt),$(wildcard build/dnas/bn-jpn.dec.elf)),,1)
 
-.PHONY: check check-bn check-module format link link-bn link-module link-in link-cmp \
+.PHONY: check check-bn check-target format link link-bn link-target link-in link-cmp \
         env venv need-buildx sony-gcc sony-binutils small kit headers bootstrap \
         split decrypt got-debt modules symtab scripts
 
@@ -28,12 +37,13 @@ NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functio
 
 # Check the formatting of src/, compile every unit and compare functions, data and exception tables with the original;
 # for bn also the scripts (docs/scripts.md).
-check: $(if $(MODULE),check-module,check-bn)
+check: $(if $(TARGET),check-target,check-bn)
 
-# A module (BN_TARGET=<name>): functions, data and exception tables (docs/modules.md).
-check-module:
-	@[ -f orig/modules/$(MODULE).so ] || { echo "error: orig/modules/$(MODULE).so missing: run make modules" >&2; exit 2; }
-	@$(if $(wildcard expected/modules/$(MODULE)/asm/*.s),,$(MAKE) --no-print-directory split)
+# A module or a program (BN_TARGET=<name>): functions, data and exception tables (docs/modules.md,
+# docs/programs.md).
+check-target:
+	@[ -f $(call tget,elf) ] || { echo "error: $(call tget,elf) missing: run make modules" >&2; exit 2; }
+	@$(if $(wildcard $(call tget,asm)/*.s),,$(MAKE) --no-print-directory split)
 	@$(DOCKER) python3 tools/format.py --check
 	@python3 tools/check_toolchain.py
 	@python3 tools/statics.py --verify-list
@@ -62,17 +72,18 @@ scripts:
 format:
 	@$(DOCKER) python3 tools/format.py
 
-# Link build/relink/bn.elf (a module: build/modules/<name>/<name>.so) from the objects of the
+# Link build/relink/bn.elf (a module: build/modules/<name>/<name>.so, a program:
+# build/programs/<name>/<name>) from the objects of the
 # last full `make check`. fetch.py runs on the host because it needs the network (it downloads
 # the third-party libraries the link needs into build/relink/dl/); the rest runs in the container.
-link: $(if $(MODULE),link-module,link-bn)
+link: $(if $(TARGET),link-target,link-bn)
 
-link-module:
+link-target:
 	@for f in check.json datacheck.json ehcheck.json; do \
-		[ -f build/modules/$(MODULE)/$$f ] || { echo "error: build/modules/$(MODULE)/$$f missing: run a full BN_TARGET=$(MODULE) make check first" >&2; exit 2; }; \
+		[ -f $(call tget,build)/$$f ] || { echo "error: $(call tget,build)/$$f missing: run a full BN_TARGET=$(TARGET) make check first" >&2; exit 2; }; \
 	done
 	@python3 tools/relink/fetch.py
-	@$(DOCKER) sh tools/relink/link_module.sh
+	@$(DOCKER) sh tools/relink/link_$(if $(filter programs,$(call tget,kind)),program,module).sh
 
 link-bn:
 	@for f in build/check.json build/datacheck.json build/ehcheck.json; do \
@@ -91,10 +102,10 @@ link-in:
 	@python3 tools/relink/make_blobs.py > build/relink/make_blobs.log
 	@sh tools/relink/link.sh 2> build/relink/link.log; st=$$?; cat build/relink/link.log >&2; exit $$st
 
-# Compare build/relink/bn.elf (a module: build/modules/<name>/<name>.so) with the original
+# Compare build/relink/bn.elf (a module or a program: its linked file) with the original
 # (exit 1 if the SHA1 differs).
 link-cmp:
-	@$(if $(MODULE),,[ -f build/relink/bn.elf ] || { echo "error: build/relink/bn.elf missing: run a full make check, then make link" >&2; exit 2; })
+	@$(if $(TARGET),,[ -f build/relink/bn.elf ] || { echo "error: build/relink/bn.elf missing: run a full make check, then make link" >&2; exit 2; })
 	@$(DOCKER) sh tools/relink/link_cmp.sh
 
 ## Toolchain setup
@@ -136,20 +147,21 @@ headers:
 
 ## Steps used by check
 
-# Reference disassembly of every function into expected/asm/ (a module: expected/modules/<name>/asm/,
-# no DNAS decryption).
-split: $(if $(MODULE),,decrypt)
+# Reference disassembly of every function into expected/asm/ (a module or a program:
+# expected/modules/<name>/asm/ or expected/programs/<name>/asm/, no DNAS decryption).
+split: $(if $(TARGET),,decrypt)
 	@$(DOCKER) python3 tools/split.py
 
-# Extract the original modules (config/modules.txt) into orig/modules/; MODULES="top ..." for some only.
+# Extract the original modules (config/modules.txt) into orig/modules/ and the programs (config/programs.txt)
+# into orig/programs/; MODULES="top pfsd ..." for some only.
 modules:
 	@python3 tools/fetch_modules.py $(MODULES)
 
-# Regenerate the symbol list and the unnamed functions of a module from its original.
+# Regenerate the symbol list and the unnamed functions of a module or a program from its original.
 symtab:
-	@[ -n "$(MODULE)" ] || { echo "error: symtab is for modules: BN_TARGET=<module> make symtab" >&2; exit 2; }
-	@python3 tools/symtab.py $(MODULE) --write
-	@BN_TARGET=$(MODULE) python3 tools/statics.py --write | tail -1
+	@[ -n "$(TARGET)" ] || { echo "error: symtab is for modules and programs: BN_TARGET=<name> make symtab" >&2; exit 2; }
+	@python3 tools/symtab.py $(TARGET) --write
+	@BN_TARGET=$(TARGET) python3 tools/statics.py --write | tail -1
 
 # Decrypt the DNAS-protected code into build/dnas/ and verify the protection pattern.
 decrypt:

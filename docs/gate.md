@@ -25,9 +25,10 @@ The format check, `check.py`, `datacheck.py`, `ehcheck.py` and `scriptcheck.py` 
 the other steps on the host. Before comparing, `tools/check.py` checks the SHA1 of `orig/bn-jpn.elf` against
 `config/bn.yaml`.
 
-`BN_TARGET=<module> make check` runs the same steps on a module (`docs/modules.md`), with its paths
-(`config/modules/<name>/`, `build/modules/<name>/`), and without the scripts step; the assets step also
-extracts the module's `assets.txt`, if it has one.
+`BN_TARGET=<name> make check` runs the same steps on a module or a program (`docs/modules.md`,
+`docs/programs.md`), with its paths (`config/modules/<name>/`, `build/modules/<name>/`, or `programs/`
+instead of `modules/`), and without the scripts step; the assets step also extracts the target's
+`assets.txt`, if it has one.
 The non-compiled data regions of `config/data_regions.txt` are bn's only.
 
 ## Units

@@ -30,7 +30,7 @@ import statics
 
 import target  # noqa: E402
 
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py)
 SYMTAB = TARGET.symtab
 UNITS = TARGET.units
 CHECK = TARGET.check_json

@@ -153,7 +153,9 @@ def fd_key(name):
 def default_pair():
     import target
     t = target.get()
-    return t.path(t.elf), t.path(f'{t.build}/link/{t.name}.unstripped.so')
+    # link_program.sh writes <name>.unstripped, link_module.sh <name>.unstripped.so
+    ext = '' if t.kind == 'programs' else '.so'
+    return t.path(t.elf), t.path(f'{t.build}/link/{t.name}.unstripped{ext}')
 
 
 def align(a, b):

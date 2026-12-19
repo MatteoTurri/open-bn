@@ -40,8 +40,8 @@ unit (`orphan_fdes`), not judged.
 
     python3 tools/ehcheck.py [--verbose] [--unit SRC]     (UNITS=file for the scoped gate)
 Writes build/ehcheck.json (scoped: build/ehcheck-<base>.json; --unit: build/ehcheck-unit.json).
-With BN_TARGET=<module> the paths are the module's (tools/target.py): orig/modules/<name>.so,
-config/modules/<name>/units.txt, build/modules/<name>/ehcheck.json.
+With BN_TARGET=<name> the paths are the target's (tools/target.py): for a module orig/modules/<name>.so,
+config/modules/<name>/units.txt, build/modules/<name>/ehcheck.json; for a program the same under programs/.
 """
 import json
 import os
@@ -56,7 +56,7 @@ import universe                                                           # noqa
 import target                                                             # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py, docs/modules.md)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py, docs/modules.md)
 B = TARGET.build
 SECS = ('.eh_frame', '.gcc_except_table')
 VERBOSE = '--verbose' in sys.argv

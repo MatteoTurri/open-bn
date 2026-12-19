@@ -4,8 +4,9 @@
     python3 tools/objdiff.py snapshot [UNITS_FILE]   # copy build/check/<unit>/out.o into build/objdiff/snapshot/
     python3 tools/objdiff.py compare  [UNITS_FILE]   # after `make check` (full or UNITS=): compare with the snapshot
 
-With BN_TARGET=<module> the objects are those of build/modules/<name>/check/, the snapshot goes to
-build/modules/<name>/objdiff/snapshot/ and the default UNITS_FILE is config/modules/<name>/units.txt.
+With BN_TARGET=<name> the objects are those of build/modules/<name>/check/, the snapshot goes to
+build/modules/<name>/objdiff/snapshot/ and the default UNITS_FILE is config/modules/<name>/units.txt
+(a program: programs/ instead of modules/).
 
 Never compiles: it reads the objects the gate produced (srcpath, dnas_subst, assets, same cwd).
 Per unit it compares sections (set, order, type/flags/align/size/content), relocations, global
@@ -32,7 +33,7 @@ from paths import unit_obj  # noqa: E402  (same naming rule as tools/check.py)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import target  # noqa: E402
 
-_T = target.get()          # BN_TARGET: bn or a module (tools/target.py)
+_T = target.get()          # BN_TARGET: bn, a module or a program (tools/target.py)
 SNAP = os.environ.get('OBJDIFF_SNAP', f'{_T.build}/objdiff/snapshot')
 MANIFEST = f'{SNAP}/manifest.json'
 VERBOSE = os.environ.get('VERBOSE', '') not in ('', '0')

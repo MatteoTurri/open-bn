@@ -56,7 +56,7 @@ import universe
 import statics
 import target
 
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py, docs/modules.md)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py, docs/modules.md)
 ELF = TARGET.elf
 SYMTAB = TARGET.symtab
 UNITS_ALL = TARGET.units   # the full unit list of the target

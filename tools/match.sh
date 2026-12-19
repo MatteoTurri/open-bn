@@ -37,7 +37,7 @@ EXTRA="$*"
 # NB: never `gsub` on $1 inside the test: changing a field rebuilds $0 with
 # OFS (a space) and the `|` separators disappear, so the cflags extraction
 # below would always be empty. Normalize into a temporary variable instead.
-# the target (BN_TARGET, tools/target.py): bn or a module, each with its own paths
+# the target (BN_TARGET, tools/target.py): bn, a module or a program, each with its own paths
 eval "$(python3 tools/target.py --sh)" || exit 2
 UROW=$(awk -F'|' -v s="$SRC" '{t=$1; gsub(/^[ \t]+|[ \t]+$/,"",t); if (t==s) {print; exit}}' "$T_UNITS")
 UCFLAGS=$(printf '%s' "$UROW" | awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/,"",$2); print $2}')

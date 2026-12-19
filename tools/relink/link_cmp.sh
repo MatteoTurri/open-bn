@@ -8,12 +8,13 @@
 # pyelftools before cmp.py: an ImportError at load time exits 1 (outside cmp.py's try) and would
 # pass for the "SHA1 differs" verdict instead of a broken comparison (old image: `make env`)
 python3 -c 'import elftools' 2>/dev/null || { echo "error: open-bn-env image without pyelftools: rerun make env" >&2; exit 2; }
-# A module (BN_TARGET=<name>, tools/relink/link_module.sh): build/modules/<name>/<name>.so against
-# orig/modules/<name>.so, same output and exit codes.
+# A module or a program (BN_TARGET=<name>, tools/relink/link_module.sh, link_program.sh): its linked
+# file (build/modules/<name>/<name>.so, build/programs/<name>/<name>) against its original, same
+# output and exit codes.
 if [ -n "${BN_TARGET:-}" ] && [ "$BN_TARGET" != bn ]; then
-    [ -z "${VARIANT:-}" ] || { echo "error: VARIANT is for bn, not for a module" >&2; exit 2; }
+    [ -z "${VARIANT:-}" ] || { echo "error: VARIANT is for bn, not for a module or a program" >&2; exit 2; }
     eval "$(python3 tools/target.py --sh)"
-    L=$T_BUILD/$T_NAME.so
+    L=$T_OUTPUT
     [ -f "$T_ELF" ] || { echo "error: $T_ELF missing: run make modules" >&2; exit 2; }
     [ -f "$L" ] || { echo "error: $L missing: run BN_TARGET=$T_NAME make link" >&2; exit 2; }
     python3 tools/relink/cmp.py "$T_ELF" "$L" > $T_BUILD/link/cmp.txt; st=$?

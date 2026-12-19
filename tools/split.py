@@ -12,8 +12,8 @@ tools/universe.py: unnamed functions included). Output:
     expected/asm/<addr>_<name>.s     (one file per function)
     expected/functions.txt           (index: addr size name file)
 
-Runs in the container: python3 tools/split.py (BN_TARGET=<module> for a module of
-config/modules.txt: expected/modules/<module>/asm/, tools/target.py)
+Runs in the container: python3 tools/split.py (BN_TARGET=<name> for a module of config/modules.txt or a
+program of config/programs.txt: expected/modules/<name>/asm/ or expected/programs/<name>/asm/, tools/target.py)
 """
 import hashlib
 import os
@@ -24,7 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import target  # noqa: E402
 
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py)
 ELF = TARGET.elf
 SYMTAB = TARGET.symtab
 OUTDIR = TARGET.asm

@@ -111,12 +111,13 @@ The tools take their paths from `tools/target.py`; the target is chosen with
 | reference asm | `expected/asm/` | `expected/modules/<name>/asm/` |
 | build output | `build/` | `build/modules/<name>/` |
 
-A new module needs its line in `config/modules.txt` and nothing else.
+A new module needs its line in `config/modules.txt` and nothing else. The other executables of
+PSBBN are targets with the same layout under `programs/<name>` ([`programs.md`](programs.md)).
 
 ## Setting up a module
 
 ```sh
-make modules                        # orig/modules/*.so, sha1-checked
+make modules                        # orig/modules/*.so and orig/programs/*, sha1-checked
 BN_TARGET=top make symtab           # config/modules/top/symbol_addrs.txt + static_funcs.txt
 BN_TARGET=top make split            # expected/modules/top/asm/, one file per function
 python3 tools/target.py --list      # the targets and whether their original is present
