@@ -54,6 +54,8 @@ compiler flags.
 The build adds `-Isrc`. A header in the same folder is included by name
 (`#include "gm_packet.h"`); a header in another folder by its path from `src/`
 (`#include "gfx/vec.h"`). Each header sits next to the `.cpp` that implements it.
+The module `modules/movie/` is the exception: each of its units has the folders of the libraries
+below it on the include path, and includes their headers by name.
 `#pragma implementation "x.h"` always names the header without its folder,
 otherwise g++ 2.95 does not pair it with the header's `#pragma interface`.
 

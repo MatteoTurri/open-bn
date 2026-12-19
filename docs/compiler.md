@@ -94,12 +94,15 @@ lack the check there and ours would have it. The function gate would show it.
 
 Inline asm is not a way to steer code generation: no empty barriers, no `"+r"` pins, no pinned
 registers, no instructions transcribed as `.word`. It is allowed to name a mangled symbol
-(`extern T f() asm("_11Foo$bar")`), in vendored libraries that really contain it, and in three sites:
+(`extern T f() asm("_11Foo$bar")`), in vendored libraries that really contain it, and in six sites:
 
 | site | what | why it is asm |
 |---|---|---|
 | `src/fw/ps2sync.h` | `PS2_DMA_SYNC()`, the `sync` before handing a GIF packet to DMA | a semantic instruction that no MIPS pattern of this gcc emits; it is in the original exactly in the functions that build a packet for DMA |
 | `src/gfx/bt2ipu.cpp` | the block of `_ipu_store_block` that drains the IPU output FIFO | the FIFO is read only with 128-bit `lq`/`sq`, which this gcc cannot emit; the block is assembled under `.set mips3` (its `move`s are encoded `daddu`, the only such function in the binary), so it was asm in the original |
+| `src/modules/movie/libmpeg/seq.c` | `loadMatrix` writes to the IPU input FIFO | the FIFO takes one 128-bit transfer per write: the asm is only the `lq`/`sq` pair; gcc emits the loop and the four `nop`s of the R5900 short-loop erratum (`mips_r5900_lengthen_loops`) |
+| `src/modules/movie/libmpeg/header.c` | the IPU command writes and result reads | the R5900 needs `sync.p` after the command store, and one `ld` reads the busy flag and the data together, where the 32-bit compiler would split a C read in two; the two predictor resets store both fields with one R5900 quadword or doubleword store; the three macroblock output loops need MMI saturation and packing, with quadword transfers from the IPU FIFO or the prediction buffer |
+| `src/modules/movie/libmpeg/motion.h` | the luma and chroma motion prediction | R5900 MMI aligns adjacent rows with `mtsab` and `qfsrv` and interpolates eight halfwords at a time; C computes the coordinates and selects each filter |
 | `src/dnas/dnas_prot.h` | the four DNAS markers (7 `asm` statements) | they never reach an object: the build replaces them with the protection scaffold (`docs/dnas.md`) |
 
 A macro of a kit header that expands to asm is ordinary use of the platform: `PS2_GIFTAG_CLEAR_TAG`

@@ -7,6 +7,8 @@
 
 void SndExtension_Init();
 void SndExtension_Exit();
+void bnDspInit(); /* sound driver setup and shutdown, also called by the movie module */
+void bnDspExit();
 
 extern int g_dspFd;   /* file descriptor of /dev/dsp2, -1 while closed */
 

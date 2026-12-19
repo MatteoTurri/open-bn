@@ -172,8 +172,8 @@ A module linked differently has `config/modules/<name>/link.txt` (`soname`, `ver
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `download` and `player` are decompiled. The other six
-modules are still to be decompiled: `edclient`, `movie`, `dbconvert`, `mailer` and the ATOK engine
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `download`, `player` and `movie` are decompiled. The other
+five modules are still to be decompiled: `edclient`, `dbconvert`, `mailer` and the ATOK engine
 (`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
@@ -186,6 +186,7 @@ modules are still to be decompiled: `edclient`, `movie`, `dbconvert`, `mailer` a
 | `ispconf` | 142 | 69 (28,740 B) | 211 functions, 52,788 B | 211 (52,788 B) | 0 | 1,040 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `download` | 158 | 57 (85,376 B) | 215 functions, 115,288 B | 215 (115,288 B) | 0 | 1,184 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `movie` | 459 | 120 (63,120 B) | 579 functions, 188,888 B | 579 (188,888 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -341,6 +342,16 @@ What the match depends on:
 - `precheck_movie_db` and `precheck_photo_db` keep a `static char sql[1024]` and `static char date[64]` they
   never use: without them `.bss` is smaller than the original's. `sBuf` is `aligned(64)`: the original's
   `.bss` is 64-aligned.
+
+### `movie`
+
+`movie.so` plays the movies. `src/modules/movie/movie.cpp` is the module; below it are the C libraries it is
+linked with: `libmovie/` (the player), `libmpeg/` (the MPEG decoder) and `libipu/` (the IPU device). Each
+unit sees the headers of the libraries below it by name (`-I` in `config/modules/movie/units.txt`). The
+`movie_*.c` names of `libmovie/` come from the source file names in the `movie.so` of BB Navigator 0.20;
+`movie_callbacks.c`, `movie_globals.c`, `movie_tim2.c` and `movie_debug.c` are ours (merging the first two into
+another file changes the binary). All 579 functions match and the linked `movie.so` has the original
+SHA1 `14166dd499a3986515a00341a9ba1830e007a3f1`.
 
 ### `player`
 
