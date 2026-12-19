@@ -70,7 +70,7 @@ the extra instructions before the region change the register allocation of the p
 way as in the original. The markers are `asm volatile`, which keeps reorg from filling the scaffold's
 delay slots; the operand-less `#DNASPRE` flushes cse's table as the scaffold did; the string marker is
 a scheduling barrier and is never merged between sites, like the `la` it stands for. The seven `asm`
-statements of the header are one of the three inline-asm sites allowed (`docs/compiler.md`); they
+statements of the header are one of the six inline-asm sites allowed (`docs/compiler.md`); they
 never reach an object file.
 
 ### The build: `tools/dnas_subst.py`
