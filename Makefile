@@ -19,6 +19,12 @@ DOCKER = docker run --rm --platform linux/amd64 $(DOCKER_USER) $(DOCKER_ENV) -v 
 TARGET = $(filter-out bn,$(BN_TARGET))
 # One path or attribute of that target (tools/target.py --get): elf, asm, build, kind, ...
 tget = $(shell BN_TARGET=$(TARGET) python3 tools/target.py --get $(1))
+# An unknown BN_TARGET stops here (target.py prints why): tget would give empty paths.
+ifneq ($(TARGET),)
+ifeq ($(call tget,kind),)
+$(error BN_TARGET=$(TARGET) is not a target)
+endif
+endif
 
 # The reference disassembly (make split) is missing on a fresh clone: check runs split first.
 NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functions.txt),$(wildcard build/dnas/bn-jpn.dec.elf)),,1)
