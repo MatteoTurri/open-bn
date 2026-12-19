@@ -39,7 +39,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import target  # noqa: E402
 
-_T = target.get()          # BN_TARGET: bn or a module (tools/target.py)
+_T = target.get()          # BN_TARGET: bn, a module or a program (tools/target.py)
 ELF = _T.elf
 SYMBOL_ADDRS = _T.symtab
 GP = 0x100D9910 if _T.is_main else (_T.gp() if os.path.exists(_T.path(_T.elf)) else 0)

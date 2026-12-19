@@ -106,7 +106,7 @@ import got_callees as gc  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import target  # noqa: E402
 
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py)
 DEBT = TARGET.got_debt
 LDEBT = TARGET.gotlocal_debt
 TDEBT = TARGET.gotlo16_debt

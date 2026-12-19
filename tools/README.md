@@ -60,8 +60,8 @@ or through the Makefile target shown.
 - **`compare_asm.py`**: Compare two normalized listings: orig (linked) vs ours (.o with RELOC).
 - **`datacmp.py`**: datacmp.py UNIT SEC [--ctx N] [--words] [--all] [--addr HEX]
 - **`split.py`** [container] `make check`: Per-function split of the original binary (replaces splat for this target).
-  - `Runs in the container: python3 tools/split.py (BN_TARGET=<module> for a module)`
-- **`unitedit.py`**: Targeted edit of one row of config/units.txt (BN_TARGET=<module>: the module's units.txt), without rewriting the file.
+  - `Runs in the container: python3 tools/split.py (BN_TARGET=<name> for a module or a program)`
+- **`unitedit.py`**: Targeted edit of one row of config/units.txt (BN_TARGET=<name>: the units.txt of that module or program), without rewriting the file.
   - `python3 tools/unitedit.py src/foo.cpp --skip-del SYM1,SYM2      # matched: remove them`
 
 ## Link (`make link`, `make link-cmp`; docs/linking.md)
@@ -91,6 +91,7 @@ or through the Makefile target shown.
   - `Usage: python3 tools/relink/cmp.py [ORIG] LINKED [--funcs N] [--json OUT] [--mask-gp]`
 - **`relink/link_cmp.sh`** [container] `make link-cmp`: Body of `make link-cmp` (docs/linking.md): per-section comparison (tools/relink/cmp.py,
 - **`relink/link_module.sh`** [container] `BN_TARGET=<module> make link`: Link a module with ld 2.9EE: the shared object build/modules/<name>/<name>.so.
+- **`relink/link_program.sh`** [container] `BN_TARGET=<program> make link`: Link a program with ld 2.9EE: the executable build/programs/<name>/<name>.
 - **`relink/paths.py`**: Paths and constants shared by the link pipeline (docs/linking.md).
   - `them with `eval "$(python3 tools/relink/paths.py --sh)"` (quoted shell assignments).`
 - **`mdebug.py`**: Dump and compare the `.mdebug` (MIPS ECOFF symbolic debug) of two ELF files.
@@ -130,8 +131,8 @@ Another version of clang-format formats differently: `tools/format.py` refuses i
   - `Usage: python3 tools/fetch_kit.py [--rpm-glob GLOB ...] [--purge-iso]`
 - **`setup_cxx_headers.sh`**: Prepares docker/toolchain/include/ to compile C++ with the Sony g++:
 
-## Modules (`BN_TARGET=<module>`; docs/modules.md)
+## Modules and programs (`BN_TARGET=<name>`; docs/modules.md, docs/programs.md)
 
-- **`fetch_modules.py`** `make modules`: Extract the original modules of bn (config/modules.txt) into orig/modules/<name>.so.
+- **`fetch_modules.py`** `make modules`: Extract the original modules and programs (config/modules.txt, config/programs.txt) into orig/.
 - **`symtab.py`** `make symtab`: Generate the symbol_addrs.txt of a target from the .dynsym of its original.
-- **`target.py`**: The targets: the main executable `bn` and the modules it loads with dlopen.
+- **`target.py`**: The targets: the main executable `bn`, its modules and the other programs of PSBBN.

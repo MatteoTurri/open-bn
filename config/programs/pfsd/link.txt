@@ -1,0 +1,4 @@
+# Shared libraries of the link of pfsd (tools/relink/link_program.sh). ld meets libpthread right
+# after the socket server: that gives the original order of the dynamic symbols.
+lib docker/kit/rootfs/lib/libpthread.so.0 after src/programs/pfsd/daemon.c
+lib build/relink/dl/dp41/libc-2.2.2.so

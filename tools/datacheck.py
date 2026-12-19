@@ -52,10 +52,10 @@ build/check/ produced by check.py, which must have just run); it is the second
 step of `make check`:
     python3 tools/datacheck.py [--verbose] [--unit SRC]   (--unit writes build/datacheck-unit-<SRC>.json)
     python3 tools/datacheck.py --populate-skips   (host) differing blocks -> skip column
-Writes build/datacheck.json. With BN_TARGET=<module>
-the paths are the module's (tools/target.py: orig/modules/<name>.so,
-config/modules/<name>/units.txt, build/modules/<name>/datacheck.json); the
-non-compiled regions of config/data_regions.txt are bn's only.
+Writes build/datacheck.json. With BN_TARGET=<name>
+the paths are the target's (tools/target.py: for a module orig/modules/<name>.so,
+config/modules/<name>/units.txt, build/modules/<name>/datacheck.json, for a program
+the same under programs/); the non-compiled regions of config/data_regions.txt are bn's only.
 """
 import json
 import os
@@ -71,7 +71,7 @@ import statics                                                    # noqa: E402
 import target                                                     # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARGET = target.get()      # BN_TARGET: bn or a module (tools/target.py, docs/modules.md)
+TARGET = target.get()      # BN_TARGET: bn, a module or a program (tools/target.py, docs/modules.md)
 ELF = TARGET.elf
 # With a reduced UNITS file (scoped gate) the name carries the basename of the
 # units file, exactly as `tools/check.py` does for build/check.json, so a scoped

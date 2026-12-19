@@ -1,0 +1,5 @@
+# The executables of PSBBN other than bn, each a decompilation target of its own: `BN_TARGET=<name> make ...`
+# (tools/target.py). Same format as config/modules.txt:
+#
+# name | member of psbbn-definitive-patch-v4.1.0.tar.gz, or <archive>:<member> | sha1 | size
+pfsd | ./__linux.4/bn/pfsd/pfsd | c11544a4f83346814e2e47d670cd957ff21133a2 | 113180

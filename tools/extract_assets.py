@@ -10,8 +10,8 @@ sizes and hashes, never the bytes.
 A module (BN_TARGET, tools/target.py) has its own config/modules/<name>/assets.txt, whose
 bytes come from orig/modules/<name>.so and go to assets/modules/<name>/<file>, which the source
 includes by a path relative to itself (src/modules/player/tcore/tc_setup_ekb.c:
-`#include "../../../../assets/modules/player/tcore/tc_pd_ekb_00010001.inc"`). The assets of bn are always extracted, those
-of the current module as well.
+`#include "../../../../assets/modules/player/tcore/tc_pd_ekb_00010001.inc"`). A program has the same under
+programs/ instead of modules/. The assets of bn are always extracted, those of the current module or program as well.
 
     python3 tools/extract_assets.py           # extract (rewrites only the changed files)
     python3 tools/extract_assets.py --check   # verify only, write nothing
@@ -31,13 +31,13 @@ OUT = os.path.join(ROOT, 'assets')
 
 
 def jobs():
-    """(assets.txt, original, output directory) of bn and, if it has assets, of the current module."""
+    """(assets.txt, original, output directory) of bn and, if it has assets, of the current module or program."""
     out = [(CONF, ELF, OUT)]
     import target
     t = target.get()
     conf = t.path(f'{t.config}/assets.txt')
     if not t.is_main and os.path.exists(conf):
-        out.append((conf, t.path(t.elf), os.path.join(OUT, 'modules', t.name)))
+        out.append((conf, t.path(t.elf), os.path.join(OUT, t.kind, t.name)))
     return out
 
 

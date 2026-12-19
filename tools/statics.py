@@ -60,7 +60,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import target  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARGET = target.get()          # BN_TARGET: bn or a module (tools/target.py)
+TARGET = target.get()          # BN_TARGET: bn, a module or a program (tools/target.py)
 LIST = TARGET.statics
 ELF = TARGET.elf
 if TARGET.is_main:
