@@ -11,6 +11,8 @@
 
 /* Physical addresses of the pages mapped from the device, one word per page. */
 #define PS2IOC_PHYSADDR _IO(PS2IOC_MAGIC, 0x80)
+/* Starts the DMA chain at ptr on the VPU1 (len is 0). */
+#define PS2IOC_SENDCHAIN _IOW(PS2IOC_MAGIC, 0x81, struct ps2_packet)
 
 /* GS privileged registers written by the driver at the next vertical blank. */
 struct ps2_gssreg_vb {
