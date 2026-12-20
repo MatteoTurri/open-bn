@@ -26,7 +26,7 @@
 # src/dnas/dnas2m12_slots.c (0x100a3ed0..0x100a3fa8, then 8 bytes of padding) and src/dnas/dnas2keyload.c
 # (dnas2_keyslots, 0x100a3fb0..0x100a8dd0), dnas2m12_blocks_*, dnas2m12_slots_*, dnas2_keyslots rows of config/assets.txt.
 # The compiled tail of dnas2m12_identity.c (0x100a3ce8..0x100a3d30) is ordinary compiled data.
-0x100af090 | 0x100b4a90 | asset      | ATOK IME tables      | atok12n_key/_roma, ps2ime_key/_roma (extern in src/ime/atok.c): serialized binary blobs stored as strings of hex digits, IME conversion data, not hand-written tables
+0x100af090 | 0x100b4a90 | asset      | ATOK IME tables      | atok12n_key/_roma, ps2ime_key/_roma (extern in src/ime/atok_tables.h): serialized binary blobs stored as strings of hex digits, IME conversion data, not hand-written tables
 # 0x100b73f0..0x100bef90 (VU1 microcode, 31,648 bytes): initialized .data of src/gfx/gm_graph.cpp
 # (gmVu1Prog0/1, file-scope statics, content from config/assets.txt), checked by the gate as data of its unit.
 0x0093bf40 | 0x0093bf50 | crt        | _IO_stdin_used       | .dynsym, 0x00020001 + padding: first object of .rodata, from glibc's crt1.o
