@@ -335,7 +335,7 @@ and the linked `ispconf.so` has the original SHA1 `c820529de3858916b15df4ff2615e
 - `src/modules/edclient/edsystem/`: the EDSystem library, which sends a request with `sceHTTP` and parses the XML
   answer with the tag tables of `tags/`, one unit per request.
 - `src/cfd/`: the four units of bn that make the key of the ID from the memory of the IOP.
-- `src/modules/edclient/dnas/`: module 70 of DNAS2, which encrypts and decrypts the ID. The two functions of
+- `src/modules/edclient/dnas/`: module 70 (kakin) of DNAS2, which encrypts and decrypts the ID. The two functions of
   `kakin.c` are the only protected code of the module, with 7 self-modifying regions (`docs/dnas.md`).
 
 The libgcc members are the double precision ones of `player` plus `fpbit_dptoul.c`. The tables of `sceedsystem.c`

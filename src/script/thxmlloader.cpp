@@ -30,7 +30,7 @@
 #include "app/variables.h"
 #include "xml/xmlparse_ns.h"
 #include "script.h"
-#include "dnas/dnas2m60_verify.h"
+#include "dnas/script/verify.h"
 #include <sys/mount.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
@@ -907,7 +907,7 @@ int thXmlLoader::threadProc()
 										m_resultCode = 404;
 										return 0;
 									}
-									if (__sce_dnas2_symbol60010(isize,
+									if (dnas2_script_verify_and_decrypt(isize,
 									        (unsigned char *)img, m_key.length(),
 									        (const unsigned char *)m_key.c_str(),
 									        &n)

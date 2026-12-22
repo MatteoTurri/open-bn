@@ -121,6 +121,12 @@ Never: names in `.dynsym` (all of them, imports included: `mipsEEel-linux-nm -D 
 template argument) or polymorphic. When in doubt, do not rename. A name declared in a header is renamed together
 with all its uses in the same commit. Renames go in separate commits, with the name map.
 
+One exception, in the source only: the internal symbols of DNAS2 (`__sce_dnas2_symbol<number>`), whose names say
+nothing, have readable names in `src/dnas/dnas2_names.h`, as macros. The code and its comments use only those, and the
+objects keep the original names, which `tools/match`, `config/` and the disassembly need. A name starts with
+`dnas2_<module>_`, with the names of the modules of that header; the same function has the same name in every module
+(except `dnas2_auth_block_*`, which is `dnas2_content_auth_block_*` in content). No other symbol gets an alias.
+
 ## 6. Verification
 
 1. Code-line invariant: with comments removed and whitespace normalized, the sequence of code lines of every touched
@@ -158,7 +164,7 @@ Rules:
   one-element-per-line lists are left to the formatter.
 - Never a comma after an asset `#include` inside an initializer (the `.inc` file supplies the comma).
 - The comment of a table that includes an asset goes above the declaration, not after `= {` on the same line: there
-  clang-format is not idempotent (it breaks the line on every pass: `audio/sound.c`, `dnas/dnas2prot_5.c`).
+  clang-format is not idempotent (it breaks the line on every pass: `audio/sound.c`, `dnas/content/records.c`).
 - The only other `clang-format off/on` regions allowed: the two line-pinned sites (section 1), the `asm` block of
   `gfx/bt2ipu.cpp` (its instruction strings would be realigned), the three K&R definitions
   (`_sce_dnas_pwrap_main`, `pwrap_info_lookup`, `ssl_rcv`: clang-format misparses them).

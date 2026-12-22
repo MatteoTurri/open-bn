@@ -15,11 +15,11 @@
  * The code runs inside self-modifying regions (dnas_prot.h) and overwrites some of its secrets with random bytes.
  */
 
-#define SCE_DNAS2_SHIM __sce_dnas2_symbol70040 /* see dnas_prot.h */
+#define SCE_DNAS2_SHIM dnas2_kakin_shim /* see dnas_prot.h */
 #include "dnas/dnas_prot.h"
-#include "dnas2m70_des.h"
-#include "dnas2m70_rand.h"
-#include "dnas2m70_sha1.h"
+#include "des.h"
+#include "rand.h"
+#include "sha1.h"
 #include "kakin.h"
 
 #define VERSION_SIZE 4
@@ -67,7 +67,7 @@ static inline void copy_bytes(void *dst, const void *src, int n)
 		copy_bytes(p, key, USED_KEY_SIZE); \
 		p += USED_KEY_SIZE; \
 		copy_bytes(p, session, SESSION_SIZE); \
-		__sce_dnas2_symbol70055(work, MESSAGE_SIZE, digest); \
+		dnas2_kakin_sha1(work, MESSAGE_SIZE, digest); \
 		for (i = 0; i < 4; i++) \
 			for (j = 0; j < 4; j++) \
 				session[i * 4 + j] = digest[i * 4 + j] ^ digest[SHA1_DIGEST_SIZE - 4 + j]; \
@@ -97,7 +97,7 @@ int sceDNAS2KakinEncrypt(const unsigned char *key, const void *data, void *ciphe
 	int i, j;
 
 	SCE_DNAS_PROT_BEGIN();
-	__sce_dnas2_symbol70054();
+	dnas2_kakin_rand_seed();
 	randomize(cipher, SCE_DNAS2_KAKIN_CIPHER_SIZE);
 	randomize(session, SESSION_SIZE);
 	out = cipher;
@@ -113,7 +113,7 @@ int sceDNAS2KakinEncrypt(const unsigned char *key, const void *data, void *ciphe
 	copy_bytes(p, session, SESSION_SIZE);
 	p += SESSION_SIZE;
 	copy_bytes(p, head_check, CHECK_SIZE);
-	__sce_dnas2_symbol70058(out, head_key, out, head_key + DES_BLOCK_SIZE, HEAD_SIZE / DES_BLOCK_SIZE);
+	dnas2_kakin_des_cbc_encrypt(out, head_key, out, head_key + DES_BLOCK_SIZE, HEAD_SIZE / DES_BLOCK_SIZE);
 	out += HEAD_SIZE;
 	/* HEAD_SIZE is twice the size of head_key: this also overwrites head_check, no longer used */
 	randomize(head_key, HEAD_SIZE);
@@ -128,7 +128,7 @@ int sceDNAS2KakinEncrypt(const unsigned char *key, const void *data, void *ciphe
 	copy_bytes(p, data, SCE_DNAS2_KAKIN_DATA_SIZE);
 	p += SCE_DNAS2_KAKIN_DATA_SIZE;
 	copy_bytes(p, body_check, CHECK_SIZE);
-	__sce_dnas2_symbol70058(out, session, out, session + DES_BLOCK_SIZE, BODY_SIZE / DES_BLOCK_SIZE);
+	dnas2_kakin_des_cbc_encrypt(out, session, out, session + DES_BLOCK_SIZE, BODY_SIZE / DES_BLOCK_SIZE);
 	randomize(session, SESSION_SIZE);
 	SCE_DNAS_PROT_END();
 	return 0;
@@ -162,7 +162,7 @@ int sceDNAS2KakinDecrypt(const unsigned char *key, const void *cipher, void *dat
 	int ret;
 
 	SCE_DNAS_PROT_BEGIN();
-	__sce_dnas2_symbol70054();
+	dnas2_kakin_rand_seed();
 	in = cipher;
 	for (i = 0; i < VERSION_SIZE; i++)
 		if (*in++ != version[i]) {
@@ -174,7 +174,7 @@ int sceDNAS2KakinDecrypt(const unsigned char *key, const void *cipher, void *dat
 
 	/* The head */
 	in += PAD_SIZE;
-	__sce_dnas2_symbol70057(in, head_key, (unsigned char *)&head, head_key + DES_BLOCK_SIZE,
+	dnas2_kakin_des_cbc_decrypt(in, head_key, (unsigned char *)&head, head_key + DES_BLOCK_SIZE,
 	    HEAD_SIZE / DES_BLOCK_SIZE);
 	randomize(head_key, sizeof(head_key));
 	p = head.check;
@@ -193,7 +193,7 @@ int sceDNAS2KakinDecrypt(const unsigned char *key, const void *cipher, void *dat
 
 	/* The body */
 	SCE_DNAS_PROT_BEGIN();
-	__sce_dnas2_symbol70057(in + HEAD_SIZE, head.session, work, head.session + DES_BLOCK_SIZE,
+	dnas2_kakin_des_cbc_decrypt(in + HEAD_SIZE, head.session, work, head.session + DES_BLOCK_SIZE,
 	    BODY_SIZE / DES_BLOCK_SIZE);
 	randomize(&head, HEAD_SIZE);
 	p = work + NOISE_SIZE + SCE_DNAS2_KAKIN_DATA_SIZE;

@@ -8,7 +8,7 @@
 # Each site also embeds 21 words of literal data plus 2 `b` placed inside
 # the body (100 bytes per site) that gcc cannot emit from C: the build puts
 # that scaffold in place of the markers of src/dnas/dnas_prot.h
-# (tools/dnas_subst.py), and the gate compares the WHOLE function with the
+# (tools/dnas_subst.py), and the gate compares the whole function with the
 # decrypted image, descriptors masked (tools/dnas_ref.py). See
 # docs/dnas.md.
 #

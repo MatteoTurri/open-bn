@@ -10,7 +10,7 @@
 
 #include "dnas_err.h"
 #include "dnas1core.h"
-#include "dnas2m11_identity.h"
+#include "dnas/auth/identity.h"
 #include "dnas_pwrap.h"
 #include "scednas1_state.h"
 #include "scednas2.h"
@@ -52,10 +52,11 @@ destroy:
 	return r;
 }
 
-static unsigned char dnas2_hdrbuf[1024];
-static unsigned char dnas2_databuf[32820];
-/* Header and data buffer back to back (1024 + 32820 bytes). */
-static unsigned char dnas2_workbuf[1024 + 32820];
+/* The buffers of the core thread. The two for the message have a byte to spare. */
+static unsigned char dnas2_hdrbuf[SCE_DNAS1_HTTP_HDR_SIZE];
+static unsigned char dnas2_databuf[SCE_DNAS1_MSG_SIZE + 1];
+/* Header and data buffer back to back. */
+static unsigned char dnas2_workbuf[SCE_DNAS1_SEND_SIZE + 1];
 
 static inline void dnas2_bzero(void *buf, unsigned int n)
 {
@@ -67,13 +68,13 @@ static inline void dnas2_bzero(void *buf, unsigned int n)
 }
 
 /*
- * DNAS2InitSub, the body of sceDNAS2Init: validate the initial error code
- * (-1055..0) and the ready flag, clears the common blob, stores pass phrase and
- * auth data, prepares the network context and the netglue table, creates the
- * eight core semaphores, chooses the server, installs the three message buffers,
- * set the state machine to state 0 and starts the core thread, waiting for its
- * result at state offset 0x106C8. On error the thread and the semaphores
- * already created are deleted.
+ * DNAS2InitSub, the body of sceDNAS2Init: validates the initial error code
+ * (0, or negative down to the last reason of the server) and the ready
+ * flag, clears the common blob, stores pass phrase and auth data, opens the auth
+ * module (dnas2_auth_open), fills the netglue table, creates the eight core
+ * semaphores, chooses the server, installs the three message buffers, makes the
+ * state machine idle and starts the core thread, waiting for its result. On
+ * error the thread and the semaphores already created are deleted.
  */
 static int DNAS2InitSub(DNAS2InitConf *conf, int priority, int stackSize, int server, int err, int reserved, int unused)
 {
@@ -85,10 +86,10 @@ static int DNAS2InitSub(DNAS2InitConf *conf, int priority, int stackSize, int se
 	int rc;
 	int r;
 
-	if (err < -1055 || err > 0)
-		return -9;
+	if (err < SCE_DNAS_ERR_NG_BASE - 255 || err > 0)
+		return SCE_DNAS2_ERR_DEBUG_ERROR;
 	if (g_dnas2Ready > 0)
-		return -7;
+		return SCE_DNAS2_ERR_ALREADY_INIT;
 
 	p = (unsigned char *)&_sce_dnas1_common;
 	for (i = 0; i < sizeof(_sce_dnas1_common); i++)
@@ -98,10 +99,10 @@ static int DNAS2InitSub(DNAS2InitConf *conf, int priority, int stackSize, int se
 	_sce_dnas1_set_pass_phrase(conf->pass_phrase);
 	_sce_dnas1_set_auth_data(conf->auth_data);
 	_sce_dnas1_common.unk_00418 = reserved;
-	r = __sce_dnas2_symbol11072(_sce_dnas1_common.auth_data);
+	r = dnas2_auth_open(_sce_dnas1_common.auth_data);
 	if (r < 0)
 		return r;
-	_sce_dnas1_common.action.word = (_sce_dnas1_common.action.word & ~1) | ((unsigned short)conf->flags & 1);
+	_sce_dnas1_common.action.word = (_sce_dnas1_common.action.word & ~1) | ((unsigned short)conf->line_type & 1);
 	_sce_dnas2_init_netglue_table((void **)&_sce_dnas1_common.net);
 
 	dnas2_bzero(&sp, sizeof(sp));
@@ -179,7 +180,7 @@ static int DNAS2InitSub(DNAS2InitConf *conf, int priority, int stackSize, int se
 	_sce_dnas1_common.hdr_buf = dnas2_hdrbuf;
 	_sce_dnas1_common.data_buf = dnas2_databuf;
 	_sce_dnas1_common.send_buf = dnas2_workbuf;
-	if (_sce_dnas1_set_state(0, -1, 0) < 0) {
+	if (_sce_dnas1_set_state(SCE_DNAS1_STATE_IDLE, -1, 0) < 0) {
 		r = SCE_DNAS_ERR_IO;
 		goto fail;
 	}
@@ -229,41 +230,41 @@ int sceDNAS2AuthInstall(void)
 	int r;
 
 	if (g_dnas2Ready == 0)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		r = __sce_dnas2_symbol11066();
+		r = dnas2_auth_check_record();
 		if (r < 0)
 			return r;
 		if (r == 0)
-			return -404;
+			return SCE_DNAS_ERR_HDD_BINDING;
 	} else if (r < 0) {
 		return r;
 	}
 
 	if (_sce_dnas1_core_in_sleep() == 0)
-		return -3;
+		return SCE_DNAS2_ERR_IN_COMM;
 
-	ctx->action.bits.purpose = 2;
-	ctx->action.bits.category = 0;
+	ctx->action.bits.purpose = SCE_DNAS1_PURPOSE_INSTALL;
+	ctx->action.bits.category = SCE_DNAS1_CATEGORY_NONE;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		if (_sce_dnas1_common.mode & 1)
-			ctx->action.bits.unk_bit14 = 0;
+		if (_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD)
+			ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 		else
-			ctx->action.bits.unk_bit14 = 2;
+			ctx->action.bits.registered = SCE_DNAS1_REGISTERED;
 	} else {
 		if (r != 0)
 			return r;
-		ctx->action.bits.unk_bit14 = 0;
+		ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 	}
 
-	ctx->msg_arg = 1;
+	ctx->last = 1;
 	sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 	req->code = SCE_DNAS2_STATUS_INSTALL;
-	req->progress = 1;
+	req->progress = SCE_DNAS2_PROGRESS_CONNECT;
 	sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 	_sce_dnas1_core_wakeup();
 	return 0;
@@ -276,112 +277,112 @@ int sceDNAS2AuthDataDownload(DNAS2DownloadReq *p)
 	int r;
 
 	if (g_dnas2Ready == 0)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		r = __sce_dnas2_symbol11066();
+		r = dnas2_auth_check_record();
 		if (r < 0)
 			return r;
 		if (r == 0)
-			return -404;
+			return SCE_DNAS_ERR_HDD_BINDING;
 	} else if (r < 0) {
 		return r;
 	}
 
 	if (_sce_dnas1_core_in_sleep() == 0)
-		return -3;
+		return SCE_DNAS2_ERR_IN_COMM;
 
-	if (p->slot > 0xffff)
-		return -4;
+	if (p->slot > SCE_DNAS2_SLOT_MAX)
+		return SCE_DNAS2_ERR_SLOT;
 
 	ctx->dl_req = p;
-	ctx->action.bits.purpose = 4;
-	ctx->action.bits.category = 2;
+	ctx->action.bits.purpose = SCE_DNAS1_PURPOSE_DOWNLOAD;
+	ctx->action.bits.category = SCE_DNAS1_CATEGORY_DOWNLOAD;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		if (_sce_dnas1_common.mode & 1)
-			ctx->action.bits.unk_bit14 = 0;
+		if (_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD)
+			ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 		else
-			ctx->action.bits.unk_bit14 = 2;
+			ctx->action.bits.registered = SCE_DNAS1_REGISTERED;
 	} else {
 		if (r != 0)
 			return r;
-		ctx->action.bits.unk_bit14 = 0;
+		ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 	}
 
-	ctx->msg_arg = 1;
+	ctx->last = 1;
 	sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 	req->code = SCE_DNAS2_STATUS_DOWNLOAD;
-	req->progress = 1;
+	req->progress = SCE_DNAS2_PROGRESS_CONNECT;
 	sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 	_sce_dnas1_core_wakeup();
 	_sce_dnas1_incr_data_wait();
 	return 0;
 }
 
-int sceDNAS2AuthDataDownload2(DNAS2DownloadReq *p, int flag)
+int sceDNAS2AuthDataDownload2(DNAS2DownloadReq *p, int last)
 {
 	sce_dnas1_state *ctx = &_sce_dnas1_common;
 	sce_dnas1_status *req = &_sce_dnas1_common.status;
 	int r;
 
 	if (g_dnas2Ready == 0)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		r = __sce_dnas2_symbol11066();
+		r = dnas2_auth_check_record();
 		if (r < 0)
 			return r;
 		if (r == 0)
-			return -404;
+			return SCE_DNAS_ERR_HDD_BINDING;
 	} else if (r < 0) {
 		return r;
 	}
 
 	if (_sce_dnas1_core_in_sleep() > 0) {
-		if (p->slot > 0xffff)
-			return -4;
+		if (p->slot > SCE_DNAS2_SLOT_MAX)
+			return SCE_DNAS2_ERR_SLOT;
 
 		ctx->dl_req = p;
-		ctx->action.bits.purpose = 4;
-		ctx->action.bits.category = 2;
+		ctx->action.bits.purpose = SCE_DNAS1_PURPOSE_DOWNLOAD;
+		ctx->action.bits.category = SCE_DNAS1_CATEGORY_DOWNLOAD;
 
-		r = __sce_dnas2_symbol11071();
+		r = dnas2_auth_has_access_flag();
 		if (r > 0) {
-			if (_sce_dnas1_common.mode & 1)
-				ctx->action.bits.unk_bit14 = 0;
+			if (_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD)
+				ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 			else
-				ctx->action.bits.unk_bit14 = 2;
+				ctx->action.bits.registered = SCE_DNAS1_REGISTERED;
 		} else {
 			if (r != 0)
 				return r;
-			ctx->action.bits.unk_bit14 = 0;
+			ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 		}
 
-		ctx->msg_arg = flag;
+		ctx->last = last;
 		sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 		req->code = SCE_DNAS2_STATUS_DOWNLOAD;
-		req->progress = 1;
+		req->progress = SCE_DNAS2_PROGRESS_CONNECT;
 		sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 		_sce_dnas1_core_wakeup();
 		_sce_dnas1_incr_data_wait();
 	} else if (_sce_dnas1_core_in_data() > 0) {
-		if (p->slot > 0xffff)
-			return -4;
+		if (p->slot > SCE_DNAS2_SLOT_MAX)
+			return SCE_DNAS2_ERR_SLOT;
 
 		ctx->dl_req = p;
-		ctx->action.bits.category = 2;
-		ctx->msg_arg = flag;
+		ctx->action.bits.category = SCE_DNAS1_CATEGORY_DOWNLOAD;
+		ctx->last = last;
 		sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 		req->code = SCE_DNAS2_STATUS_DOWNLOAD;
-		req->progress = 3;
+		req->progress = SCE_DNAS2_PROGRESS_AUTHENTICATED;
 		sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 		_sce_dnas1_incr_data_wait();
 	} else {
-		return -3;
+		return SCE_DNAS2_ERR_IN_COMM;
 	}
 	return 0;
 }
@@ -393,42 +394,42 @@ int sceDNAS2AuthGetUniqueID(void *p)
 	int r;
 
 	if (g_dnas2Ready == 0)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		r = __sce_dnas2_symbol11066();
+		r = dnas2_auth_check_record();
 		if (r < 0)
 			return r;
 		if (r == 0)
-			return -404;
+			return SCE_DNAS_ERR_HDD_BINDING;
 	} else if (r < 0) {
 		return r;
 	}
 
 	if (_sce_dnas1_core_in_sleep() == 0)
-		return -3;
+		return SCE_DNAS2_ERR_IN_COMM;
 
 	ctx->uid_buf = p;
-	ctx->action.bits.purpose = 1;
-	ctx->action.bits.category = 0;
+	ctx->action.bits.purpose = SCE_DNAS1_PURPOSE_UNIQUE_ID;
+	ctx->action.bits.category = SCE_DNAS1_CATEGORY_NONE;
 
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r > 0) {
-		if (_sce_dnas1_common.mode & 1)
-			ctx->action.bits.unk_bit14 = 0;
+		if (_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD)
+			ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 		else
-			ctx->action.bits.unk_bit14 = 2;
+			ctx->action.bits.registered = SCE_DNAS1_REGISTERED;
 	} else {
 		if (r != 0)
 			return r;
-		ctx->action.bits.unk_bit14 = 0;
+		ctx->action.bits.registered = SCE_DNAS1_NOT_REGISTERED;
 	}
 
-	ctx->msg_arg = 1;
+	ctx->last = 1;
 	sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 	req->code = SCE_DNAS2_STATUS_UNIQUE_ID;
-	req->progress = 1;
+	req->progress = SCE_DNAS2_PROGRESS_CONNECT;
 	sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 	_sce_dnas1_core_wakeup();
 	_sce_dnas1_incr_data_wait();
@@ -456,7 +457,7 @@ int sceDNAS2Shutdown(void)
 	sce_sema_signalsema(_sce_dnas1_common.idle_sema);
 
 	if (_sce_dnas1_core_in_sleep() == 0)
-		return -3;
+		return SCE_DNAS2_ERR_IN_COMM;
 
 	_sce_dnas1_common.shutdown = 1;
 
@@ -468,7 +469,7 @@ int sceDNAS2Shutdown(void)
 	sce_sema_waitsema(_sce_dnas1_common.exit_sema);
 	if (_sce_dnas1_common.thread != 0)
 		pthread_cancel(_sce_dnas1_common.thread);
-	__sce_dnas2_symbol11080();
+	dnas2_auth_close();
 
 	r = sce_sema_deletesema(_sce_dnas1_common.ready_sema);
 	if (r != _sce_dnas1_common.ready_sema)
@@ -515,7 +516,7 @@ int sceDNAS2Abort(void)
 	int r;
 
 	if (g_dnas2Ready == 0)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
 	if (_sce_dnas1_core_in_sleep() <= 0 && _sce_dnas1_core_in_data() <= 0)
 		goto notSleeping;
@@ -524,12 +525,12 @@ int sceDNAS2Abort(void)
 	if (r < 0)
 		return r;
 	if (st.currentCount == 0)
-		return -6;
+		return SCE_DNAS2_ERR_NOT_IN_COMM;
 	r = ReferSemaStatus(_sce_dnas1_common.data_sema, &st);
 	if (r < 0)
 		return r;
 	if (st.currentCount == 0)
-		return -6;
+		return SCE_DNAS2_ERR_NOT_IN_COMM;
 	sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 	_sce_dnas1_common.abort = 1;
 	sce_sema_signalsema(_sce_dnas1_common.lock_sema);
@@ -561,7 +562,7 @@ int sceDNAS2GetStatus(DNAS2Status *out)
 	saved = out->reserved;
 
 	if (!g_dnas2Ready)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
 	src = (unsigned char *)&_sce_dnas1_common.status;
 	for (i = 0; i < 16; i++)
@@ -579,14 +580,14 @@ int sceDNAS2GetStatus(DNAS2Status *out)
 int sceDNAS2SetProxy(int enabled, char *hostIn, unsigned short port)
 {
 	if (!g_dnas2Ready)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
 	if (enabled == 1) {
 		DNAS2_PROXY_SETHOST(hostIn);
 		_sce_dnas1_common.proxy_port = port;
 
 		if (_sce_dnas1_common.proxy_host[511] != 0)
-			return -5;
+			return SCE_DNAS2_ERR_PROXY_HOST;
 
 		_sce_dnas1_common.proxy_enabled = enabled;
 	} else {
@@ -601,7 +602,7 @@ int sceDNAS2GetProxy(int *enabledOut, char *hostOut, int maxLen, short *portOut)
 	int val;
 
 	if (!g_dnas2Ready)
-		return -8;
+		return SCE_DNAS2_ERR_NOT_INIT;
 
 	val = _sce_dnas1_common.proxy_enabled;
 	if (val != 0) {

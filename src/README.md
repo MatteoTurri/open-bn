@@ -33,7 +33,7 @@ decoding) run as worker threads built on `thread/`.
 | `memcard/` | memory card access, PS1 virtual memory card |
 | `install/` | title installer |
 | `http/` | HTTP and HTTPS client, URLs, base64, MD5 |
-| `dnas/` | DNAS network authentication, including its self-modifying protection, and system update |
+| `dnas/` | DNAS network authentication, including its self-modifying protection, and system update; one folder for each module of DNAS2 in `bn` |
 | `audio/` | sound driver, sound library, MIDI input |
 | `chloe/`, `cfd/`, `rcom/` | Sony crypto and security libraries |
 | `lib/` | statically linked runtime pieces: libgcc and glibc fragments, allocators, character set conversion, PFS client |
@@ -69,6 +69,8 @@ temporaries are deliberate. Run `make check` and `make link-cmp` after any chang
 
 Names found in the binary's dynamic symbol table (classes, methods, exported
 functions, the names in the native tables of the scripts) are the original ones.
+The internal symbols of DNAS2 are `__sce_dnas2_symbol<number>` there; the source
+gives them readable names with the macros of `src/dnas/dnas2_names.h`.
 The native functions of the scripts are file-local, but their names are original
 too: they are registered in 28 `AMX_NATIVE_INFO` tables, each named `smallext_*`
 in the dynamic symbol table, whose `{name, function}` entries give every native

@@ -11,31 +11,34 @@
 #include "dnas_err.h"
 #include "dnas_prot.h"
 #include "dnas1core.h"
-#include "dnas2m11_identity.h"
+#include "dnas/auth/identity.h"
 #include "scednas1_state.h"
 #include "thread/scesema.h"
 #include "dnas1msg.h"
 
 struct dnas1_msg_hdr;
-static int dnas1_msg_send3(int code, int flag, void *ctx);
-static int dnas1_emit_auth(unsigned char *buf);
-static int dnas1_send_request(unsigned char *p);
-static int dnas1_record_wrap(unsigned char *buf, void *msg);
-static int dnas1_drain_wrap(unsigned char *buf, void *msg);
-static int dnas1_emit_message(unsigned char *buf, void *msg);
+static int dnas1_put_header(int type, int last, void *ctx);
+static int dnas1_put_connect(unsigned char *buf);
+static int dnas1_put_answer(unsigned char *p);
+static int dnas1_put_id_request(unsigned char *buf, void *msg);
+static int dnas1_put_record(unsigned char *buf, void *msg);
+static int dnas1_put_down_request(unsigned char *buf, void *msg);
 static void dnas1_hdr_set_len(struct dnas1_msg_hdr *h, unsigned int v);
-static int dnas1_finish_message(int type, int len, unsigned char *buf);
+static int dnas1_build_http_header(int type, int len, unsigned char *buf);
 
-static int dnas1_build_message(int type, unsigned char *msg, int flag);
+static int dnas1_build_message(int type, unsigned char *msg, int last);
 
-static void dnas1_msg_emit3(int code, int flag, unsigned char *p);
+static void dnas1_put_type(int type, int last, unsigned char *p);
 
 /* Writes into `buf` the path of the HTTP request to the DNAS server and
- * returns its length. If a negative debug_error is recorded the path is
- * the debug one that names it (debug_fermat/...); otherwise it is the gateway
- * path for the message type and the action purpose. Codes -2xx and -7xx count
- * only if the action block enables them; other codes below -805
- * (except -896) go to unknown_ng/ with the code in hex. */
+ * returns its length. It is the gateway path for the message type and the purpose,
+ * or, if debug_error is one of the results of the server, the debug path that
+ * names it (debug_fermat/...). SCE_DNAS_ERR_BAD_RESPONSE and SCE_DNAS_ERR_IO, errors of
+ * the client, use the path of busy: dnas1_dispatch_message returns them when the reply is
+ * DNAS1_MSG_NG. The results of a download and of an ID count only in a request of that
+ * purpose. The codes below SCE_DNAS_ERR_NG_BASE - DNAS1_NG_TIMEOUT go to unknown_ng/ with
+ * the reason in hex, except the one of DNAS1_NG_DIFFERENT_HDD; that one and any other code
+ * are cleared. */
 static int dnas1_build_uri(int type, char *buf)
 {
 	char *uri;
@@ -78,7 +81,9 @@ static int dnas1_build_uri(int type, char *buf)
 	case SCE_DNAS_ERR_DOWN_BEFORE_SERVICE:
 	case SCE_DNAS_ERR_DOWN_SERVICE_FINISHED:
 	case SCE_DNAS_ERR_DOWN_NOT_MODIFIED:
-		if ((_sce_dnas1_common.action.word & 0x3f00) != 0x2200)
+		if ((_sce_dnas1_common.action.word & (SCE_DNAS1_ACTION_PURPOSE(7) | SCE_DNAS1_ACTION_CATEGORY(7)))
+		    != (SCE_DNAS1_ACTION_PURPOSE(SCE_DNAS1_PURPOSE_DOWNLOAD)
+		        | SCE_DNAS1_ACTION_CATEGORY(SCE_DNAS1_CATEGORY_DOWNLOAD)))
 			break;
 		switch (_sce_dnas1_common.debug_error) {
 		case SCE_DNAS_ERR_DOWN_NOT_EXIST:
@@ -98,7 +103,8 @@ static int dnas1_build_uri(int type, char *buf)
 	case SCE_DNAS_ERR_ID_NOT_REGISTERED:
 	case SCE_DNAS_ERR_ID_INVALID_CATEGORY:
 	case SCE_DNAS_ERR_ID_NOT_JOIN_IN_THIS_CATEGORY:
-		if ((_sce_dnas1_common.action.word & 0x3800) != 0x800)
+		if ((_sce_dnas1_common.action.word & SCE_DNAS1_ACTION_PURPOSE(7))
+		    != SCE_DNAS1_ACTION_PURPOSE(SCE_DNAS1_PURPOSE_UNIQUE_ID))
 			break;
 		switch (_sce_dnas1_common.debug_error) {
 		case SCE_DNAS_ERR_ID_NOT_REGISTERED:
@@ -113,7 +119,8 @@ static int dnas1_build_uri(int type, char *buf)
 		}
 		/* fall through */
 	default:
-		if (_sce_dnas1_common.debug_error > -806 || _sce_dnas1_common.debug_error == -896) {
+		if (_sce_dnas1_common.debug_error >= SCE_DNAS_ERR_NG_BASE - DNAS1_NG_TIMEOUT
+		    || _sce_dnas1_common.debug_error == SCE_DNAS_ERR_NG_BASE - DNAS1_NG_DIFFERENT_HDD) {
 			_sce_dnas1_common.debug_error = 0;
 			break;
 		}
@@ -123,8 +130,8 @@ static int dnas1_build_uri(int type, char *buf)
 	case 0:
 		break;
 	}
-	if (type == 0) {
-		if (_sce_dnas1_check_action_purpose(4) == 0)
+	if (type == DNAS1_MSG_CONNECT) {
+		if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_DOWNLOAD) == 0)
 			uri = SCE_DNAS_STR("gai-gw/v2.5_i-connect");
 		else
 			uri = SCE_DNAS_STR("gai-gw/v2.5_d-connect");
@@ -133,7 +140,7 @@ static int dnas1_build_uri(int type, char *buf)
 copy:
 	strcpy(buf, uri);
 	if (ng > 0)
-		sprintf(buf + strlen(buf), "%02x", -800 - _sce_dnas1_common.debug_error);
+		sprintf(buf + strlen(buf), "%02x", SCE_DNAS_ERR_NG_BASE - _sce_dnas1_common.debug_error);
 	SCE_DNAS1_PROT_END();
 	np = (unsigned char *)&uri;
 	for (i = 0; i < 4; i++)
@@ -147,7 +154,7 @@ copy:
 /* Writes into `buf` the HTTP request line and headers: "POST /" + the path
  * from dnas1_build_uri + " HTTP/1.0", User-Agent, Content-Type and
  * Content-Length (`len`). Returns the length written. */
-static int dnas1_finish_message(int type, int len, unsigned char *buf)
+static int dnas1_build_http_header(int type, int len, unsigned char *buf)
 {
 	char num[16];
 	int n;
@@ -202,9 +209,8 @@ static int dnas1_finish_message(int type, int len, unsigned char *buf)
 	return p - (char *)buf;
 }
 
-/* Clears the two header bytes at p+2, then sets the flag bit (if `flag`)
- * and the low nibble of `code` in bits 8..11. */
-static void dnas1_msg_emit3(int code, int flag, unsigned char *p)
+/* Writes the type of the message and the bit of the last exchange into the header at p. */
+static void dnas1_put_type(int type, int last, unsigned char *p)
 {
 	struct dnas1_msg_bits *h = (struct dnas1_msg_bits *)(p + 2);
 	unsigned int i;
@@ -212,25 +218,26 @@ static void dnas1_msg_emit3(int code, int flag, unsigned char *p)
 	SCE_DNAS1_PROT_BEGIN();
 	for (i = 0; i < 2; i++)
 		((unsigned char *)h)[i] = 0;
-	if (flag != 0)
-		h->flag = 1;
-	h->code = code & 0xf;
+	if (last != 0)
+		h->last = 1;
+	h->type = type & 0xf;
 	SCE_DNAS1_PROT_END();
 }
 
-static int dnas1_msg_send3(int code, int flag, void *ctx)
+/* Writes the header of the message, without the length; returns its size. */
+static int dnas1_put_header(int type, int last, void *ctx)
 {
 	_sce_dnas1_get_action_field(ctx);
-	dnas1_msg_emit3((int)code, (int)flag, (unsigned char *)ctx);
+	dnas1_put_type((int)type, (int)last, (unsigned char *)ctx);
 	_sce_dnas1_get_session_id((char *)ctx + 4);
-	return 40;
+	return SCE_DNAS1_MSG_HDR_SIZE;
 }
 
-/* Emits version and pass phrase, the 256 bytes from 11070, and, if 11071
- * agrees and bit 0 of mode is clear, the fields from 11067 and
- * 11068. If 11071 fails the result is reported with
- * _sce_dnas1_set_auth_result. Returns the bytes emitted. */
-static int dnas1_emit_auth(unsigned char *buf)
+/* Body of DNAS1_MSG_CONNECT: version, pass phrase and identity of the console and, if a registration
+ * was saved and the server did not refuse it, its record id and password. Returns the bytes emitted
+ * or a negative error; if the test for the registration fails, it sets auth_result to 0 and returns 1,
+ * not the error. */
+static int dnas1_put_connect(unsigned char *buf)
 {
 	unsigned char tmp[16];
 	unsigned char *p;
@@ -243,52 +250,51 @@ static int dnas1_emit_auth(unsigned char *buf)
 	p = buf + _sce_dnas1_get_version((short *)buf);
 	p += _sce_dnas1_get_pass_phrase(p);
 	q = _sce_dnas1_common.auth_data;
-	q2 = _sce_dnas1_common.auth_token;
-	r = __sce_dnas2_symbol11070(q, q2);
+	q2 = _sce_dnas1_common.identity;
+	r = dnas2_auth_make_identity(q, q2);
 	if (r < 0)
 		return r;
-	w = _sce_dnas1_common.auth_token;
-	for (i = 0; i < 256; i++)
+	w = _sce_dnas1_common.identity;
+	for (i = 0; i < SCE_DNAS1_IDENTITY_SIZE; i++)
 		p[i] = w[i];
 	p += r;
-	r = __sce_dnas2_symbol11071();
+	r = dnas2_auth_has_access_flag();
 	if (r < 0) {
 		tmp[0] = 0;
 		return _sce_dnas1_set_auth_result(tmp);
 	}
 	if (r <= 0)
 		return p - buf;
-	if ((_sce_dnas1_common.mode & 1) != 0)
+	if ((_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD) != 0)
 		return p - buf;
-	r = __sce_dnas2_symbol11067(p);
+	r = dnas2_auth_read_record_id(p);
 	if (r < 0)
 		return r;
 	p += r;
-	r = __sce_dnas2_symbol11068(p);
+	r = dnas2_auth_read_password(p);
 	if (r < 0)
 		return r;
 	p += r;
 	return p - buf;
 }
 
-/* Packs the request from auth_data, auth_token, challenge and password
- * with __sce_dnas2_symbol11069 at the message cursor `p`; on success the cursor advances by 144 bytes. */
-static int dnas1_send_request(unsigned char *p)
+/* Body of DNAS1_MSG_ANSWER, made by dnas2_auth_answer_challenge, which also stores the new password. */
+static int dnas1_put_answer(unsigned char *p)
 {
 	unsigned char *cur = p;
 	unsigned char *b = _sce_dnas1_common.auth_data;
 	int r;
 
-	r = __sce_dnas2_symbol11069(b, _sce_dnas1_common.auth_token, _sce_dnas1_common.challenge, cur,
+	r = dnas2_auth_answer_challenge(b, _sce_dnas1_common.identity, _sce_dnas1_common.challenge, cur,
 	    _sce_dnas1_common.password);
 	if (r < 0)
 		return r;
-	cur += 144;
+	cur += SCE_DNAS1_ANSWER_SIZE;
 	return cur - p;
 }
 
-/* Writes header and body into `buf` and returns the total bytes written. */
-static int dnas1_emit_message(unsigned char *buf, void *msg)
+/* Body of DNAS1_MSG_DOWN_REQUEST: ID slot and date of the data that the console has. */
+static int dnas1_put_down_request(unsigned char *buf, void *msg)
 {
 	unsigned char *p = buf;
 
@@ -297,14 +303,14 @@ static int dnas1_emit_message(unsigned char *buf, void *msg)
 	return p - buf;
 }
 
-/* Body of case 8 of dnas1_build_message. */
-static int dnas1_record_wrap(unsigned char *buf, void *msg)
+/* Body of DNAS1_MSG_ID_REQUEST: the category of the ID. */
+static int dnas1_put_id_request(unsigned char *buf, void *msg)
 {
 	return _sce_dnas1_get_idreq_category((unsigned int *)buf);
 }
 
-/* Body of case 2 of dnas1_build_message. */
-static int dnas1_drain_wrap(unsigned char *buf, void *msg)
+/* Body of DNAS1_MSG_RECORD. */
+static int dnas1_put_record(unsigned char *buf, void *msg)
 {
 	return _sce_dnas1_get_record_data(buf, msg);
 }
@@ -316,9 +322,9 @@ static void dnas1_hdr_set_len(struct dnas1_msg_hdr *h, unsigned int v)
 }
 
 /* Builds message `type` in data_buf: the common header,
- * then the body for types 0..3 and 8 (anything else is error SCE_DNAS_ERR_IO), then
- * the length in the header and the HTTP request (dnas1_finish_message). */
-static int dnas1_build_message(int type, unsigned char *msg, int flag)
+ * then the body of the type (a type that is not a request is error SCE_DNAS_ERR_IO), then
+ * the length in the header and the HTTP request (dnas1_build_http_header). */
+static int dnas1_build_message(int type, unsigned char *msg, int last)
 {
 	int n;
 	int b;
@@ -337,13 +343,13 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 	b = 0;
 	len = 0;
 	p = _sce_dnas1_common.data_buf;
-	n = dnas1_msg_send3(type, flag, p);
+	n = dnas1_put_header(type, last, p);
 	p += n;
 	len += n;
 
 	switch (type) {
-	case 0:
-		b = dnas1_emit_auth(p);
+	case DNAS1_MSG_CONNECT:
+		b = dnas1_put_connect(p);
 		if (b < 0) {
 			ret = b;
 			goto noise;
@@ -351,8 +357,8 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 		p += b;
 		len += b;
 		break;
-	case 1:
-		b = dnas1_send_request(p);
+	case DNAS1_MSG_ANSWER:
+		b = dnas1_put_answer(p);
 		if (b < 0) {
 			ret = b;
 			goto noise;
@@ -360,8 +366,8 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 		p += b;
 		len += b;
 		break;
-	case 3:
-		b = dnas1_emit_message(p, msg);
+	case DNAS1_MSG_DOWN_REQUEST:
+		b = dnas1_put_down_request(p, msg);
 		if (b < 0) {
 			ret = b;
 			goto noise;
@@ -369,8 +375,8 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 		p += b;
 		len += b;
 		break;
-	case 8:
-		b = dnas1_record_wrap(p, msg);
+	case DNAS1_MSG_ID_REQUEST:
+		b = dnas1_put_id_request(p, msg);
 		if (b < 0) {
 			ret = b;
 			goto noise;
@@ -378,8 +384,8 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 		p += b;
 		len += b;
 		break;
-	case 2:
-		b = dnas1_drain_wrap(p, msg);
+	case DNAS1_MSG_RECORD:
+		b = dnas1_put_record(p, msg);
 		if (b < 0) {
 			ret = b;
 			goto noise;
@@ -395,7 +401,7 @@ static int dnas1_build_message(int type, unsigned char *msg, int flag)
 	p = _sce_dnas1_common.data_buf;
 	dnas1_hdr_set_len((struct dnas1_msg_hdr *)p, b);
 	_sce_dnas1_common.data_len = n + b;
-	b = dnas1_finish_message(type, len, _sce_dnas1_common.hdr_buf);
+	b = dnas1_build_http_header(type, len, _sce_dnas1_common.hdr_buf);
 	if (b < 0) {
 		ret = b;
 		goto noise;
@@ -421,7 +427,7 @@ noise:
 
 /* Builds message `type`, connects, sends header and body through the transport and
  * returns the bytes written; the buffers are wiped, and on error the connection is closed. */
-int _sce_dnas1_send_message(int type, unsigned char *msg, int flag)
+int _sce_dnas1_send_message(int type, unsigned char *msg, int last)
 {
 	int ret;
 	int i;
@@ -443,7 +449,7 @@ int _sce_dnas1_send_message(int type, unsigned char *msg, int flag)
 	unsigned char *nf;
 	unsigned int jf;
 
-	ret = dnas1_build_message(type, msg, flag);
+	ret = dnas1_build_message(type, msg, last);
 	if (ret < 0)
 		return ret;
 	if (_sce_dnas1_abort_called() > 0)
@@ -467,10 +473,10 @@ int _sce_dnas1_send_message(int type, unsigned char *msg, int flag)
 	_sce_dnas1_common.send_len = _sce_dnas1_common.send_len + _sce_dnas1_common.data_len;
 
 	na = _sce_dnas1_common.hdr_buf;
-	for (ja = 0; ja < 1024; ja++)
+	for (ja = 0; ja < SCE_DNAS1_HTTP_HDR_SIZE; ja++)
 		na[ja] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 	nb = _sce_dnas1_common.data_buf;
-	for (jb = 0; jb < 32819; jb++)
+	for (jb = 0; jb < SCE_DNAS1_MSG_SIZE; jb++)
 		nb[jb] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 
 	sce_sema_signalsema(_sce_dnas1_common.io_sema);
@@ -484,19 +490,19 @@ int _sce_dnas1_send_message(int type, unsigned char *msg, int flag)
 		goto err;
 	}
 	nc = _sce_dnas1_common.send_buf;
-	for (jc = 0; jc < 33843; jc++)
+	for (jc = 0; jc < SCE_DNAS1_SEND_SIZE; jc++)
 		nc[jc] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 	return ret;
 
 err:
 	nd = _sce_dnas1_common.hdr_buf;
-	for (jd = 0; jd < 1024; jd++)
+	for (jd = 0; jd < SCE_DNAS1_HTTP_HDR_SIZE; jd++)
 		nd[jd] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 	ne = _sce_dnas1_common.data_buf;
-	for (je = 0; je < 32819; je++)
+	for (je = 0; je < SCE_DNAS1_MSG_SIZE; je++)
 		ne[je] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 	nf = _sce_dnas1_common.send_buf;
-	for (jf = 0; jf < 33843; jf++)
+	for (jf = 0; jf < SCE_DNAS1_SEND_SIZE; jf++)
 		nf[jf] = (unsigned char)((double)rand() * (1.0 / 2147483648.0) * 256.0);
 	sce_sema_signalsema(_sce_dnas1_common.io_sema);
 	_sce_dnas1_common.net.disconnect();

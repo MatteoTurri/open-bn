@@ -14,32 +14,29 @@
 #include "scednas2.h"
 #include "thread/scesema.h"
 
-/* State id: action code in bits 24 and up plus the three one-byte verdicts,
- * masked with 0x7F0003FF. */
-static inline int dnas1_mkid(int k)
+/* The sub_code of an operation of the given type that ended, with the verdicts of the server. */
+static inline int dnas1_subcode(int type)
 {
-	return ((k << 24) | (_sce_dnas1_common.auth_result << 8) | (_sce_dnas1_common.reg_result << 4)
-	           | (_sce_dnas1_common.inst_result << 2))
-	    & 0x7F0003FF;
+	return SCE_DNAS2_SUBCODE(type, _sce_dnas1_common.auth_result, _sce_dnas1_common.reg_result,
+	           _sce_dnas1_common.inst_result)
+	    & SCE_DNAS2_SUBCODE_MASK;
 }
-#define MKID(k) dnas1_mkid(k)
 
 static void dnas1_sighandler(int sig)
 {}
 
-/* Clears the session id, takes idle_sema and puts the
- * state machine back in state 0 (action -1 if `abort`, else the current
- * state). */
+/* Clears the session id, takes idle_sema and makes the state machine idle: stopped if
+ * `abort`, else with the result of the current state. */
 static int dnas1_reset_state(int arg, int abort)
 {
 	unsigned char *p;
 	unsigned int i;
 
 	p = _sce_dnas1_common.session_id;
-	for (i = 0; i < 32; i++)
+	for (i = 0; i < SCE_DNAS1_SESSION_ID_SIZE; i++)
 		p[i] = 0;
 	sce_sema_waitsema(_sce_dnas1_common.idle_sema);
-	return _sce_dnas1_set_state(0, abort ? -1 : _sce_dnas1_common.state, arg);
+	return _sce_dnas1_set_state(SCE_DNAS1_STATE_IDLE, abort ? -1 : _sce_dnas1_common.state, arg);
 }
 
 static void dnas1_shutdown(void)
@@ -51,10 +48,12 @@ static void dnas1_shutdown(void)
 	sce_sema_signalsema(_sce_dnas1_common.lock_sema);
 }
 
-/* Validates the current state against the requested transition
- * and, if it is allowed, stores the new state; returns -1 without changing
- * the state otherwise. */
-int _sce_dnas1_set_state(int newstate, int action, int arg)
+/* Moves to newstate and updates the status; returns -1 without changing the state if the current
+ * one does not lead there (IDLE, ERROR and NET_ERROR can follow any state). Only
+ * SCE_DNAS1_STATE_IDLE uses the other arguments: ended is the state whose outcome goes into the
+ * status, or negative if the request was stopped, and arg the error of the two error states; a
+ * state without an outcome is refused with -1. */
+int _sce_dnas1_set_state(int newstate, int ended, int arg)
 {
 	sce_dnas1_status *st;
 	int ret = 0;
@@ -62,118 +61,118 @@ int _sce_dnas1_set_state(int newstate, int action, int arg)
 	st = &_sce_dnas1_common.status;
 	sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 	switch (newstate) {
-	case 0:
-		if (action < 0) {
+	case SCE_DNAS1_STATE_IDLE:
+		if (ended < 0) {
 			st->code = SCE_DNAS2_STATUS_STOPPED;
 			st->sub_code = 0;
-		} else if (action == 10 || action == 11) {
-			if (action == 10)
+		} else if (ended == SCE_DNAS1_STATE_ERROR || ended == SCE_DNAS1_STATE_NET_ERROR) {
+			if (ended == SCE_DNAS1_STATE_ERROR)
 				st->code = SCE_DNAS2_STATUS_ERROR;
-			else if (action == 11)
+			else if (ended == SCE_DNAS1_STATE_NET_ERROR)
 				st->code = SCE_DNAS2_STATUS_NET_ERROR;
 			st->sub_code = arg;
 		} else {
-			int k;
+			int type;
 
-			switch (action) {
-			case 4:
-				k = 1;
+			switch (ended) {
+			case SCE_DNAS1_STATE_RECV_AUTH_RESULT:
+				type = SCE_DNAS2_TYPE_AUTH;
 				st->code = SCE_DNAS2_STATUS_DONE;
 				break;
-			case 8:
-				k = 2;
+			case SCE_DNAS1_STATE_RECV_RECORD_RESULT:
+				type = SCE_DNAS2_TYPE_RECORD;
 				st->code = SCE_DNAS2_STATUS_DONE;
 				break;
-			case 7:
-				k = 3;
+			case SCE_DNAS1_STATE_RECV_DOWN_RESULT:
+				type = SCE_DNAS2_TYPE_DOWNLOAD;
 				st->code = SCE_DNAS2_STATUS_DONE;
 				break;
-			case 13:
-				k = 4;
+			case SCE_DNAS1_STATE_RECV_ID_RESULT:
+				type = SCE_DNAS2_TYPE_UNIQUE_ID;
 				st->code = SCE_DNAS2_STATUS_DONE;
 				break;
 			default:
 				ret = -1;
 				goto out;
 			}
-			st->sub_code = MKID(k);
+			st->sub_code = dnas1_subcode(type);
 		}
-		st->progress = 0;
+		st->progress = SCE_DNAS2_PROGRESS_NONE;
 		break;
-	case 1:
-		if (_sce_dnas1_common.state != 0) {
+	case SCE_DNAS1_STATE_SEND_CONNECT:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_IDLE) {
 			ret = -1;
 			goto out;
 		}
 		break;
-	case 2:
-		if (_sce_dnas1_common.state != 1) {
+	case SCE_DNAS1_STATE_RECV_CHALLENGE:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_SEND_CONNECT) {
 			ret = -1;
 			goto out;
 		}
 		break;
-	case 3:
-		if (_sce_dnas1_common.state != 2) {
+	case SCE_DNAS1_STATE_SEND_ANSWER:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_RECV_CHALLENGE) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 2;
+		st->progress = SCE_DNAS2_PROGRESS_CHALLENGE;
 		break;
-	case 4:
-		if (_sce_dnas1_common.state != 3) {
+	case SCE_DNAS1_STATE_RECV_AUTH_RESULT:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_SEND_ANSWER) {
 			ret = -1;
 			goto out;
 		}
 		break;
-	case 5:
+	case SCE_DNAS1_STATE_SEND_DOWN_REQUEST:
 		switch (_sce_dnas1_common.state) {
-		case 4:
-			st->progress = 3;
+		case SCE_DNAS1_STATE_RECV_AUTH_RESULT:
+			st->progress = SCE_DNAS2_PROGRESS_AUTHENTICATED;
 			break;
-		case 7:
+		case SCE_DNAS1_STATE_RECV_DOWN_RESULT:
 			st->code = SCE_DNAS2_STATUS_DATA_READY;
-			st->progress = 7;
-			st->sub_code = MKID(3);
+			st->progress = SCE_DNAS2_PROGRESS_DATA_READY;
+			st->sub_code = dnas1_subcode(SCE_DNAS2_TYPE_DOWNLOAD);
 			break;
 		default:
 			ret = -1;
 			goto out;
 		}
 		break;
-	case 7:
-		if (_sce_dnas1_common.state != 5) {
+	case SCE_DNAS1_STATE_RECV_DOWN_RESULT:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_SEND_DOWN_REQUEST) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 5;
+		st->progress = SCE_DNAS2_PROGRESS_DOWNLOAD;
 		break;
-	case 12:
-		if (_sce_dnas1_common.state != 4) {
+	case SCE_DNAS1_STATE_SEND_ID_REQUEST:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_RECV_AUTH_RESULT) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 3;
+		st->progress = SCE_DNAS2_PROGRESS_AUTHENTICATED;
 		break;
-	case 13:
-		if (_sce_dnas1_common.state != 12) {
+	case SCE_DNAS1_STATE_RECV_ID_RESULT:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_SEND_ID_REQUEST) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 8;
+		st->progress = SCE_DNAS2_PROGRESS_UNIQUE_ID;
 		break;
-	case 6:
-		if (_sce_dnas1_common.state != 4) {
+	case SCE_DNAS1_STATE_SEND_RECORD:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_RECV_AUTH_RESULT) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 3;
+		st->progress = SCE_DNAS2_PROGRESS_AUTHENTICATED;
 		break;
-	case 8:
-		if (_sce_dnas1_common.state != 6) {
+	case SCE_DNAS1_STATE_RECV_RECORD_RESULT:
+		if (_sce_dnas1_common.state != SCE_DNAS1_STATE_SEND_RECORD) {
 			ret = -1;
 			goto out;
 		}
-		st->progress = 4;
+		st->progress = SCE_DNAS2_PROGRESS_RECORD;
 		break;
 	}
 	_sce_dnas1_common.state = newstate;
@@ -182,7 +181,7 @@ out:
 	return ret;
 }
 
-/* 1 if the core thread is waiting in state 0 (idle) for a wakeup. */
+/* 1 if the core thread is idle, waiting for a wakeup. */
 int _sce_dnas1_core_in_sleep(void)
 {
 	return _sce_dnas1_common.idle_waiters > 0;
@@ -305,7 +304,7 @@ int _sce_dnas1_core_loop(void)
 
 	for (;;) {
 		switch (_sce_dnas1_common.state) {
-		case 0:
+		case SCE_DNAS1_STATE_IDLE:
 			sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 			_sce_dnas1_common.idle_waiters++;
 			sce_sema_signalsema(_sce_dnas1_common.lock_sema);
@@ -319,84 +318,87 @@ int _sce_dnas1_core_loop(void)
 				goto finish;
 			if (_sce_dnas1_abort_called() > 0)
 				goto onabort;
-			if (_sce_dnas1_set_state(1, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_CONNECT, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 1:
-			ret = _sce_dnas1_send_message(0, 0, 0);
+		case SCE_DNAS1_STATE_SEND_CONNECT:
+			ret = _sce_dnas1_send_message(DNAS1_MSG_CONNECT, 0, 0);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(2, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_RECV_CHALLENGE, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 2:
-			ret = _sce_dnas1_recv_message(5, 0, 0);
+		case SCE_DNAS1_STATE_RECV_CHALLENGE:
+			ret = _sce_dnas1_recv_message(DNAS1_MSG_CHALLENGE, 0, 0);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret == SCE_DNAS_ERR_ALL_OK) {
-				if (_sce_dnas1_set_state(0, 4, 0) < 0)
+				if (_sce_dnas1_set_state(SCE_DNAS1_STATE_IDLE, SCE_DNAS1_STATE_RECV_AUTH_RESULT, 0) < 0)
 					goto onerr107;
 				_sce_dnas1_common.inst_result = 1;
 				_sce_dnas1_common.auth_result = 1;
 				_sce_dnas1_common.reg_result = 2;
-				_sce_dnas1_common.status.sub_code = 0x01000124;
+				_sce_dnas1_common.status.sub_code = SCE_DNAS2_SUBCODE(SCE_DNAS2_TYPE_AUTH, 1, 2, 1);
 				break;
 			}
 			if (ret == SCE_DNAS_ERR_DIFFERENT_HDD) {
-				_sce_dnas1_common.state = 0;
-				_sce_dnas1_common.action.word &= 0xffff3fff;
-				if (_sce_dnas1_set_state(1, 0, 0) < 0)
+				_sce_dnas1_common.state = SCE_DNAS1_STATE_IDLE;
+				_sce_dnas1_common.action.word &= ~SCE_DNAS1_ACTION_REGISTERED(3);
+				if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_CONNECT, 0, 0) < 0)
 					goto onerr107;
 				break;
 			}
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(3, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_ANSWER, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 3:
-			if (_sce_dnas1_check_action_purpose(2) == 0 && _sce_dnas1_check_action_purpose(3) == 0)
-				ret = _sce_dnas1_send_message(1, 0, 0);
+		case SCE_DNAS1_STATE_SEND_ANSWER:
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_INSTALL) == 0
+			    && _sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_NET_START) == 0)
+				ret = _sce_dnas1_send_message(DNAS1_MSG_ANSWER, 0, 0);
 			else
-				ret = _sce_dnas1_send_message(1, 0, _sce_dnas1_common.msg_arg);
+				ret = _sce_dnas1_send_message(DNAS1_MSG_ANSWER, 0, _sce_dnas1_common.last);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(4, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_RECV_AUTH_RESULT, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 4:
-			if (_sce_dnas1_check_action_purpose(2) == 0 && _sce_dnas1_check_action_purpose(3) == 0)
-				ret = _sce_dnas1_recv_message(6, 0, 0);
+		case SCE_DNAS1_STATE_RECV_AUTH_RESULT:
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_INSTALL) == 0
+			    && _sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_NET_START) == 0)
+				ret = _sce_dnas1_recv_message(DNAS1_MSG_AUTH_RESULT, 0, 0);
 			else
-				ret = _sce_dnas1_recv_message(6, 0, 1);
+				ret = _sce_dnas1_recv_message(DNAS1_MSG_AUTH_RESULT, 0, 1);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_check_action_purpose(2) > 0 || _sce_dnas1_check_action_purpose(3) > 0) {
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_INSTALL) > 0
+			    || _sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_NET_START) > 0) {
 				dnas1_reset_state(0, 0);
 				break;
 			}
-			if (_sce_dnas1_check_action_purpose(4) > 0) {
-				if (_sce_dnas1_set_state(5, 0, 0) < 0)
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_DOWNLOAD) > 0) {
+				if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_DOWN_REQUEST, 0, 0) < 0)
 					goto onerr107;
 				break;
 			}
-			if (_sce_dnas1_check_action_purpose(1) > 0) {
-				if (_sce_dnas1_set_state(12, 0, 0) < 0)
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_UNIQUE_ID) > 0) {
+				if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_ID_REQUEST, 0, 0) < 0)
 					goto onerr107;
 				break;
 			}
-			if (_sce_dnas1_check_action_purpose(5) <= 0)
+			if (_sce_dnas1_check_action_purpose(SCE_DNAS1_PURPOSE_RECORD) <= 0)
 				break;
-			if (_sce_dnas1_set_state(6, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_RECORD, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 5:
+		case SCE_DNAS1_STATE_SEND_DOWN_REQUEST:
 			sce_sema_waitsema(_sce_dnas1_common.lock_sema);
 			_sce_dnas1_common.data_waiters++;
 			sce_sema_signalsema(_sce_dnas1_common.lock_sema);
@@ -408,57 +410,59 @@ int _sce_dnas1_core_loop(void)
 				goto finish;
 			if (_sce_dnas1_abort_called() > 0)
 				goto onabort;
-			if (dnas1_check_action_category(2) == 0)
+			if (dnas1_check_action_category(SCE_DNAS1_CATEGORY_DOWNLOAD) == 0)
 				break;
-			ret = _sce_dnas1_send_message(3, _sce_dnas1_common.dl_req, _sce_dnas1_common.msg_arg);
+			ret = _sce_dnas1_send_message(DNAS1_MSG_DOWN_REQUEST, _sce_dnas1_common.dl_req,
+			    _sce_dnas1_common.last);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(7, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_RECV_DOWN_RESULT, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 7:
-			ret = _sce_dnas1_recv_message(7, _sce_dnas1_common.dl_req, _sce_dnas1_common.msg_arg);
+		case SCE_DNAS1_STATE_RECV_DOWN_RESULT:
+			ret = _sce_dnas1_recv_message(DNAS1_MSG_DOWN_RESULT, _sce_dnas1_common.dl_req,
+			    _sce_dnas1_common.last);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_common.msg_arg > 0) {
+			if (_sce_dnas1_common.last > 0) {
 				dnas1_reset_state(0, 0);
 				break;
 			}
-			if (_sce_dnas1_set_state(5, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_SEND_DOWN_REQUEST, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 12:
-			ret = _sce_dnas1_send_message(8, _sce_dnas1_common.uid_buf, 1);
+		case SCE_DNAS1_STATE_SEND_ID_REQUEST:
+			ret = _sce_dnas1_send_message(DNAS1_MSG_ID_REQUEST, _sce_dnas1_common.uid_buf, 1);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(13, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_RECV_ID_RESULT, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 13:
-			ret = _sce_dnas1_recv_message(13, _sce_dnas1_common.uid_buf, 1);
+		case SCE_DNAS1_STATE_RECV_ID_RESULT:
+			ret = _sce_dnas1_recv_message(DNAS1_MSG_ID_RESULT, _sce_dnas1_common.uid_buf, 1);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
 			dnas1_reset_state(0, 0);
 			break;
-		case 6:
-			ret = _sce_dnas1_send_message(2, _sce_dnas1_common.msg_param, 1);
+		case SCE_DNAS1_STATE_SEND_RECORD:
+			ret = _sce_dnas1_send_message(DNAS1_MSG_RECORD, _sce_dnas1_common.msg_param, 1);
 			if (ret == SCE_DNAS_ERR_ABORTED)
 				goto onabort;
 			if (ret < 0)
 				goto onerr;
-			if (_sce_dnas1_set_state(8, 0, 0) < 0)
+			if (_sce_dnas1_set_state(SCE_DNAS1_STATE_RECV_RECORD_RESULT, 0, 0) < 0)
 				goto onerr107;
 			break;
-		case 8:
-			ret = _sce_dnas1_recv_message(12, _sce_dnas1_common.msg_param, 1);
+		case SCE_DNAS1_STATE_RECV_RECORD_RESULT:
+			ret = _sce_dnas1_recv_message(DNAS1_MSG_RECORD_RESULT, _sce_dnas1_common.msg_param, 1);
 			if (ret == SCE_DNAS_ERR_ABORTED) {
 				dnas1_shutdown();
 				break;
@@ -467,10 +471,10 @@ int _sce_dnas1_core_loop(void)
 				goto onerr;
 			dnas1_reset_state(0, 0);
 			break;
-		case 9:
+		case SCE_DNAS1_STATE_UNUSED:
 			break;
-		case 10:
-		case 11:
+		case SCE_DNAS1_STATE_ERROR:
+		case SCE_DNAS1_STATE_NET_ERROR:
 			dnas1_reset_state(ret, 0);
 			break;
 		}
@@ -482,11 +486,11 @@ onerr107:
 		ret = SCE_DNAS_ERR_IO;
 onerr:
 		if (ret >= -699 && ret <= -600) /* an error of the network layer */
-			_sce_dnas1_set_state(11, 0, 0);
-		else if (ret < -99)
-			_sce_dnas1_set_state(10, 0, 0);
+			_sce_dnas1_set_state(SCE_DNAS1_STATE_NET_ERROR, 0, 0);
+		else if (ret <= SCE_DNAS_ERR_HEADER) /* the first of the codes of DNAS */
+			_sce_dnas1_set_state(SCE_DNAS1_STATE_ERROR, 0, 0);
 		else
-			_sce_dnas1_set_state(11, 0, 0);
+			_sce_dnas1_set_state(SCE_DNAS1_STATE_NET_ERROR, 0, 0);
 		continue;
 	}
 finish:

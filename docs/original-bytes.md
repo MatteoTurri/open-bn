@@ -52,7 +52,7 @@ declared in our source and its initializer is an `#include` of a file of `assets
 
 ```c
 static const struct DnasPubKey dnas2_hdr_pubkey = {{
-#include "../assets/dnas/dnas2m60_verify_hdr_pubkey.inc"
+#include "../assets/dnas/dnas2_script_verify_hdr_pubkey.inc"
 }};
 ```
 

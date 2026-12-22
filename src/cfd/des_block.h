@@ -1,7 +1,7 @@
 /*
  * DES block cipher (one 8-byte block is one 64-bit value): tables, key schedule
  * and the encryption and decryption of a block. All static: a unit that
- * includes this header gets its own copy, as cfd.c and the DNAS2 module 70 of
+ * includes this header gets its own copy, as cfd.c and the DNAS2 kakin module (70) of
  * edclient.so have.
  */
 

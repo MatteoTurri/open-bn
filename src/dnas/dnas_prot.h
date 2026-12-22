@@ -5,6 +5,8 @@
 #ifndef DNAS_PROT_H
 #define DNAS_PROT_H
 
+#include "dnas2_names.h"
+
 /*
  * The macros emit asm markers (#DNASBEG, #DNASPRE, #DNASEND, #DNASSTR) that
  * never reach the object file: a build pass between compiler and assembler
@@ -12,17 +14,16 @@
  * which loads the region descriptor and label into fixed registers and calls
  * the shim. The register bindings below are those of that text.
  *
- * Shims: DNAS1 _sce_dnas_pwrap_main; DNAS2 module 11 __sce_dnas2_symbol11002,
- * module 12 __sce_dnas2_symbol12002, module 70 (edclient.so)
- * __sce_dnas2_symbol70040. A DNAS2 unit defines SCE_DNAS2_SHIM before
+ * Shims: DNAS1 _sce_dnas_pwrap_main; DNAS2 dnas2_auth_shim, dnas2_content_shim
+ * and, in edclient.so, dnas2_kakin_shim. A DNAS2 unit defines SCE_DNAS2_SHIM before
  * including this header; it is read where a macro is used.
  */
 #define _SCE_DNAS_CAT2(a, b) a##b
 #define _SCE_DNAS_CAT(a, b) _SCE_DNAS_CAT2(a, b)
 
-extern void __sce_dnas2_symbol11002();
-extern void __sce_dnas2_symbol12002();
-extern void __sce_dnas2_symbol70040();
+extern void dnas2_auth_shim();
+extern void dnas2_content_shim();
+extern void dnas2_kakin_shim();
 extern void _sce_dnas_pwrap_main();
 
 /*

@@ -1120,7 +1120,7 @@ def _pair_skip_leftovers(leftovers, syms, cache, claimed, out):
         skip = es[0]['skip']
         # sorted(): `skip` is a set of strings, and with hash randomization its
         # order changes between processes; on equal scores (twin bodies, e.g.
-        # dnas1_check_tag2/tag32 at 1.00) the pair would change between two runs
+        # dnas1_check_action/session_id at 1.00) the pair would change between two runs
         # and the measurement would oscillate.
         cands = sorted(s for s in skip if statics.is_static(s) and s in syms
                        and syms[s][1] and s not in claimed)

@@ -6,7 +6,7 @@
 #ifndef DNAS_ERR_H
 #define DNAS_ERR_H
 
-/* A header packet with the wrong length, or that does not decrypt (dnas2read.c). */
+/* A header packet with the wrong length or version, or that does not decrypt (archive/profile.c). */
 #define SCE_DNAS_ERR_HEADER (-100)
 
 /* Results of the server ("ng/..."). */
@@ -31,6 +31,7 @@
 #define SCE_DNAS_ERR_ID_FAILED (-401) /* a step of the identity computation failed */
 #define SCE_DNAS_ERR_ID_BLOCK (-402)  /* the identity block of the medium cannot be read */
 #define SCE_DNAS_ERR_ID_MEDIUM (-403) /* unknown medium class */
+#define SCE_DNAS_ERR_HDD_BINDING (-404) /* the registration on the hard disk was made for another console */
 
 /* The network layer (dnas_pwrap.c): errno and h_errno classes. */
 #define SCE_DNAS_ERR_ABORTED (-601) /* aborted, EINTR or ECONNABORTED */
@@ -58,9 +59,19 @@
 /* Any other result code n of the server is SCE_DNAS_ERR_NG_BASE - n. */
 #define SCE_DNAS_ERR_NG_BASE (-800)
 
-/* DNAS2: a decrypted header without its marker, a digest that does not match. */
+/* DNAS2: wrong calls of its functions. */
+#define SCE_DNAS2_ERR_IN_COMM (-3)      /* a request is running */
+#define SCE_DNAS2_ERR_SLOT (-4)         /* above SCE_DNAS2_SLOT_MAX */
+#define SCE_DNAS2_ERR_PROXY_HOST (-5)   /* the name of the proxy is too long */
+#define SCE_DNAS2_ERR_NOT_IN_COMM (-6)  /* no request to abort */
+#define SCE_DNAS2_ERR_ALREADY_INIT (-7)
+#define SCE_DNAS2_ERR_NOT_INIT (-8)
+#define SCE_DNAS2_ERR_DEBUG_ERROR (-9)  /* the debug error of sceDNAS2Init is out of range */
+
+/* DNAS2: a decrypted header without its marker, a digest that does not match, a profile of another version. */
 #define SCE_DNAS2_ERR_MARKER (-10201)
 #define SCE_DNAS2_ERR_DIGEST (-10202)
+#define SCE_DNAS2_ERR_VERSION (-10203)
 
 /* The scripts get a DNAS error as a result of its own range (natives_cdl.cpp, the ispconf module). */
 #define DNAS_RESULT(err) ((err) - 20000)

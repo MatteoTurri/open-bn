@@ -321,7 +321,7 @@ def overlap(rep, only=None):
             if e is not None:
                 # block starting unaligned: in the original the .o started earlier, with the
                 # bytes of a non-compiled region at its head (sound.c, dnas_pwrap.c,
-                # dnas2m12_identity.c): the comparison is on the exact end of the region, and the
+                # content/identity.c): the comparison is on the exact end of the region, and the
                 # padding tail of our .o is already inside the same multiple of 16
                 if e % al and cur is not None:
                     a = cur
