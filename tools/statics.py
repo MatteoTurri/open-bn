@@ -111,11 +111,10 @@ def load(path=LIST):
 # detection on the bytes
 # --------------------------------------------------------------------------- #
 def text_image(path=None):
-    """The .text bytes of the image: for bn the DNAS-decrypted one, for a module the .so
-    itself. That is right for a module without encrypted code (top.so has no DNAS
-    reference at all); edclient.so mentions DNAS and needs checking before it becomes a
-    target (docs/modules.md)."""
-    if path is None and not TARGET.is_main:
+    """The .text bytes of the image: the DNAS-decrypted one of bn and of a module with
+    protected code (tools/selfmod.py), for the other modules the .so itself."""
+    import selfmod
+    if path is None and not selfmod.REGION_FILES:
         TARGET.check_original()
         path = TARGET.path(ELF)
     if path is None:

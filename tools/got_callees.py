@@ -27,8 +27,8 @@ are marked `[via GOTSYM]` and printed only when the lookup by address gave no
 name.
 
 Parses ELF32 directly (no readelf in the container, no
-mipsel-linux-gnu-objdump on the host). gp is the fixed global constant of the
-binary (0x100D9910). Also used as a module (load_elf, make_addr_to_off,
+mipsel-linux-gnu-objdump on the host). gp is the constant of the target
+(bn: 0x100D9910). Also used as a module (load_elf, make_addr_to_off,
 load_symbols) by the DNAS tools.
 """
 import struct

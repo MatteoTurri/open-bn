@@ -70,7 +70,7 @@ struct sceHTTPClient {
 	/* 0x34 */ int ka_max;  /* Keep-Alive max= */
 	/* 0x38 */ int unk_38;  /* option 9, stored negated */
 	/* 0x3C */ int abort_flag;  /* 1 = aborted */
-	/* 0x40 */ int unk_40;  /* option 21, -1 by default */
+	/* 0x40 */ int unused_timeout; /* SCE_HTTP_OPT_UNUSED_TIMEOUT, -1 by default */
 	char pad_44[0x54 - 0x44];
 	/* 0x54 */ int thread_stack;  /* option 12: stack size of an internal thread */
 	/* 0x58 */ int thread_prio;  /* option 12: its priority */
@@ -226,7 +226,7 @@ enum {
 	SCE_HTTP_METHOD_UNLOCK
 };
 
-/* The options of sceHTTPSetOption and sceHTTPGetOption (9 and 21 to 23 set unnamed fields). */
+/* The options of sceHTTPSetOption and sceHTTPGetOption (9, 22 and 23 set unnamed fields). */
 enum {
 	SCE_HTTP_OPT_USER_AGENT = 0, /* char * */
 	SCE_HTTP_OPT_HTTP11 = 1, /* int: HTTP/1.1 */
@@ -247,7 +247,8 @@ enum {
 	SCE_HTTP_OPT_OUT_FD = 17, /* int: the body goes to this file */
 	SCE_HTTP_OPT_WRITE_FN = 18, /* the write function of the body */
 	SCE_HTTP_OPT_DEL_HEADER = 19, /* name of a header to delete (set only) */
-	SCE_HTTP_OPT_STD_HEADERS = 20 /* int */
+	SCE_HTTP_OPT_STD_HEADERS = 20, /* int */
+	SCE_HTTP_OPT_UNUSED_TIMEOUT = 21 /* int, seconds: kept, never used */
 };
 
 /* The library errors of a connection (client_error, sceHTTPGetClientError). */

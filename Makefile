@@ -148,8 +148,9 @@ headers:
 ## Steps used by check
 
 # Reference disassembly of every function into expected/asm/ (a module or a program:
-# expected/modules/<name>/asm/ or expected/programs/<name>/asm/, no DNAS decryption).
-split: $(if $(TARGET),,decrypt)
+# expected/modules/<name>/asm/ or expected/programs/<name>/asm/). Decrypts the DNAS code first, in bn and in the
+# modules that have some.
+split: $(if $(TARGET),$(if $(wildcard $(call tget,config)/dnas2_regions.txt),decrypt),decrypt)
 	@$(DOCKER) python3 tools/split.py
 
 # Extract the original modules (config/modules.txt) into orig/modules/ and the programs (config/programs.txt)
@@ -163,9 +164,10 @@ symtab:
 	@python3 tools/symtab.py $(TARGET) --write
 	@BN_TARGET=$(TARGET) python3 tools/statics.py --write | tail -1
 
-# Decrypt the DNAS-protected code into build/dnas/ and verify the protection pattern.
+# Decrypt the DNAS-protected code into build/dnas/ (a module: build/modules/<name>/dnas/) and verify the protection
+# pattern. DNAS1 is only in bn.
 decrypt:
-	@for t in dnas2_decrypt dnas1_decrypt; do \
+	@for t in dnas2_decrypt $(if $(TARGET),,dnas1_decrypt); do \
 		out=$$(python3 tools/$$t.py) || { echo "$$out" | tail -5; echo "error: tools/$$t.py failed"; exit 1; }; \
 		echo "$$out"; \
 	done

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconstruction of the self-modifying DNAS2 transform (bn-jpn.elf).
+"""Reconstruction of the self-modifying DNAS2 transform (bn, or the module BN_TARGET).
 
 Mechanism (all read from the asm):
   __sce_dnas2_symbol11002(start_or_end, len^code, code, (id<<1)|dir)
@@ -8,6 +8,7 @@ Mechanism (all read from the asm):
   11004(code): count = ((code>>28)&7)==0 ? 5 : (code>>28)&7 ; nibbles 0..6 &= 7
   11003/11000: for i in 0..count-1: prim_bank[(code>>4i)&0xf](region)
   11005(off,count,list): predicate -> 0 if off is in list (skip), 1 otherwise.
+Module 12 of bn and module 70 of edclient.so are copies of it with their own numbers.
 
 Usage: python3 tools/dnas2_crypt.py ADDR NWORDS CODE   (decrypts and dumps)
 """
@@ -76,6 +77,13 @@ gc = importlib.util.module_from_spec(spec); spec.loader.exec_module(gc)
 DATA, SECTIONS = gc.load_elf(gc.ELF)
 A2O = gc.make_addr_to_off(SECTIONS)
 SYMS, SYMINFO = gc.load_symbols(gc.SYMBOL_ADDRS)
+
+# shim -> table of the excluded words (an object in .text), one pair for each copy of the DNAS2 module
+SHIM_TABLES = {'__sce_dnas2_symbol11002': '__sce_dnas2_symbol11001',
+               '__sce_dnas2_symbol12002': '__sce_dnas2_symbol12001',
+               '__sce_dnas2_symbol70040': '__sce_dnas2_symbol70039'}
+# the same by address, those of the current target
+TABLE_ADDR = {SYMINFO[s][0]: SYMINFO[t][0] for s, t in SHIM_TABLES.items() if s in SYMINFO}
 
 def read_words(addr, n):
     return list(struct.unpack_from('<%dI' % n, DATA, A2O(addr)))

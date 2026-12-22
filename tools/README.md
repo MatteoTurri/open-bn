@@ -40,7 +40,7 @@ or through the Makefile target shown.
   - `python3 tools/statics.py --validate   redo the measurement on the known functions`
 - **`selfmod.py`**: The self-modifying DNAS functions (generated lists).
   - ``python3 tools/dnas2_decrypt.py` and `python3 tools/dnas1_decrypt.py` write the`
-- **`dnas_ref.py`** [container] `make check`: Reference of the self-modifying DNAS functions (163: 89 named + 74 static).
+- **`dnas_ref.py`** [container] `make check`: Reference of the self-modifying DNAS functions (163 in bn: 89 named + 74 static; 2 in the module edclient.so).
   - `From the shell (in the container):  python3 tools/dnas_ref.py --verify   (pattern anomalies)`
 - **`dnas_subst.py`**: Build step that substitutes the DNAS scaffold (docs/dnas.md).
   - `Usage: python3 tools/dnas_subst.py IN.s OUT.s   (exits 1 if a substitution fails;`
@@ -48,7 +48,7 @@ or through the Makefile target shown.
   - `python3 tools/dnas1_crypt.py                    # self-test`
 - **`dnas1_decrypt.py`**: DNAS1: survey + full static decryption, with exclusion lists.
   - `Usage: python3 tools/dnas1_decrypt.py [--verify]`
-- **`dnas2_crypt.py`**: Reconstruction of the self-modifying DNAS2 transform (bn-jpn.elf).
+- **`dnas2_crypt.py`**: Reconstruction of the self-modifying DNAS2 transform (bn, or the module BN_TARGET).
   - `Usage: python3 tools/dnas2_crypt.py ADDR NWORDS CODE   (decrypts and dumps)`
 - **`dnas2_decrypt.py`**: DNAS2: survey + full static decryption, with exclusion lists.
   - `Usage: python3 tools/dnas2_decrypt.py`

@@ -381,15 +381,14 @@ def _orig_rows(sha1, syms):
         open(normalize_asm.__file__, 'rb').read()).hexdigest()[:12]
     # DNAS: for the self-modifying functions the reference is the whole function
     # of the decrypted image, with only the descriptors masked (tools/dnas_ref.py).
-    # The cache key includes the decrypted image and the module, so changing them
+    # The cache key includes the decrypted image, the lists and the module, so changing them
     # invalidates it (same reason as the normalizer hash).
     import dnas_ref
     prot = dnas_ref.protected(syms) & set(syms)
     dnas_h = ''
     if prot:
         img = dnas_ref.ensure_image()
-        dnas_h = '-dnas' + hashlib.sha1(open(img, 'rb').read()).hexdigest()[:8] \
-            + hashlib.sha1(open(dnas_ref.__file__, 'rb').read()).hexdigest()[:6]
+        dnas_h = '-dnas' + dnas_ref.version()
     # the nameless functions (tools/statics.py): the generated list enters the
     # key, so regenerating it invalidates the cache (otherwise new symbols
     # would be missing and compared against an empty list)

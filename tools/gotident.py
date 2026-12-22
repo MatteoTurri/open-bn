@@ -768,13 +768,11 @@ def _dynsym_bindings(data, secs):
 
 def _dnas_cut(img):
     """(addresses of the DNAS scaffold, addresses of the descriptor words)
-    (tools/dnas_ref.py:cuts and desc_addrs), cached by hash of the image and of the
-    module: computing them costs an objdump of the image."""
+    (tools/dnas_ref.py:cuts and desc_addrs), cached by hash of the image, of the
+    lists and of the module: computing them costs an objdump of the image."""
     import dnas_ref
     import normalize_asm
-    h = hashlib.sha1(open(img, 'rb').read()).hexdigest()[:10] + \
-        hashlib.sha1(open(dnas_ref.__file__, 'rb').read()).hexdigest()[:6]
-    path = os.path.join(ROOT, f'build/cache/dnas_cut2-{h}.json')
+    path = os.path.join(ROOT, f'build/cache/dnas_cut2-{dnas_ref.version()}.json')
     if os.path.exists(path):
         d = json.load(open(path))
         return set(d['cut']), set(d['desc'])

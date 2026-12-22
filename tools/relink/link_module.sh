@@ -15,10 +15,15 @@
 #   soname <name>          DT_SONAME (default <name>.so)
 #   version-script <file>  passed to ld as --version-script (.gnu.version, .gnu.version_d)
 #   strip no               the module is ld's output, not stripped (it keeps .mdebug, .symtab)
+#   blob <section> <start> <end> after <unit>   bytes no compiler produced, taken from the original and
+#                          linked after the objects of that unit (make_blobs.py)
+# A module with DNAS code (config/modules/<name>/dnas2_regions.txt): after the strip dnas_protect.py
+#   fills the descriptors and encrypts the regions again, as for bn (docs/dnas.md).
 # Outputs (build/modules/<name>/link/), deleted at the start:
 #   <name>.unstripped.so, <name>.map   ld output and map
 #   <name>.stripped.so                 mipsEEel-linux-strip 2.9EE with no options (not with
 #                                      `strip no`)
+#   <name>.protected.so                the same with the DNAS regions encrypted (only with DNAS code)
 #   <name>.so (in build/modules/<name>/) the stripped object (with `strip no` the unstripped one)
 #                                      with relvaddr and cpt.offset of .compact_rel copied from the
 #                                      original (compact_rel.py)
@@ -31,7 +36,7 @@ GCCLIB=$(dirname "$LIBGCC")
 KIT=docker/kit/rootfs/usr/lib
 H=$T_BUILD/link
 mkdir -p $H
-rm -f $H/$T_NAME.unstripped.so $H/$T_NAME.stripped.so $H/$T_NAME.map $T_BUILD/$T_NAME.so
+rm -f $H/$T_NAME.unstripped.so $H/$T_NAME.stripped.so $H/$T_NAME.protected.so $H/$T_NAME.map $T_BUILD/$T_NAME.so
 # per-module options (config/modules/<name>/link.txt)
 SONAME=$T_NAME.so
 LDOPTS=
@@ -45,17 +50,24 @@ if [ -f $T_CONFIG/link.txt ]; then
                 LDOPTS="$LDOPTS --version-script $val" ;;
             strip) [ "$val" = no ] || { echo "error: $T_CONFIG/link.txt: strip takes only no" >&2; exit 1; }
                 STRIP_IT=no ;;
+            blob) ;;    # make_blobs.py
             *) echo "error: $T_CONFIG/link.txt: unknown key $key" >&2; exit 1 ;;
         esac
     done < $T_CONFIG/link.txt
 fi
+# the blobs, one `<unit it follows> <object>` per line
+python3 tools/relink/make_blobs.py > $H/blobs.txt
 # the objects in units.txt order, crtstuff units replaced by the kit's crtbegin/crtend
-OBJS=$(python3 - <<'EOF'
+OBJS=$(python3 - $H/blobs.txt <<'EOF'
 import os, re, sys
 sys.path.insert(0, 'tools')
 import target
 t = target.get()
 crt = {'ref/gcc-2.95.2/crtstuff.c': 'crtbegin.o', 'ref/gcc-2.95.2/crtstuff_end.c': 'crtend.o'}
+after = {}
+for line in open(sys.argv[1]):
+    unit, blob = line.split()
+    after.setdefault(unit, []).append(blob)
 out = []
 for raw in open(t.units):
     line = raw.split('#', 1)[0].strip()
@@ -68,7 +80,9 @@ for raw in open(t.units):
     o = f"{t.objdir}/{re.sub(r'[^A-Za-z0-9_]', '_', src)}/out.o"
     if not os.path.exists(o):
         sys.exit(f'error: {o} missing: run a full BN_TARGET={t.name} make check first')
-    out.append(o)
+    out += [o] + after.pop(src, [])
+if after:
+    sys.exit(f'error: {t.config}/link.txt: blob after unknown units: {", ".join(after)}')
 print(' '.join(out))
 EOF
 )
@@ -81,6 +95,13 @@ if [ $STRIP_IT = yes ]; then
     IMG=$H/$T_NAME.stripped.so
 else
     IMG=$H/$T_NAME.unstripped.so
+fi
+# DNAS: descriptors and encryption of the self-modifying regions
+DNAS=$(python3 tools/selfmod.py --regions)
+if [ -n "$DNAS" ]; then
+    python3 tools/relink/dnas_protect.py $IMG $H/$T_NAME.protected.so > $H/dnas_protect.log || { cat $H/dnas_protect.log >&2; exit 1; }
+    if [ -n "${VERBOSE:-}" ]; then cat $H/dnas_protect.log; fi
+    IMG=$H/$T_NAME.protected.so
 fi
 # relvaddr and cpt.offset of .compact_rel: bytes taken verbatim from the original, as for bn
 # (tools/relink/compact_rel.py, docs/original-bytes.md)

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Reference of the self-modifying DNAS functions (163: 89 named + 74 static).
+"""Reference of the self-modifying DNAS functions (163 in bn: 89 named + 74 static; 2 in the module edclient.so).
 
 The functions with an encrypted region are decompiled like all the others
 (docs/dnas.md). The reference is the whole function of the decrypted
 image (tools/dnas2_decrypt.py + tools/dnas1_decrypt.py ->
-build/dnas/bn-jpn.dec-all.elf), scaffold included, with no filtering. Our side
+build/dnas/bn-jpn.dec-all.elf, tools/selfmod.py: IMAGE), scaffold included, with no filtering. Our side
 gets the scaffold from the build's substitution step (tools/dnas_subst.py,
 macros in src/dnas/dnas_prot.h). Only the words no compiler produces are
 masked (`desc_addrs`: 11 words before each region, 10 after the end, 2 before
@@ -23,7 +23,7 @@ Anatomy of a site (e.g. _sce_dnas1_keep_password @0x5c081c):
     b    <post> ; nop ; [6 words] [3 words desc1, at end+32] [1 zero word]
     la   v0, desc1 ; la a0, end ; lw a1/a2/a3 ; jal shim ; lw gp
 The whole scaffold is 27 + 23 rows, with one shape (up to offsets) on all 166
-regions: `--verify` checks the shape row by row (_PRE_SHAPE / _POST_ARGS), not
+regions of bn and the 7 of edclient.so: `--verify` checks the shape row by row (_PRE_SHAPE / _POST_ARGS), not
 just the counts. `cuts` returns the scaffold rows: pre = [la rX,desc0 .. lw t9)
 + [b start .. start) = 10 + 13 rows; post = [end .. lw t9 of the second call) =
 2 + 10 words + 7 argument rows = 19 rows; the 4 rows of each call remain. The
@@ -42,6 +42,7 @@ Use as a module (check.py, split.py, gotident.py):
                                          --verify; tools/gotident.py skips its GOT accesses)
 From the shell (in the container):  python3 tools/dnas_ref.py --verify   (pattern anomalies)
 """
+import hashlib
 import os
 import re
 import struct
@@ -51,10 +52,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import selfmod
 
+from selfmod import IMAGE  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMAGE = 'build/dnas/bn-jpn.dec-all.elf'
-REGION_FILES = ('config/dnas2_regions.txt', 'config/dnas1_regions.txt')
-GP = 0x100D9910
 REG_RE = re.compile(r'^(0x[0-9a-f]+) (0x[0-9a-f]+)\s+\d+ .*calls=([0-9a-fx,]+) (\S+)')
 PRE_MAX = 64                                  # max rows to walk back to find `la rX,desc0`
 _SCAF_REGS = ('v0', 'a0', 'a1', 'a2', 'a3')   # registers written by the shim setup
@@ -95,9 +95,10 @@ def protected(syms=None):
 
 
 def regions():
-    """[(start, end, [call1, call2], owner)] from config/dnas{1,2}_regions.txt (committed)."""
+    """[(start, end, [call1, call2], owner)] from config/dnas{1,2}_regions.txt (committed); empty for a
+    module without protected code."""
     out = []
-    for f in REGION_FILES:
+    for f in selfmod.region_files():
         for line in open(os.path.join(ROOT, f)):
             m = REG_RE.match(line)
             if m:
@@ -106,10 +107,20 @@ def regions():
     return sorted(out)
 
 
+def version():
+    """Hash of what the reference of the protected functions depends on: the decrypted image, the lists and
+    this module. For the keys of the caches."""
+    h = hashlib.sha1()
+    for p in (ensure_image(), __file__, *selfmod.region_files(), *selfmod.LISTS):
+        with open(os.path.join(ROOT, p), 'rb') as f:
+            h.update(hashlib.sha1(f.read()).digest())
+    return h.hexdigest()[:12]
+
+
 def ensure_image():
     p = os.path.join(ROOT, IMAGE)
     if not os.path.exists(p):
-        for tool in ('tools/dnas2_decrypt.py', 'tools/dnas1_decrypt.py'):
+        for tool in selfmod.DECRYPT_TOOLS:
             r = subprocess.run([sys.executable, tool], cwd=ROOT, capture_output=True, text=True)
             if r.returncode != 0:
                 sys.exit(f'error: {tool} failed:\n{r.stderr[-2000:]}')
@@ -129,9 +140,9 @@ def _got_read(off):
         spec = importlib.util.spec_from_file_location('gc', os.path.join(ROOT, 'tools/got_callees.py'))
         gc = importlib.util.module_from_spec(spec); spec.loader.exec_module(gc)
         data, secs = gc.load_elf(os.path.join(ROOT, gc.ELF))
-        _got = (data, gc.make_addr_to_off(secs))
-    data, a2o = _got
-    o = a2o(GP + off)
+        _got = (data, gc.make_addr_to_off(secs), gc.GP)
+    data, a2o, gp = _got
+    o = a2o(gp + off)
     return None if o is None else struct.unpack_from('<I', data, o)[0]
 
 
@@ -280,8 +291,8 @@ def desc_addrs(rows):
     [start-44, start) (6 words + start descriptor), [end+8, end+48) (6 words +
     end descriptor + zero) and the 2 words before each hidden string
     (`_inline_data_cuts`). rows = parse_rows of the whole image. In our .o they
-    are the placeholders of tools/dnas_subst.py (same shape on all 166 regions
-    and 31 strings)."""
+    are the placeholders of tools/dnas_subst.py (same shape on all
+    the regions and strings)."""
     index = {r[0]: i for i, r in enumerate(rows)}
     out = set()
     for start, end, _, _ in regions():

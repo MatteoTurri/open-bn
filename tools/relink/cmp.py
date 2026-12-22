@@ -7,9 +7,9 @@ Usage: python3 tools/relink/cmp.py [ORIG] LINKED [--funcs N] [--json OUT] [--mas
 For each section of the original (by name): address and size of both sides, equal bytes
 (over the common part, at the same offset inside the section), first differing byte (offset
 and address). For the code sections (.text, .init, .fini) it reports which original function
-holds the first difference (config/symbol_addrs.txt + config/static_funcs.txt), how many
+holds the first difference (symbol_addrs.txt + static_funcs.txt of the target), how many
 functions have at least one differing byte, and how many differing bytes fall inside the
-encrypted DNAS regions (config/dnas{1,2}_regions.txt): encrypted in the original, plain in our
+encrypted DNAS regions (tools/selfmod.py: REGION_FILES): encrypted in the original, plain in our
 .o files, so a difference there is expected unless the image was re-encrypted
 (tools/relink/dnas_protect.py).
 NOBITS sections (.sbss, .bss) are compared by address and size only.
@@ -24,15 +24,18 @@ Output: the full report on stdout; if something differs, one line per differing 
 build/relink/cmp.txt.
 """
 USAGE = 'usage: python3 tools/relink/cmp.py [ORIG] LINKED [--funcs N] [--json OUT] [--mask-gp]'
-import bisect, json, re, sys
+import bisect, json, os, re, sys
 from elftools.elf.elffile import ELFFile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import selfmod  # noqa: E402
 
 CODE = {'.text', '.init', '.fini'}
 
 
 def load_funcs():
     rows = []
-    for f in ('config/symbol_addrs.txt', 'config/static_funcs.txt'):
+    for f in (selfmod.TARGET.symtab, selfmod.TARGET.statics):
         for l in open(f):
             m = re.match(r'(\S+) = 0x([0-9A-Fa-f]+);.*type:func size:0x([0-9A-Fa-f]+)', l)
             if m and int(m.group(3), 16):
@@ -43,7 +46,7 @@ def load_funcs():
 
 def load_dnas():
     regs = []
-    for f in ('config/dnas2_regions.txt', 'config/dnas1_regions.txt'):
+    for f in selfmod.region_files():
         for l in open(f):
             m = re.match(r'^(0x[0-9a-f]+) (0x[0-9a-f]+)\s', l)
             if m:
@@ -84,7 +87,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     opt = {a.split('=')[0]: (a.split('=', 1)[1] if '=' in a else True) for a in sys.argv[1:] if a.startswith('--')}
     if len(args) == 1:
-        args = ['orig/bn-jpn.elf'] + args
+        args = [selfmod.TARGET.elf] + args
     if len(args) != 2:
         print(USAGE, file=sys.stderr)
         sys.exit(2)

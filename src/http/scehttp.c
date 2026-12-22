@@ -171,7 +171,7 @@ struct sceHTTPClient *sceHTTPCreate(void)
 		return 0;
 	conn->state = 1;
 	conn->http11 = 0;
-	conn->unk_40 = -1;
+	conn->unused_timeout = -1;
 	conn->block_size = 1024;
 	conn->timeout = -1;
 	conn->std_headers = 15;

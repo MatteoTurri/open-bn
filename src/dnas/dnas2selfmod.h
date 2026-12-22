@@ -22,6 +22,7 @@ typedef struct {
 
 extern dnas2_param_tbl __sce_dnas2_symbol11001;
 extern dnas2_param_tbl __sce_dnas2_symbol12001;
+extern dnas2_param_tbl __sce_dnas2_symbol70039; /* in the module edclient.so */
 
 /*
  * DNAS2_PARAM_FIND: offset of the data of key k in res, -1 if absent.

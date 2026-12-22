@@ -75,6 +75,9 @@ cfd2_symbol4_key   | 0x96dba8 | 16 | 5470ed28b2e24f6b | cfd/cfd2_symbol4_key.inc
 cfd2_symbol4_lit1  | 0x100c5170 | 8 | 3d6824b592b5afad | cfd/cfd2_symbol4_lit1.inc
 cfd2_symbol4_lit2  | 0x100c5178 | 8 | 8677f56fdb82a084 | cfd/cfd2_symbol4_lit2.inc
 cfd2_off_iv        | 0x100c5180 | 8 | 8271640e6d7c2d96 | cfd/cfd2_off_iv.inc
+# The inputs of the key derivation of __cfd_symbol2 (src/cfd/cfd.c).
+cfd_symbol2_seed    | 0x100c61a0 | 32 | 22926c2e23cfec48 | cfd/cfd_symbol2_seed.inc
+cfd_symbol2_seedKey | 0x100c61c0 | 8 | f511994825f305e2 | cfd/cfd_symbol2_seed_key.inc
 # Tail of the .data of src/dnas/dnas2m11_identity.c and src/dnas/dnas2m12_identity.c, after
 # __sce_dnas2_symbol11073/12074, like the dnas2m12_records_enc_* rows above: DES-encrypted offsets
 # (enc_*_off, decrypted with offset_key), the encrypted triple-DES keys and IV of the key file

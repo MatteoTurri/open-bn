@@ -13,14 +13,16 @@
  * the shim. The register bindings below are those of that text.
  *
  * Shims: DNAS1 _sce_dnas_pwrap_main; DNAS2 module 11 __sce_dnas2_symbol11002,
- * module 12 __sce_dnas2_symbol12002. A DNAS2 unit defines SCE_DNAS2_SHIM
- * before including this header; it is read where a macro is used.
+ * module 12 __sce_dnas2_symbol12002, module 70 (edclient.so)
+ * __sce_dnas2_symbol70040. A DNAS2 unit defines SCE_DNAS2_SHIM before
+ * including this header; it is read where a macro is used.
  */
 #define _SCE_DNAS_CAT2(a, b) a##b
 #define _SCE_DNAS_CAT(a, b) _SCE_DNAS_CAT2(a, b)
 
 extern void __sce_dnas2_symbol11002();
 extern void __sce_dnas2_symbol12002();
+extern void __sce_dnas2_symbol70040();
 extern void _sce_dnas_pwrap_main();
 
 /*

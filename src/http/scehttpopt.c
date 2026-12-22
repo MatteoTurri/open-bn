@@ -175,7 +175,7 @@ int sceHTTPSetOption(struct sceHTTPClient *conn, int option, ...)
 		break;
 	}
 	case 21:
-		conn->unk_40 = va_arg(ap, int);
+		conn->unused_timeout = va_arg(ap, int);
 		ret = 0;
 		break;
 	case SCE_HTTP_OPT_TIMEOUT:
@@ -327,7 +327,7 @@ int sceHTTPGetOption(struct sceHTTPClient *conn, int option, ...)
 		HTTP_GET2(post_data, post_len);
 		break;
 	case 21:
-		HTTP_GET1(unk_40);
+		HTTP_GET1(unused_timeout);
 		break;
 	case SCE_HTTP_OPT_TIMEOUT:
 		HTTP_GET1(timeout);
