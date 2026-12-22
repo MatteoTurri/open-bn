@@ -5,6 +5,8 @@
 #ifndef DNAS2SELFMOD_H
 #define DNAS2SELFMOD_H
 
+#include "dnas2_names.h"
+
 /*
  * Parameter tables (exported data): a count followed by count pairs
  * {key << 1, offset}; offsets are relative to the data area that starts
@@ -20,8 +22,9 @@ typedef struct {
 	/* 0x04 */ dnas2_param_ent ent[1];
 } dnas2_param_tbl;
 
-extern dnas2_param_tbl __sce_dnas2_symbol11001;
-extern dnas2_param_tbl __sce_dnas2_symbol12001;
+extern dnas2_param_tbl dnas2_auth_param_table;
+extern dnas2_param_tbl dnas2_content_param_table;
+extern dnas2_param_tbl dnas2_kakin_param_table; /* in the module edclient.so */
 
 /*
  * DNAS2_PARAM_FIND: offset of the data of key k in res, -1 if absent.

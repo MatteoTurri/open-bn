@@ -1,7 +1,7 @@
 /*
  * The __cfd_symbol* functions that other units call: the DES drivers of cfd.c,
- * the PRNG of cfd_rand.c, the key derivation of cfd_kdf.c and the session file
- * of cfd2.c.
+ * the PRNG of cfd_rand.c, the key derivation of cfd_kdf.c and the key made
+ * from the IOP memory of cfd2.c.
  */
 
 #ifndef CFD_H

@@ -1,0 +1,7 @@
+# Assets of the module edclient.so (tools/extract_assets.py, docs/original-bytes.md), same format as config/assets.txt:
+#   name | address | bytes | sha1 (prefix) | file (under assets/modules/edclient/)
+# The keys of the encryption of the saved ID (src/modules/edclient/dnas/kakin.c), chosen by Sony.
+kakin_head_key   | 0x5fffe2c0 | 16 | 71ec96daabd45b3b | dnas/kakin_head_key.inc
+kakin_head_check | 0x5fffe2d0 | 16 | 5a76fe0eed299500 | dnas/kakin_head_check.inc
+kakin_body_check | 0x5fffe2e0 | 16 | d3fab82d76bea9b5 | dnas/kakin_body_check.inc
+kakin_hash_salt  | 0x5fffe2f0 | 64 | 490b9f0627b54e6f | dnas/kakin_hash_salt.inc

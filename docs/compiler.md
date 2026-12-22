@@ -281,7 +281,7 @@ The exceptions:
 | `src/script/script.cpp` | `amx_NumNatives`, `amx_NumLibraries` | defined in `amx.c`, absent from this revision of `amx.h` |
 | `src/lib/pure_virtual.c` | `__write`, `__terminate` | upstream copy (`libgcc2.c`) |
 | `ref/sslc-2.1.0` | `fcrypt_body`, `passwd_read_pw_string`, `fd_*`, the `*_block_x86` functions, `bn_add_words`/`bn_expand2` | upstream SSLeay |
-| `src/dnas/dnas_prot.h` | the three shims, `extern void f();` | called with the arguments of the scaffold (`docs/dnas.md`) |
+| `src/dnas/dnas_prot.h` | the four shims, `extern void f();` | called with the arguments of the scaffold (`docs/dnas.md`) |
 
 ## 6. Line numbers, paths and dates in the binary
 

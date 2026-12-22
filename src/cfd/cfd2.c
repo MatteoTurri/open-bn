@@ -1,6 +1,6 @@
 /*
- * __cfd_symbol4: opens the memory-mapped session file and decrypts its key
- * block, plus the static helpers that decode the file path and offsets.
+ * __cfd_symbol4: maps the IOP memory through /dev/mem and derives a key from
+ * its contents, plus the static helpers that decrypt the path and the offsets.
  */
 
 #include <sys/mman.h>
@@ -31,7 +31,7 @@ static const CfdKey16 cfd_pathCipher = { {
 #include "../../assets/cfd/cfd2_path_key.inc"
 } };
 
-/* Builds the session file path by decrypting the 16-byte constant cfd_pathCipher. */
+/* Builds the path of the device (/dev/mem) by decrypting the 16-byte constant cfd_pathCipher. */
 static void cfd_build_path(char *path)
 {
 	CfdKey16 cipher = cfd_pathCipher;
@@ -51,7 +51,7 @@ static unsigned char cfd_symbol4_keyOffset[8] = {
 
 static void cfd_decrypt_offset(const unsigned char *src, unsigned int *out);
 
-/* Maps the session file and derives its 24-byte key into `dst` (__cfd_symbol2);
+/* Maps the IOP memory and derives a 24-byte key into `dst` (__cfd_symbol2);
    returns 0, or -1 on failure. */
 int __cfd_symbol4(unsigned char *dst)
 {

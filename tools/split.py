@@ -94,7 +94,7 @@ def main():
     import normalize_asm
     import dnas_ref
     import dnas_subst
-    prot = universe.protected(allsyms)     # by name (.dynsym) and by address (statics); none in a module
+    prot = universe.protected(allsyms)     # by name (.dynsym) and by address (statics)
     pfuncs = [(a, s, n) for a, s, n in funcs if n in prot]
     if pfuncs:
         img = dnas_ref.ensure_image()

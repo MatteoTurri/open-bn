@@ -2238,7 +2238,7 @@ static int dvdReadVersion(int port, int slot, int *maj, int *min, int *rev, stri
 	if ((unsigned int)slot >= 4)
 		return -1;
 	r = BBgetMCInfoCPP(port, slot, &type, 0, 0);
-	if (r < -2)
+	if (r < MC_INFO_CHANGED_UNFORMATTED)
 		return r;
 	if (type != 2)
 		return -1;

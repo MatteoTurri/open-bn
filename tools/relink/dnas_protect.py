@@ -3,11 +3,12 @@
 
 Does on the linked binary what Sony's protection tool did on the original binary after
 the link: fills the descriptor words and encrypts the self-modifying regions, so that the
-shim (DNAS2 `__sce_dnas2_symbol11002`/`12002`, DNAS1 `_sce_dnas_pwrap_main`) decrypts them
+shim (DNAS2 `__sce_dnas2_symbol11002`/`12002`/`70040`, DNAS1 `_sce_dnas_pwrap_main`) decrypts them
 at runtime. Cipher and descriptors: docs/dnas.md, tools/dnas2_crypt.py,
 tools/dnas{1,2}_decrypt.py.
 
-For every region of config/dnas{1,2}_regions.txt (166, by address):
+For every region of config/dnas{1,2}_regions.txt (166, by address; for the module BN_TARGET those
+of its config/modules/<name>/dnas2_regions.txt):
 1. Descriptor words: in our .o they are the placeholder of tools/dnas_subst.py (0xd5c0d5c0),
    which no compiler produces; they are copied from the user's original ELF (asset, never
    committed). They are looked for only in the window [start-44, end+48) (11 words before
@@ -17,9 +18,9 @@ For every region of config/dnas{1,2}_regions.txt (166, by address):
    in .text (exits 1).
 2. Encryption parameters, read from the linked binary (not from the original): code1 at
    end+32 (the descriptor just written), id at start-12, list of the excluded words (the
-   relocations, which the dynamic loader rewrites) from the shim's table: DNAS2 through the
-   GOT (the GOT slot of the boundary call names the shim, and each shim has its own table),
-   DNAS1 `_sce_dnas_pwrap_info_tbl`.
+   relocations, which the dynamic loader rewrites) from the shim's table: the GOT slot of the
+   boundary call names the shim, and each DNAS2 shim has its own table (tools/dnas2_crypt.py:
+   SHIM_TABLES; its address comes from the symbol list, its words from the linked binary); DNAS1 `_sce_dnas_pwrap_info_tbl`.
 3. Encryption: BANK_A (= DNAS1 scramble, tools/dnas1_crypt.py proves it primitive by
    primitive) with code1, skipping the excluded words; the regions are written to the file.
 
@@ -44,17 +45,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 ARGS = [os.path.abspath(a) for a in sys.argv[1:]]   # before the chdir: paths relative to the cwd
 os.chdir(ROOT)
-from dnas2_crypt import transform, BANK_A, BANK_B, gc   # noqa: E402  (gc = tools/got_callees.py)
+from dnas2_crypt import transform, BANK_A, BANK_B, TABLE_ADDR, gc   # noqa: E402  (gc = tools/got_callees.py)
 import dnas_subst                                       # noqa: E402
+import selfmod                                          # noqa: E402
 
 PLACEHOLDER = dnas_subst.PLACEHOLDER
-REGION_FILES = (('dnas2', 'config/dnas2_regions.txt'), ('dnas1', 'config/dnas1_regions.txt'))
 REG_RE = re.compile(r'^(0x[0-9a-f]+) (0x[0-9a-f]+)\s+\d+ .*calls=([0-9a-fx,]+) ')
-GP_ORIG = 0x100d9910
 PRE, POST = 44, 48            # window of the descriptor words around the region (bytes)
-# DNAS2: shim -> GOT slot (relative to gp) of the pointer to its exclusion table
-# (tools/dnas2_decrypt.py: TABLES); DNAS1: single table via -23080(gp) (tools/dnas1_decrypt.py)
-DNAS2_TBL_SLOT = {0x601170: -17496, 0x614cc0: -13392}
+# DNAS1: single table via -23080(gp) (tools/dnas1_decrypt.py)
 DNAS1_SHIM, DNAS1_TBL_SLOT = 0x5c5030, -23080
 
 
@@ -96,7 +94,8 @@ def s16(v):
 
 def regions():
     out = []
-    for fam, f in REGION_FILES:
+    for f in selfmod.region_files():
+        fam = os.path.basename(f).split('_')[0]
         for line in open(f):
             m = REG_RE.match(line)
             if m:
@@ -109,13 +108,13 @@ def main():
     if len(ARGS) != 2:
         sys.exit('usage: python3 tools/relink/dnas_protect.py IN.elf OUT.elf')
     ours = Image(ARGS[0])
-    orig = Image('orig/bn-jpn.elf')
+    orig = Image(gc.ELF)
     if (ours.text['addr'], ours.text['size']) != (orig.text['addr'], orig.text['size']):
         sys.exit('error: .text differs from the original in address or size: this pass only works on the original layout')
     # gp of the linked binary (o32: _gp = .got + 0x7ff0), not the original's constant
     GP = [s for s in ours.secs if s['nm'] == '.got'][0]['addr'] + 0x7ff0
-    if GP != GP_ORIG:
-        sys.exit('error: gp 0x%x differs from the original 0x%x: GOT slots of the tables are not valid' % (GP, GP_ORIG))
+    if GP != gc.GP:
+        sys.exit('error: gp 0x%x differs from the original 0x%x: GOT slots are not valid' % (GP, gc.GP))
     regs = regions()
     errors = []
     # --- 1. descriptors: placeholder -> original words (decrypted inside the region)
@@ -198,13 +197,12 @@ def main():
             continue
         shim = ours.rd(GP + s16(lw & 0xffff))
         if fam == 'dnas2':
-            slot = DNAS2_TBL_SLOT.get(shim)
+            tp = TABLE_ADDR.get(shim)
         else:
-            slot = DNAS1_TBL_SLOT if shim == DNAS1_SHIM else None
-        if slot is None:
+            tp = ours.rd(GP + DNAS1_TBL_SLOT) if shim == DNAS1_SHIM else None
+        if tp is None:
             errors.append('0x%x: unexpected shim 0x%x for %s' % (start, shim, fam))
             continue
-        tp = ours.rd(GP + slot)
         if tp not in tables:
             tables[tp] = load_table(ours, tp)
         shift, lst = tables[tp].get(ident, (0, []))

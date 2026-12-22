@@ -58,7 +58,7 @@ template <class T> struct HttpListHead {
 
 /* Optional arguments of HttpFile::Request. */
 struct sceHttpFileRequestArg {
-	/* 0x00 */ int no_accept;  /* > 0 sends SetOption(20, 4) instead of the Accept headers */
+	/* 0x00 */ int no_accept;  /* > 0: no Accept headers, only SCE_HTTP_HEADER_USER_AGENT */
 	/* 0x04 */ int *done_flag;  /* if set, receives 1 when cookies are present, else 0 */
 	/* 0x08 */ char *user;  /* credentials for add_auth_list */
 	/* 0x0C */ char *pass;
@@ -67,11 +67,11 @@ struct sceHttpFileRequestArg {
 	/* 0x18 */ char *ct_buf;  /* output buffer for the response Content-Type */
 	/* 0x1C */ unsigned int ct_len;  /* its size */
 	/* 0x20 */ int unk_20;  /* read by the content downloader after a timeout */
-	/* 0x24 */ int post_flag;  /* fifth argument of SetOption(6, ...) */
+	/* 0x24 */ int post_flag;  /* SCE_HTTP_POST_* */
 	/* 0x28 */ long long resume_pos;  /* set by the content downloader */
 	/* 0x30 */ long long unk_30;
-	/* 0x38 */ int fd;  /* output descriptor (SetOption 17) */
-	/* 0x3C */ int write_cb;  /* write callback (SetOption 18) */
+	/* 0x38 */ int fd;  /* output descriptor (SCE_HTTP_OPT_OUT_FD) */
+	/* 0x3C */ int write_cb;  /* write callback (SCE_HTTP_OPT_WRITE_FN) */
 	/* 0x40 */ void (*done_cb)(int);  /* called with fd when the transfer ends */
 	/* 0x44 */ int keep_resp;  /* > 0 keeps the response and copies the two fields below */
 	/* 0x48 */ int body;  /* sceHTTPResponse.body */

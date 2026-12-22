@@ -322,7 +322,7 @@ HttpFile::HttpFile() : auth_list(0)
 		cur_cookie = 0;
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_USER_AGENT, (int)(long)"SCEI PlayStation BB Navigator 1.0");
 		sceHTTPSetOption(handle, SCE_HTTP_OPT_HTTP11, 0);
-		sceHTTPSetOption(handle, SCE_HTTP_OPT_SSL_FLAGS, 5);
+		sceHTTPSetOption(handle, SCE_HTTP_OPT_SSL_FLAGS, SCE_HTTP_SSL_VERIFY_PEER | SCE_HTTP_SSL_CHECK_HOST);
 		if (!proxy_uri.empty()) {
 			sceHTTPParsedURI *p = sceHTTPParseURI(proxy_uri.c_str(), 96);
 			if (p) {
@@ -1803,7 +1803,7 @@ void HttpFile::remove_watch_list(sceHttpFileRequestArg *arg)
 	}
 	pthread_mutex_unlock(&watch_lock);
 }
-/* Write callback (SetOption 18) that discards the data. */
+/* Write callback (SCE_HTTP_OPT_WRITE_FN) that discards the data. */
 static int discard_write(void *h, const void *buf, int len)
 {
 	return len;
@@ -1812,8 +1812,8 @@ static int discard_write(void *h, const void *buf, int len)
 typedef void (*request_progress_fn)(void *h, long long n, sceHttpFileRequestArg *arg);
 
 /*
- * Progress callback (SetOption 15): restarts the timeout, forwards to the
- * user callback and discards the body of a reply other than 200.
+ * Progress callback (SCE_HTTP_OPT_PROGRESS_CB): restarts the timeout, forwards to the user
+ * callback and discards the body of a reply other than 200.
  */
 static void request_progress_cb(sceHTTPClient *h, long long n, sceHttpFileRequestArg *arg)
 {
@@ -1919,7 +1919,10 @@ int HttpFile::Request(const String &uri_str, void *post_data, unsigned int post_
 				if (arg && arg->content_type) {
 					h = (sceHTTPHeaderList *)sceHTTPAddHeaderList(0, "Content-Type",
 					    arg->content_type);
-					if (!h || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h, 2) < 0) {
+					if (!h
+					    || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h,
+					           SCE_HTTP_HEADERS_REPLACE)
+					        < 0) {
 						sceHTTPFreeHeaderList(h);
 						ret = get_libhttp_error();
 						st = 8;
@@ -1935,7 +1938,8 @@ int HttpFile::Request(const String &uri_str, void *post_data, unsigned int post_
 			sce_sema_signalsema(big_sema);
 			sceHTTPSetOption(handle, SCE_HTTP_OPT_PROGRESS_CB, (int)request_progress_cb, (int)arg);
 			if (arg->no_accept > 0) {
-				if (sceHTTPSetOption(handle, SCE_HTTP_OPT_STD_HEADERS, 4) < 0) {
+				if (sceHTTPSetOption(handle, SCE_HTTP_OPT_STD_HEADERS, SCE_HTTP_HEADER_USER_AGENT)
+				    < 0) {
 					ret = get_libhttp_error();
 					st = 8;
 					break;
@@ -1945,7 +1949,8 @@ int HttpFile::Request(const String &uri_str, void *post_data, unsigned int post_
 				    "text/psxml, binary/psscript, image/png, image/jpeg, */*");
 				if (!h || !sceHTTPAddHeaderList(h, "Accept-Charset", "utf-8,*")
 				    || !sceHTTPAddHeaderList(h, "Accept-Language", "ja, en")
-				    || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h, 2) < 0) {
+				    || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h, SCE_HTTP_HEADERS_REPLACE)
+				        < 0) {
 					sceHTTPFreeHeaderList(h);
 					ret = get_libhttp_error();
 					st = 8;
@@ -1956,7 +1961,9 @@ int HttpFile::Request(const String &uri_str, void *post_data, unsigned int post_
 			if (arg && !arg->mode && last_modified.length()) {
 				h = (sceHTTPHeaderList *)sceHTTPAddHeaderList(0, "If-Modified-Since",
 				    last_modified.c_str());
-				if (!h || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h, 2) < 0) {
+				if (!h
+				    || sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, (int)h, SCE_HTTP_HEADERS_REPLACE)
+				        < 0) {
 					sceHTTPFreeHeaderList(h);
 					ret = get_libhttp_error();
 					st = 8;
@@ -2151,7 +2158,7 @@ int HttpFile::Request(const String &uri_str, void *post_data, unsigned int post_
 					if (cur_cookie)
 						save_cookie();
 				}
-				sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, 0, 1);
+				sceHTTPSetOption(handle, SCE_HTTP_OPT_HEADERS, 0, SCE_HTTP_HEADERS_REPLACE_ALL);
 				if (arg && arg->keep_resp > 0) {
 					arg->body = (int)resp->body;
 					arg->length = (int)resp->length;

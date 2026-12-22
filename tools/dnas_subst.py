@@ -7,12 +7,12 @@ leaves the descriptor and the label in the fixed registers of the scaffold,
 and the call reads its fields from them; after compilation a tool replaced
 those calls and markers in the assembler text with the scaffold (flag test,
 `la` of the descriptor, call to the shim, `b` over the descriptor words),
-which has the same shape on all 166 regions. This module is that tool: it
+which has the same shape on all 166 regions of bn and the 7 of edclient.so. This module is that tool: it
 runs on the `.s` of every unit after gcc and before gas, in tools/check.py
 and in tools/match.
 
 What it substitutes (the macros are in src/dnas/dnas_prot.h). The boundary
-calls go to the real SHIM (DNAS2 `__sce_dnas2_symbol11002`/`12002`, DNAS1
+calls go to the real SHIM (DNAS2 `__sce_dnas2_symbol11002`/`12002`/`70040`, DNAS1
 `_sce_dnas_pwrap_main`), and the scaffold calls the same symbol; start and
 end are told apart by the marker:
   [`#DNASBEG $3`] ... `jal SHIM`           -> start scaffold (marker removed;
@@ -41,7 +41,7 @@ import sys
 PLACEHOLDER = 0xd5c0d5c0
 _W = '0x%08x' % PLACEHOLDER
 
-# shape of all 166 regions (tools/dnas_ref.py, _PRE_SHAPE/_POST_ARGS):
+# shape of all the regions (tools/dnas_ref.py, _PRE_SHAPE/_POST_ARGS):
 # 11 words before the start, the descriptor at start-20 (6th word); after the
 # end `b` + nop + 10 words, the descriptor at the 7th.
 def begin_text(shim):
@@ -67,11 +67,11 @@ END = ['.set push', '.set reorder',
        '96: la $2,95b', 'la $4,94b', 'lw $5,8($2)', 'lw $6,0($2)', 'lw $7,4($2)',
        'jal SHIM', '.set pop']
 
-# shim -> arguments to remove (start, end): all 166 regions call the same shim
+# shim -> arguments to remove (start, end): all the regions call the same shim
 # at the start and at the end (see src/dnas/dnas_prot.h). a0..a3 = '4'..'7'.
 # At the end a0 is already in the register (marker output): nothing to remove.
 SHIMS = {'__sce_dnas2_symbol11002': ('4567', '567'), '__sce_dnas2_symbol12002': ('4567', '567'),
-         '_sce_dnas_pwrap_main': ('4567', '567')}
+         '__sce_dnas2_symbol70040': ('4567', '567'), '_sce_dnas_pwrap_main': ('4567', '567')}
 # Fixed descriptor register in the scaffold: v1 at the start, v0 at the end
 DESC_REG = {'begin': '3', 'end': '2'}
 

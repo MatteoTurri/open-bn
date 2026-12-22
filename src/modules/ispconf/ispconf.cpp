@@ -351,7 +351,10 @@ static int _func_isp_server(const char *value)
 	return 0;
 }
 
-/* SERVER_ID=name,value: adds "name,value" to server_ids, a replace word of the pages (XmlExtension_UpdateReplaceWord). */
+/*
+ * SERVER_ID=name,value: adds "name,value" to server_ids, a replace word of the pages
+ * (XmlExtension_UpdateReplaceWord).
+ */
 static int _func_isp_server_id(const char *value)
 {
 	char *key;
@@ -509,8 +512,8 @@ enum {
 };
 
 /*
- * Downloads the data of the DNAS ID slot into buf, authenticating with the pass phrase and the authentication data. Returns the
- * size of the data, or DNAS_RESULT of the DNAS error.
+ * Downloads the data of the DNAS ID slot into buf, authenticating with the pass phrase and the authentication data.
+ * Returns the size of the data, or DNAS_RESULT of the DNAS error.
  */
 static int _download_dnas(void *buf, int slot, void *phrase, int phrase_len, void *auth, int auth_len)
 {
@@ -527,7 +530,7 @@ static int _download_dnas(void *buf, int slot, void *phrase, int phrase_len, voi
 		switch (state) {
 		case DNAS_STEP_INIT:
 			memset(&w.param, 0, sizeof(w.param));
-			w.param.flags = 1;
+			w.param.line_type = SCE_DNAS2_LINE_INET;
 			w.param.pass_phrase = (char *)phrase;
 			w.param.pass_phrase_len = phrase_len;
 			w.param.auth_data = auth;

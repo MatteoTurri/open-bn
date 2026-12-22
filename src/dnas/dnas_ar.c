@@ -7,7 +7,7 @@
 
 #include "lib/scepfsd.h"
 #include "dnas_ar.h"
-#include "dnas2read.h"
+#include "dnas/archive/profile.h"
 
 static int g_ar_fd = -1; /* -1: no file open */
 static unsigned char g_ar_buf[16];
@@ -18,7 +18,7 @@ static const char g_ar_key_subtitle[] = "sub_title";
 static int ar_nokey_read_raw(void *buf, int len, int flag);
 
 /* Reads the 16-byte archive header of the open file fd, loads the profile (from
- * prof when given, else from fd: __sce_dnas2_symbol65037) and returns the 64-bit
+ * prof when given, else from fd: dnas2_archive_profile_load) and returns the 64-bit
  * field at header + 8 in *size. */
 int _sce_dnas_ar_nokey_init(int fd, unsigned char *hdr, void *hdrArg, unsigned char *prof, unsigned int profLen,
     void *unused5, void *unused6, void *unused7, long long *size)
@@ -27,7 +27,7 @@ int _sce_dnas_ar_nokey_init(int fd, unsigned char *hdr, void *hdrArg, unsigned c
 	memset(g_ar_buf, 0, 16);
 	if (scepfsRead(g_ar_fd, g_ar_buf, 16) != 16)
 		return -2;
-	if (__sce_dnas2_symbol65037(prof, profLen, hdr, hdrArg, g_ar_fd, g_ar_key_scei, g_ar_key_title,
+	if (dnas2_archive_profile_load(prof, profLen, hdr, hdrArg, g_ar_fd, g_ar_key_scei, g_ar_key_title,
 	        g_ar_key_subtitle, 1)
 	    < 0)
 		return -1;
@@ -80,26 +80,26 @@ int _sce_dnas_ar_nokey_read_body(void *buf, int len, int flag)
 	return ar_nokey_read_raw(buf, len, flag);
 }
 
-/* Reads through the DNAS2 record reader (__sce_dnas2_symbol65039). */
+/* Reads through the DNAS2 record reader (dnas2_archive_profile_read). */
 static int ar_nokey_read_raw(void *buf, int len, int flag)
 {
-	return __sce_dnas2_symbol65039(buf, len);
+	return dnas2_archive_profile_read(buf, len);
 }
 
-/* Opens the personalization session (__sce_dnas2_symbol65038). */
+/* Opens the personalization session (dnas2_archive_profile_open). */
 int _sce_dnas_ar_nokey_init_personalize(void)
 {
-	return __sce_dnas2_symbol65038();
+	return dnas2_archive_profile_open();
 }
 
 /* Returns the total length of the personalized data. */
 int _sce_dnas_ar_nokey_get_personalize_length(void)
 {
-	return __sce_dnas2_symbol65036();
+	return dnas2_archive_profile_stream_length();
 }
 
 /* Closes the personalization session. */
 int _sce_dnas_ar_nokey_exit_personalize(void)
 {
-	return __sce_dnas2_symbol65035();
+	return dnas2_archive_profile_close();
 }

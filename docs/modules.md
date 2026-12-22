@@ -147,9 +147,11 @@ and do not fail the gate (for bn, whose universe is complete, they do). The iden
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
 A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
-(`docs/original-bytes.md`; `player` and `ispconf` have some).
-Two things of bn are off for modules: the DNAS references and the orphan linkonce copies,
-which depend on bn's linkonce region after `crtstuff_end`.
+(`docs/original-bytes.md`; `player`, `ispconf` and `edclient` have some).
+One thing of bn is off for modules: the orphan linkonce copies, which depend on bn's linkonce
+region after `crtstuff_end`. A module with DNAS regions of its own (`edclient`) has their list in
+`config/modules/<name>/dnas2_regions.txt`: its functions are compared with the decrypted image, as for bn
+(`docs/dnas.md`).
 
 The data and exception-table gates (`tools/datacheck.py`, `tools/ehcheck.py`) run on the
 module's paths too (`build/modules/<name>/datacheck.json`, `ehcheck.json`);
@@ -169,12 +171,13 @@ The link (`tools/relink/link_module.sh`) is the `g++ -shared` line with ld 2.9EE
 fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 `tools/relink/compact_rel.py`, for the same reason as for bn (`docs/original-bytes.md`).
 A module linked differently has `config/modules/<name>/link.txt` (`soname`, `version-script`,
-`strip no`); only `player` has one.
+`strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player` and `edclient` have one.
+In a module with DNAS regions the link encrypts them after the strip (`tools/relink/dnas_protect.py`).
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `download`, `player` and `movie` are decompiled. The other
-five modules are still to be decompiled: `edclient`, `dbconvert`, `mailer` and the ATOK engine
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player` and `movie` are decompiled.
+The other four modules are still to be decompiled: `dbconvert`, `mailer` and the ATOK engine
 (`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
@@ -185,6 +188,7 @@ five modules are still to be decompiled: `edclient`, `dbconvert`, `mailer` and t
 | `moviedata` | 134 | 36 (13,332 B) | 170 functions, 31,788 B | 170 (31,788 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `netconf` | 135 | 95 (27,172 B) | 230 functions, 50,784 B | 230 (50,784 B) | 0 | 1,264 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `ispconf` | 142 | 69 (28,740 B) | 211 functions, 52,788 B | 211 (52,788 B) | 0 | 1,040 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `edclient` | 102 | 335 (65,608 B) | 437 functions, 101,984 B | 437 (101,984 B) | 0 | 1,184 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies; the 448 B of `__sce_dnas2_symbol70039`, the exclusion table of the DNAS regions |
 | `download` | 158 | 57 (85,376 B) | 215 functions, 115,288 B | 215 (115,288 B) | 0 | 1,184 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `movie` | 459 | 120 (63,120 B) | 579 functions, 188,888 B | 579 (188,888 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit and the linkonce copies |
@@ -321,6 +325,22 @@ except `_clear_isp`, `_write_isp` and `_write_list`, which replace its channel d
 `<map>` come after the project headers, so that the inline `File` members of `http/httpfile.h` put the empty
 string first in `.rodata`. The 65,864 B of DNAS data in the unit's `.data` are assets. All 211 functions match
 and the linked `ispconf.so` has the original SHA1 `c820529de3858916b15df4ff2615e92e7e3144a5`.
+
+### `edclient`
+
+`edclient.so` is the client of the account and billing server. The Sony code is in four parts:
+
+- `src/modules/edclient/edclient.cpp`: `Init`/`Exit` and the natives of `src/bnx/include/edclient.inc`. A thread
+  sends the requests, and saves, loads or deletes the ID of the member on the hard disk or on a memory card.
+- `src/modules/edclient/edsystem/`: the EDSystem library, which sends a request with `sceHTTP` and parses the XML
+  answer with the tag tables of `tags/`, one unit per request.
+- `src/cfd/`: the four units of bn that make the key of the ID from the memory of the IOP.
+- `src/modules/edclient/dnas/`: module 70 (kakin) of DNAS2, which encrypts and decrypts the ID. The two functions of
+  `kakin.c` are the only protected code of the module, with 7 self-modifying regions (`docs/dnas.md`).
+
+The libgcc members are the double precision ones of `player` plus `fpbit_dptoul.c`. The tables of `sceedsystem.c`
+are declared next to the functions that use them: the order of the GOT depends on it. All 437 functions match and
+the linked `edclient.so` has the original SHA1 `120ae9a4f0703d23c3fc3402715ad42319c2aa93`.
 
 ### `download`
 

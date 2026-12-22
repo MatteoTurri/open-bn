@@ -478,6 +478,6 @@ void *sceHTTPSetFreeFunction(void *(*fn)(void *))
 
 int sceHTTPSSetDefaultOption(struct sceHTTPClient *conn)
 {
-	conn->ssl_flags = 29;
+	conn->ssl_flags = SCE_HTTP_SSL_VERIFY_PEER | SCE_HTTP_SSL_CHECK_HOST | SCE_HTTP_SSL_CHECK_DATES;
 	return 0;
 }

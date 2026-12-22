@@ -18,12 +18,16 @@ paths seen by as end up in the .mdebug of the link (bn.unstripped.elf; the cpt.o
 is copied from the original), and must be fixed, independent of the checkout directory.
 The bytes never enter the repository: build/ is gitignored and the .bin files are rebuilt from
 the user's ELF. The original's SHA1 (config/bn.yaml) is checked before extracting.
+
+With BN_TARGET=<module> the blobs are the `blob` lines of config/modules/<name>/link.txt instead
+(mode 'object' only), written to build/modules/<name>/link/blobs/ (tools/relink/link_module.sh).
 """
 import hashlib, json, os, re, subprocess, sys
 from elftools.elf.elffile import ELFFile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import OUT as HERE, ORIG, AS, BLOBS, MERGED  # noqa: E402
+import target  # noqa: E402  (tools/, on the path of paths.py)
 SECDIR = {'.data': '.data', '.rodata': '.rdata', '.text': '.text'}  # gcc 2.95 directives
 
 
@@ -102,7 +106,60 @@ def sh(cmd):
         sys.exit(f'error: {cmd}\n{r.stderr}')
 
 
+# section -> the directive that opens it
+SECTION_HEAD = {'.text': '\t.text', '.data': '\t.data', '.rodata': '\t.rdata',
+                '.eh_frame': '\t.section\t.eh_frame,"aw",@progbits'}
+
+
+def object_blob(stem, sec, title):
+    """Assemble <stem>.o: only the section `sec`, with the bytes of <stem>.inc."""
+    al = 2 if sec == '.eh_frame' else 4
+    d, name = os.path.split(stem)
+    open(stem + '.s', 'w').write(
+        f'# blob {title} (bytes from the user\'s ELF)\n'
+        f'\t.abicalls\n{SECTION_HEAD[sec]}\n\t.align\t{al}\n\t.include\t"{name}.inc"\n')
+    sh(f'cd {d} && {os.path.abspath(AS)} -mips2 -m5900 -o {name}.o {name}.s')
+
+
+def module_blobs(t):
+    """[(object, unit it follows)] of the `blob <section> <start> <end> after <unit>` lines of a module's
+    link.txt, assembled in <build>/link/blobs/."""
+    conf = f'{t.config}/link.txt'
+    rows = [l.split() for l in open(conf) if l.split()[:1] == ['blob']] if os.path.exists(conf) else []
+    if not rows:
+        return []
+    t.check_original()
+    raw = open(t.elf, 'rb').read()
+    elf = ELFFile(open(t.elf, 'rb'))
+    d = f'{t.build}/link/blobs'
+    os.makedirs(d, exist_ok=True)
+    blobs = []
+    for r in rows:
+        if len(r) != 6 or r[4] != 'after':
+            sys.exit(f'error: {conf}: expected `blob <section> <start> <end> after <unit>`: {" ".join(r)}')
+        start, end = int(r[2], 16), int(r[3], 16)
+        sec = elf.get_section_by_name(r[1])
+        align = 4 if r[1] == '.eh_frame' else 16
+        if r[1] not in SECTION_HEAD or sec is None or start % align or \
+                not sec['sh_addr'] <= start < end <= sec['sh_addr'] + sec['sh_size']:
+            sys.exit(f'error: {conf}: not an aligned range of a known section: {" ".join(r)}')
+        blobs.append({'sec': r[1], 'start': start, 'end': end, 'after': r[5], 'mode': 'object'})
+    labels = blob_labels(elf, blobs)
+    out = []
+    for k, b in enumerate(blobs):
+        stem = f'{d}/blob_{b["sec"][1:]}_{b["start"]:08x}'
+        write_inc(stem + '.inc', vread(elf, raw, b['start'], b['end'] - b['start']), labels.get(k, ()))
+        object_blob(stem, b['sec'], f'0x{b["start"]:08x}..0x{b["end"]:08x}')
+        out.append((stem + '.o', b['after']))
+    return out
+
+
 def main():
+    t = target.get()
+    if not t.is_main:
+        for o, after in module_blobs(t):
+            print(after, o)
+        return
     want = re.search(r'sha1: ([0-9a-f]{40})', open('config/bn.yaml').read()).group(1)
     raw = open(ORIG, 'rb').read()
     if hashlib.sha1(raw).hexdigest() != want:
@@ -131,15 +188,7 @@ def main():
             lab = [x for x in lab if x not in dup]
         write_inc(stem + '.inc', data, lab)
         if b['mode'] == 'object':
-            sec = b['sec']
-            al = 2 if sec == '.eh_frame' else 4
-            hdr = {'.text': '\t.text', '.data': '\t.data', '.rodata': '\t.rdata',
-                   '.eh_frame': '\t.section\t.eh_frame,"aw",@progbits'}[sec]
-            open(stem + '.s', 'w').write(
-                f'# blob {b["cls"]} [{b["name"]}] 0x{b["start"]:08x}..0x{b["end"]:08x} (bytes from the user\'s ELF)\n'
-                f'\t.abicalls\n{hdr}\n\t.align\t{al}\n\t.include\t"{os.path.basename(stem)}.inc"\n')
-            sh(f'cd {BLOBS} && {os.path.abspath(AS)} -mips2 -m5900 -o {os.path.basename(b["file"])} '
-               f'{os.path.basename(stem)}.s')
+            object_blob(stem, b['sec'], f'{b["cls"]} [{b["name"]}] 0x{b["start"]:08x}..0x{b["end"]:08x}')
         else:
             merges.setdefault(b['unit'], []).append(b)
     for u, bl in merges.items():

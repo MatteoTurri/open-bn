@@ -490,9 +490,9 @@ ref/sslc-2.1.0/crypto/x509/x509_vfy.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0
 ref/sslc-2.1.0/crypto/rsa/pk_default.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/dsa/dsa_internal.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/dsa/dsa_cb.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
-src/dnas/dnas2m12_des.c | -g | -g2 | 
-src/dnas/dnas2m61_des.c |  |  | 
-src/dnas/dnas2m11_scr_xor1.c |  |  | 
+src/dnas/content/des.c | -g | -g2 | 
+src/dnas/resource/des.c |  |  | 
+src/dnas/auth/scr_xor1.c |  |  | 
 ref/sslc-2.1.0/crypto/hmac/hmac.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/dsa/dsa_set_hooks.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 src/thread/scesema.c | -g | -g2 | 
@@ -510,7 +510,7 @@ ref/sslc-2.1.0/crypto/dh/dh_obj.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/inc
 ref/rcom-1.1.0/ah.c | -Iref/rcom-1.1.0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/objects/o_names.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 src/image/imgopzoom.cpp | -g | -g2 | 
-src/dnas/dnas2m11_scramble.c |  |  | 
+src/dnas/auth/scramble.c |  |  | 
 ref/rcom-1.1.0/ber_item.c | -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/rcom-1.1.0/op_ctx.c | -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/pem/pem_lib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
@@ -545,8 +545,8 @@ ref/rcom-1.1.0/bn_modmul.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -I
 ref/rcom-1.1.0/bn_rand.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/bn -O0 -g | -g2 | 
 src/cfd/cfd.c | -g | -g2 | 
 src/cfd/cfd2.c | -g | -g2 | 
-src/dnas/dnas2m11_exclusion.c |  |  | 
-src/dnas/dnas2m11_xform_desc.c |  |  | 
+src/dnas/auth/exclusion.c |  |  | 
+src/dnas/auth/xform_desc.c |  |  | 
 src/audio/scesd.c | -O0 -g | -g2 | 
 src/http/sceurl.c |  |  | 
 src/http/scebase64.c |  |  | 
@@ -597,13 +597,13 @@ ref/sslc-2.1.0/crypto/md5/md5_one.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/i
 ref/sslc-2.1.0/crypto/rc2/rc2_skey_bn.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/des/read_pwd.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/des/fcrypt_full.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g -DDES_PTR | -g2 | 
-src/dnas/dnas2m11_rand.c | -g | -g2 | 
-src/dnas/dnas2m12_rsa.c | -g | -g2 | 
-src/dnas/dnas2m61_rsa.c |  |  | 
-src/dnas/dnas2m11_sha1.c |  |  | 
-src/dnas/dnas2keyload.c |  |  | 
-src/dnas/dnas2m60_verify.c |  |  | 
-src/dnas/dnas2m11_shim.c |  |  | 
+src/dnas/auth/rand.c | -g | -g2 | 
+src/dnas/content/rsa.c | -g | -g2 | 
+src/dnas/resource/rsa.c |  |  | 
+src/dnas/auth/sha1.c |  |  | 
+src/dnas/content/keyload.c |  |  | 
+src/dnas/script/verify.c |  |  | 
+src/dnas/auth/shim.c |  |  | 
 ref/rcom-1.1.0/rc6_init.c | -Iref/rcom-1.1.0 -g | -g2 | 
 ref/rcom-1.1.0/rc6_enc.c | -Iref/rcom-1.1.0 -g | -g2 | 
 ref/rcom-1.1.0/rc6_dec.c | -Iref/rcom-1.1.0 -g | -g2 | 
@@ -680,23 +680,23 @@ src/http/scehttpcookie.c | -fno-common |  |
 src/app/bnapp.cpp | -fno-exceptions -DNDEBUG |  | replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiPCcUi,replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiUic,replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiRCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUi
 src/fs/bbfileaccess.cpp | -fno-exceptions |  | replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiUic,__uninitialized_copy_aux__H2ZPC14sceMcTblGetDirZP14sceMcTblGetDir_X01X01X11G12__false_type_X11,__as__t6vector2Z14sceMcTblGetDirZt9allocator1Z14sceMcTblGetDirRCt6vector2Z14sceMcTblGetDirZt9allocator1Z14sceMcTblGetDir,__uninitialized_copy_aux__H2ZPC8DIRENTRYZP8DIRENTRY_X01X01X11G12__false_type_X11,__as__t6vector2Z8DIRENTRYZt9allocator1Z8DIRENTRYRCt6vector2Z8DIRENTRYZt9allocator1Z8DIRENTRY,clone__Q2t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0_3Rep,replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiPCcUi,replace__t12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUiRCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUi,compare__Ct12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0RCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0UiUi,_S_chunk_alloc__t24__default_alloc_template2b1i0UiRi,_S_oom_malloc__t23__malloc_alloc_template1i0Ui,_S_refill__t24__default_alloc_template2b1i0Ui
 src/dnas/dnas1msg.c | -g | -g2 | 
-src/dnas/dnas2read.c |  |  | 
+src/dnas/archive/profile.c |  |  | 
 src/dnas/dnas1core.c | -g | -g2 | 
-src/dnas/dnas2session.c |  |  | 
+src/dnas/archive/session.c |  |  | 
 ref/sslc-2.1.0/crypto/err/err_tbl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/des/fcrypt_body.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g -DDES_PTR | -g2 | 
 src/dnas/scednas1_state.c | -g | -g2 | 
-src/dnas/dnas2m11_identity.c | -D__NO_STRING_INLINES |  | 
-src/dnas/dnas2m12_identity.c | -D__NO_STRING_INLINES |  | 
-src/dnas/dnas2m12_records.c |  |  | 
-src/dnas/dnas2m11_slots.c | -g | -g2 | 
-src/dnas/dnas2m12_slots.c |  |  | 
-src/dnas/dnas2m11_twopass.c | -g | -g2 | 
-src/dnas/dnas2m12_twopass.c |  |  | 
-src/dnas/dnas2m11_signed_msg.c | -g | -g2 | 
-src/dnas/dnas2m12_blocks.c |  |  | 
-src/dnas/dnas2m11_blocks.c | -g | -g2 | 
-src/dnas/dnas2m12_signed_msg.c |  |  | 
+src/dnas/auth/identity.c | -D__NO_STRING_INLINES |  | 
+src/dnas/content/identity.c | -D__NO_STRING_INLINES |  | 
+src/dnas/content/records.c |  |  | 
+src/dnas/auth/slots.c | -g | -g2 | 
+src/dnas/content/slots.c |  |  | 
+src/dnas/auth/twopass.c | -g | -g2 | 
+src/dnas/content/twopass.c |  |  | 
+src/dnas/auth/signed_msg.c | -g | -g2 | 
+src/dnas/content/blocks.c |  |  | 
+src/dnas/auth/blocks.c | -g | -g2 | 
+src/dnas/content/signed_msg.c |  |  | 
 ref/sslc-2.1.0/crypto/err/err_load.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/x509/x509_lu_getsub.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/rcom-1.1.0/op_default_cb.c | -Iref/rcom-1.1.0 -O0 -g |  -g2 | 
@@ -884,9 +884,9 @@ ref/rcom-1.1.0/op_ctx_initmeth.c | -Iref/rcom-1.1.0 -O0 -g | -g2 |
 ref/rcom-1.1.0/op_all_funcs.c | -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/rcom-1.1.0/op_read_funcs.c | -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/rcom-1.1.0/op_load.c | -Iref/rcom-1.1.0 -O0 -g | -g2 | 
-src/dnas/dnas2m11_descramble.c |  |  | 
-src/dnas/dnas2m12_scramble.c |  |  | 
-src/dnas/dnas2m12_descramble.c |  |  | 
+src/dnas/auth/descramble.c |  |  | 
+src/dnas/content/scramble.c |  |  | 
+src/dnas/content/descramble.c |  |  | 
 # C TU of the boot 3DES (0x493950-0x494C44), split from src/app/bndownload.cpp: C linkage, frame of the strcpy macro of string.h
 src/app/bndes.c |  |  | 
 # split from s2_lib.c (a separate TU in the original)
@@ -916,7 +916,7 @@ ref/sslc-2.1.0/crypto/err/err_nlib.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/
 ref/sslc-2.1.0/crypto/err/err_adata.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 src/xml/xml_tokenscanner.cpp | -fno-exceptions |  | 
 src/http/scehttpredirect.c |  |  | 
-src/dnas/dnas2m61_verify.c |  |  | 
+src/dnas/resource/verify.c |  |  | 
 src/xml/xml_scannerstateimpl.cpp | -fno-exceptions |  | 
 src/xml/xml_inputstreamstack.cpp | -fno-exceptions |  | 
 src/xml/xml_parseerrorprocessor.cpp | -fno-exceptions |  | 
@@ -980,9 +980,9 @@ src/xml/xml_lexicalhandler.cpp | -fno-exceptions |  |
 src/gfx/img.cpp | -fno-exceptions -O3 |  | 
 src/xml/xmltagtable.cpp | -fno-exceptions -DNDEBUG |  | 
 src/dnas/dnas1recv.c | -g | -g2 | 
-src/dnas/dnas2m12_rc6.c | -g | -g2 | 
-src/dnas/dnas2m11_des.c | -g | -g2 | 
-src/dnas/dnas2m11_rsa.c | -g | -g2 | 
+src/dnas/content/rc6.c | -g | -g2 | 
+src/dnas/auth/des.c | -g | -g2 | 
+src/dnas/auth/rsa.c | -g | -g2 | 
 src/natives/amxfloat.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions |  | _M_erase__t8_Rb_tree5Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt10_Select1st1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt4less1Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt9allocator1Z12FileImagePtrPt13_Rb_tree_node1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtr,_M_copy__t8_Rb_tree5Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt10_Select1st1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt4less1Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt9allocator1Z12FileImagePtrPt13_Rb_tree_node1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrT1
 src/natives/amxlong.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions |  | _M_erase__t8_Rb_tree5Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt10_Select1st1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt4less1Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt9allocator1Z12FileImagePtrPt13_Rb_tree_node1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtr,_M_copy__t8_Rb_tree5Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt10_Select1st1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrZt4less1Zt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Zt9allocator1Z12FileImagePtrPt13_Rb_tree_node1Zt4pair2ZCt12basic_string3ZcZt18string_char_traits1ZcZt24__default_alloc_template2b1i0Z12FileImagePtrT1
 ref/sslc-2.1.0/crypto/x509/x509_gpp.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
@@ -1068,37 +1068,37 @@ src/dnas/dnaspwrap_de_mix3.c | -g | -g2 |
 ref/rcom-1.1.0/rc2_enc.c | -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -Iref/sslc-2.1.0/crypto/rc2 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/x509/x509_lookup_ctrl.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
 ref/sslc-2.1.0/crypto/x509/x509_time.c | -Iref/sslc-2.1.0/crypto -Iref/sslc-2.1.0/include -Iref/rcom-1.1.0 -O0 -g | -g2 | 
-src/dnas/dnas2m60_des.c |  |  | 
-src/dnas/dnas2m65_des.c |  |  | 
-src/dnas/dnas2m60_rsa.c |  |  | 
-src/dnas/dnas2m65_rsa.c |  |  | 
-src/dnas/dnas2m61_rc6.c |  |  | 
-src/dnas/dnas2m60_rc6.c |  |  | 
-src/dnas/dnas2m65_rc6.c |  |  | 
-src/dnas/dnas2m11_scr_xor2.c |  |  | 
-src/dnas/dnas2m11_scr_rotl13.c |  |  | 
-src/dnas/dnas2m11_scr_rotl8.c |  |  | 
-src/dnas/dnas2m11_scr_perm_mix.c |  |  | 
-src/dnas/dnas2m11_scr_mix3.c |  |  | 
-src/dnas/dnas2m11_unscr_xor1.c |  |  | 
-src/dnas/dnas2m11_unscr_xor2.c |  |  | 
-src/dnas/dnas2m11_unscr_rot_mix.c |  |  | 
-src/dnas/dnas2m12_scr_xor1.c |  |  | 
-src/dnas/dnas2m12_scr_xor2.c |  |  | 
-src/dnas/dnas2m12_scr_rotl13.c |  |  | 
-src/dnas/dnas2m12_scr_rotl8.c |  |  | 
-src/dnas/dnas2m12_scr_perm_mix.c |  |  | 
-src/dnas/dnas2m12_scr_mix3.c |  |  | 
-src/dnas/dnas2m12_unscr_xor1.c |  |  | 
-src/dnas/dnas2m12_unscr_xor2.c |  |  | 
-src/dnas/dnas2m12_unscr_rot_mix.c |  |  | 
-src/dnas/dnas2m12_unscr_mix3.c |  |  | 
-src/dnas/dnas2m11_decode.c | -g | -g2 | 
-src/dnas/dnas2m12_decode.c |  |  | 
-src/dnas/dnas2m12_rand.c |  |  | 
-src/dnas/dnas2m12_shim.c |  |  | 
-src/dnas/dnas2m12_exclusion.c |  |  | 
-src/dnas/dnas2m12_xform_desc.c |  |  | 
+src/dnas/script/des.c |  |  | 
+src/dnas/archive/des.c |  |  | 
+src/dnas/script/rsa.c |  |  | 
+src/dnas/archive/rsa.c |  |  | 
+src/dnas/resource/rc6.c |  |  | 
+src/dnas/script/rc6.c |  |  | 
+src/dnas/archive/rc6.c |  |  | 
+src/dnas/auth/scr_xor2.c |  |  | 
+src/dnas/auth/scr_rotl13.c |  |  | 
+src/dnas/auth/scr_rotl8.c |  |  | 
+src/dnas/auth/scr_perm_mix.c |  |  | 
+src/dnas/auth/scr_mix3.c |  |  | 
+src/dnas/auth/unscr_xor1.c |  |  | 
+src/dnas/auth/unscr_xor2.c |  |  | 
+src/dnas/auth/unscr_rot_mix.c |  |  | 
+src/dnas/content/scr_xor1.c |  |  | 
+src/dnas/content/scr_xor2.c |  |  | 
+src/dnas/content/scr_rotl13.c |  |  | 
+src/dnas/content/scr_rotl8.c |  |  | 
+src/dnas/content/scr_perm_mix.c |  |  | 
+src/dnas/content/scr_mix3.c |  |  | 
+src/dnas/content/unscr_xor1.c |  |  | 
+src/dnas/content/unscr_xor2.c |  |  | 
+src/dnas/content/unscr_rot_mix.c |  |  | 
+src/dnas/content/unscr_mix3.c |  |  | 
+src/dnas/auth/decode.c | -g | -g2 | 
+src/dnas/content/decode.c |  |  | 
+src/dnas/content/rand.c |  |  | 
+src/dnas/content/shim.c |  |  | 
+src/dnas/content/exclusion.c |  |  | 
+src/dnas/content/xform_desc.c |  |  | 
 ref/rcom-1.1.0/bsafe_keytype_error.c | -Iref/rcom-1.1.0 -g | -g2 | 
 ref/rcom-1.1.0/bsafe_item_equal.c | -Iref/rcom-1.1.0 -g | -g2 | 
 ref/rcom-1.1.0/bsafe_algtype_error.c | -Iref/rcom-1.1.0 -g | -g2 | 

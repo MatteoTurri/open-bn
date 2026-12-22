@@ -14,7 +14,7 @@ form the binary cannot prove. Each one has a plausible reason, and each is open 
 |---|---|---|---|
 | `ExtJacket` | `src/install/tryinstaller.cpp` | `JACKET_CHECK(e)`, a `goto out` on a negative result | the only call whose negative error is propagated as is |
 | `GetUntil` | `src/xml/xml_utf8stream.cpp` | `XML_TRACE` of the marker, empty in the release build | a debug trace |
-| `__sce_dnas2_symbol65037` | `src/dnas/dnas2read.c` | `DNAS2_TRACE` of the record length, and a second read of `h->len` (the second read is in the binary) | a debug trace |
+| `dnas2_archive_profile_load` | `src/dnas/archive/profile.c` | `DNAS2_TRACE` of the record length, and a second read of `h->len` (the second read is in the binary) | a debug trace |
 | `amxFormatSpec` (`static_00517270`) | `src/natives/natives_str.cpp` | `BN_TRACE`/`BN_TRACE_FMT` of `src/natives/bntrace.h` | debug traces of the Small natives |
 | `n_domGetData` (`static_004F24E8`) | `src/natives/natives_dom.cpp` | `BN_TRACE` | as above |
 | `getproperty` | `src/fs/thfileoperation.cpp` | `THFO_ASSERT`, a release assert that only type-checks its expression | checks on names read from memory cards |
@@ -62,12 +62,12 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
   say what the thing is or does; the names of functions we chose (statics without a name in the binary,
   helpers) need checking against their body, callers and tables. Names that come from the binary
   (`.dynsym`, the native tables, mangled names) stay.
-- 51 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
+- 47 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
   known.
-- DNAS2 data whose role is not known: `dnas2_dec_a_keys` and `dnas2_dec_b_keys` (`dnas2m11_slots.c`,
-  `dnas2m12_slots.c`: keys of the two slot decoders, with no other visible difference between them),
-  `dnas2_blk_marker` (`dnas2m12_blocks.c`: 32 bytes compared with the block at `+0xFC80`) and
-  `dnas2_keyslots` (`dnas2keyload.c`).
+- DNAS2 data whose role is not known: `dnas2_dec_a_keys` and `dnas2_dec_b_keys` (`auth/slots.c`,
+  `content/slots.c`: keys of the two slot decoders, with no other visible difference between them),
+  `dnas2_blk_marker` (`content/blocks.c`: 32 bytes compared with the block at `+0xFC80`) and
+  `dnas2_keyslots` (`content/keyload.c`).
 
 ## The player module
 
@@ -80,13 +80,31 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - The `unk_XX` fields of the players and of the OpenMG check-out, some Net MD AV/C codes (`AVC.c`) and parts
   of the Falcon protocol (`nwwm.c`) keep numbers whose meaning neither the code nor the standards give.
 
+## The DNAS client
+
+- The status codes of `sceDNAS2GetStatus` (`SCE_DNAS2_STATUS_*` in `src/dnas/scednas2.h`) are named after the code
+  that sets them; nothing sets 0 or 1.
+- `SCE_DNAS1_PURPOSE_NET_START` and `SCE_DNAS1_PURPOSE_RECORD` are checked by `dnas1core.c` and set by nothing in
+  bn: the first is named after the packets of the network games, the second after the message it sends.
+- Of the verdicts of an authentication (`auth_result`, `reg_result`, `inst_result`) only the values that the core
+  thread sets itself are known.
+- `DNAS2DownloadReq.last_date` is named after its accessors; its only caller clears it.
+
 ## The ispconf module
 
 - `__get_error`: what the server's error pages -80 and -82 mean is not known, and the `case -83` of the source
   is a guess (any value below -82 compiles the same).
-- The `SCE_DNAS2_STATUS_*` codes of `src/dnas/scednas2.h` are named after the code that sets them; the words
-  `unk_04` and `unk_08` of `DNAS2DownloadReq` and bit 0 of `DNAS2InitConf.flags` have no known use.
 - `_channel_path` is never read: a leftover of the 0.10 build, which downloaded the channels there.
+
+## The edclient module
+
+- The forms of some macros and loops in `src/modules/edclient/dnas/` (`randomize` and `MAKE_BODY_KEY` in `kakin.c`,
+  the block macros of `sha1.c`, the repeated output loop of `des.c`) are the ones that match: the binary does not
+  prove them.
+- `NUMBER_OF` (`edclient.cpp`) multiplies the two sizes in place of dividing them. The binary has only the bound it
+  gives (48 for three paths); the macro is an inference.
+- `_tag_cmd` (`edsystem/edfields.c`) gives the services of a list 9 fields, but their table has 8: the ninth
+  is the first entry of the next table. Whether a field was removed is not known.
 
 ## The download module
 

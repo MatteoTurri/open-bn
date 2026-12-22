@@ -6,10 +6,11 @@
  */
 
 #include "dnas_err.h"
+#include "dnas1msg.h"
 #include "scednas1_state.h"
 #include "dnas_prot.h"
 
-/* Writes the version halfwords 0x0200 and 0x0500. */
+/* Writes the version of the protocol, 2.5: 00 02 00 05. */
 int _sce_dnas1_get_version(short *out)
 {
 	out[0] = 0x0200;
@@ -27,10 +28,10 @@ int _sce_dnas1_keep_password(unsigned char *p)
 
 	SCE_DNAS1_PROT_BEGIN();
 	dst = _sce_dnas1_common.password;
-	for (i = 0; i < 16; i++)
+	for (i = 0; i < SCE_DNAS1_PASSWORD_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 16;
+	return SCE_DNAS1_PASSWORD_SIZE;
 }
 
 /* Copies out the 8-byte pass phrase. */
@@ -41,10 +42,10 @@ int _sce_dnas1_get_pass_phrase(unsigned char *p)
 
 	SCE_DNAS1_PROT_BEGIN();
 	src = _sce_dnas1_common.pass_phrase;
-	for (i = 0; i < 8; i++)
+	for (i = 0; i < SCE_DNAS2_PASS_PHRASE_SIZE; i++)
 		p[i] = src[i];
 	SCE_DNAS1_PROT_END();
-	return 8;
+	return SCE_DNAS2_PASS_PHRASE_SIZE;
 }
 
 /* Stores the 8-byte pass phrase. */
@@ -54,10 +55,10 @@ int _sce_dnas1_set_pass_phrase(unsigned char *p)
 	unsigned char *dst = _sce_dnas1_common.pass_phrase;
 
 	SCE_DNAS1_PROT_BEGIN();
-	for (i = 0; i < 8; i++)
+	for (i = 0; i < SCE_DNAS2_PASS_PHRASE_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 8;
+	return SCE_DNAS2_PASS_PHRASE_SIZE;
 }
 
 /* --- authentication data --- */
@@ -69,10 +70,10 @@ int _sce_dnas1_set_auth_data(unsigned char *p)
 	unsigned char *dst = _sce_dnas1_common.auth_data;
 
 	SCE_DNAS1_PROT_BEGIN();
-	for (i = 0; i < 0x10000; i++)
+	for (i = 0; i < SCE_DNAS2_AUTH_DATA_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 0x10000;
+	return SCE_DNAS2_AUTH_DATA_SIZE;
 }
 
 /* Copies out the 32-byte session id. */
@@ -83,10 +84,10 @@ int _sce_dnas1_get_session_id(unsigned char *p)
 
 	SCE_DNAS1_PROT_BEGIN();
 	src = _sce_dnas1_common.session_id;
-	for (i = 0; i < 32; i++)
+	for (i = 0; i < SCE_DNAS1_SESSION_ID_SIZE; i++)
 		p[i] = src[i];
 	SCE_DNAS1_PROT_END();
-	return 32;
+	return SCE_DNAS1_SESSION_ID_SIZE;
 }
 
 /* Stores the 32-byte session id. */
@@ -97,10 +98,10 @@ int _sce_dnas1_set_session_id(unsigned char *p)
 
 	SCE_DNAS1_PROT_BEGIN();
 	dst = _sce_dnas1_common.session_id;
-	for (i = 0; i < 32; i++)
+	for (i = 0; i < SCE_DNAS1_SESSION_ID_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 32;
+	return SCE_DNAS1_SESSION_ID_SIZE;
 }
 
 /* --- one-byte verdicts --- */
@@ -122,10 +123,10 @@ int _sce_dnas1_set_challenge(unsigned char *p)
 
 	SCE_DNAS1_PROT_BEGIN();
 	dst = _sce_dnas1_common.challenge;
-	for (i = 0; i < 288; i++)
+	for (i = 0; i < SCE_DNAS1_CHALLENGE_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 288;
+	return SCE_DNAS1_CHALLENGE_SIZE;
 }
 
 /* Stores the one-byte registration verdict. */
@@ -183,34 +184,34 @@ int _sce_dnas1_get_down_IDslot(unsigned short *p)
 	return 2;
 }
 
-/* --- date of the last access (6 bytes at +4 of the block passed in) --- */
+/* --- date of the data of a download (DNAS2DownloadReq.last_date) --- */
 
-/* Copies out the 6-byte last access date of `blk`. */
+/* Copies out the last_date of the request `blk`. */
 int _sce_dnas1_get_lastdate(unsigned char *p, unsigned char *blk)
 {
 	int i;
 	unsigned char *src;
 
 	SCE_DNAS1_PROT_BEGIN();
-	src = blk + 4;
-	for (i = 0; i < 6; i++)
+	src = ((DNAS2DownloadReq *)blk)->last_date;
+	for (i = 0; i < SCE_DNAS2_DATE_SIZE; i++)
 		p[i] = src[i];
 	SCE_DNAS1_PROT_END();
-	return 6;
+	return SCE_DNAS2_DATE_SIZE;
 }
 
-/* Stores the 6-byte last access date into `blk`. */
+/* Stores the date of the data received into the request `blk`. */
 int _sce_dnas1_set_lastdate(unsigned char *p, unsigned char *blk)
 {
 	int i;
 	unsigned char *dst;
 
 	SCE_DNAS1_PROT_BEGIN();
-	dst = blk + 4;
-	for (i = 0; i < 6; i++)
+	dst = ((DNAS2DownloadReq *)blk)->last_date;
+	for (i = 0; i < SCE_DNAS2_DATE_SIZE; i++)
 		dst[i] = p[i];
 	SCE_DNAS1_PROT_END();
-	return 6;
+	return SCE_DNAS2_DATE_SIZE;
 }
 
 /* Stores the big-endian size at `p` in *io->downdata_size; SCE_DNAS_ERR_BAD_RESPONSE if it is 0
@@ -222,7 +223,7 @@ int _sce_dnas1_set_downdata_size(unsigned char *p, sce_dnas1_io *io)
 	unsigned int n, v;
 	int ret;
 	unsigned char *b1;
-	unsigned int max = 0x8000;
+	unsigned int max = SCE_DNAS1_DATA_MAX;
 
 	SCE_DNAS1_PROT_BEGIN();
 	ret = 4;
@@ -284,10 +285,10 @@ int _sce_dnas1_get_record_data(unsigned char *p, unsigned char *src)
 	unsigned int i;
 
 	SCE_DNAS1_PROT_BEGIN();
-	for (i = 0; i < 128; i++)
+	for (i = 0; i < SCE_DNAS1_RECORD_SIZE; i++)
 		p[i] = src[i];
 	SCE_DNAS1_PROT_END();
-	return 128;
+	return SCE_DNAS1_RECORD_SIZE;
 }
 
 /* Stores the one-byte ID verdict. */
@@ -319,7 +320,7 @@ int _sce_dnas1_set_id_size(unsigned char *p, sce_dnas1_io *io)
 	unsigned int n, v;
 	int ret;
 	unsigned char *b1;
-	unsigned int max = 0x8000;
+	unsigned int max = SCE_DNAS1_DATA_MAX;
 
 	SCE_DNAS1_PROT_BEGIN();
 	ret = 4;
@@ -363,7 +364,7 @@ int _sce_dnas1_set_id(unsigned char *p, sce_dnas1_io *io)
 
 /* --- error code translation --- */
 
-/* Translates a one-byte server reason code into an error code in *out. */
+/* Translates the reason of DNAS1_MSG_NG into an error code in *out. */
 int _sce_dnas1_set_ng_reason(unsigned char *p, int *out)
 {
 	unsigned char buf[4];
@@ -375,31 +376,31 @@ int _sce_dnas1_set_ng_reason(unsigned char *p, int *out)
 	for (i = 0; i < 1; i++)
 		b1[i] = p[i];
 	switch (buf[0]) {
-	case 0:
+	case DNAS1_NG_EXTERNAL_ERROR:
 		*out = SCE_DNAS_ERR_EXTERNAL;
 		break;
-	case 1:
+	case DNAS1_NG_BUSY:
 		*out = SCE_DNAS_ERR_BUSY;
 		break;
-	case 2:
+	case DNAS1_NG_BEFORE_SERVICE:
 		*out = SCE_DNAS_ERR_BEFORE_SERVICE;
 		break;
-	case 3:
+	case DNAS1_NG_AFTER_SERVICE:
 		*out = SCE_DNAS_ERR_AFTER_SERVICE;
 		break;
-	case 4:
+	case DNAS1_NG_SERVICE_FINISHED:
 		*out = SCE_DNAS_ERR_SERVICE_FINISHED;
 		break;
-	case 5:
+	case DNAS1_NG_TIMEOUT:
 		*out = SCE_DNAS_ERR_TIMEOUT;
 		break;
-	case 9:
+	case DNAS1_NG_ALL_OK:
 		*out = SCE_DNAS_ERR_ALL_OK;
 		break;
-	case 96:
-		if (!(_sce_dnas1_common.mode & 1)) {
+	case DNAS1_NG_DIFFERENT_HDD:
+		if (!(_sce_dnas1_common.mode & SCE_DNAS1_MODE_DIFFERENT_HDD)) {
 			*out = SCE_DNAS_ERR_DIFFERENT_HDD;
-			_sce_dnas1_common.mode |= 1;
+			_sce_dnas1_common.mode |= SCE_DNAS1_MODE_DIFFERENT_HDD;
 			break;
 		}
 		/* fall through */

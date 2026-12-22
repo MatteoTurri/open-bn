@@ -82,8 +82,6 @@ def protected(syms=None):
     gate compares them whole with the decrypted image, scaffold included
     (tools/dnas_ref.py, docs/dnas.md)."""
     syms = symbols() if syms is None else syms
-    if not TARGET.is_main:     # the DNAS tools know only bn's image (docs/modules.md)
-        return set()
     import dnas_ref
     return dnas_ref.protected(syms) & set(syms)
 

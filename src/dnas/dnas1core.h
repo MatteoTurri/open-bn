@@ -13,6 +13,6 @@ int _sce_dnas1_core_in_sleep(void);
 int _sce_dnas1_core_loop(void);
 int _sce_dnas1_core_wakeup(void);
 int _sce_dnas1_incr_data_wait(void);
-int _sce_dnas1_set_state(int newstate, int action, int arg);
+int _sce_dnas1_set_state(int newstate, int ended, int arg);
 
 #endif

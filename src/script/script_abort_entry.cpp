@@ -3,7 +3,7 @@
  * base64) and hands it to DNAS. Error handling is in script_error.cpp.
  */
 
-#include "dnas/dnas2m61_verify.h"
+#include "dnas/resource/verify.h"
 #include "script_abort_entry.h"
 
 extern "C" {
@@ -80,7 +80,8 @@ int Script__Abort(int size, void *buf, int *outsize)
 
 	scriptPrepare(key);
 	scriptResolve(key, &out);
-	return __sce_dnas2_symbol61003(size, (unsigned char *)buf, out, (unsigned char *)key, (unsigned int *)outsize);
+	return dnas2_resource_verify_and_decrypt(size, (unsigned char *)buf, out, (unsigned char *)key,
+	    (unsigned int *)outsize);
 }
 
 int Script__Abort2(int size, void *buf, int *outsize)
@@ -90,7 +91,8 @@ int Script__Abort2(int size, void *buf, int *outsize)
 
 	scriptPrepare(key);
 	scriptResolve(key, &out);
-	return __sce_dnas2_symbol61003(size, (unsigned char *)buf, out, (unsigned char *)key, (unsigned int *)outsize);
+	return dnas2_resource_verify_and_decrypt(size, (unsigned char *)buf, out, (unsigned char *)key,
+	    (unsigned int *)outsize);
 }
 
 int Script__Abort3(int size, void *buf, int *outsize)
@@ -100,6 +102,7 @@ int Script__Abort3(int size, void *buf, int *outsize)
 
 	scriptPrepare(key);
 	scriptResolve(key, &out);
-	return __sce_dnas2_symbol61003(size, (unsigned char *)buf, out, (unsigned char *)key, (unsigned int *)outsize);
+	return dnas2_resource_verify_and_decrypt(size, (unsigned char *)buf, out, (unsigned char *)key,
+	    (unsigned int *)outsize);
 }
 }

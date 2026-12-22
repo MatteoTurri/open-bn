@@ -124,11 +124,11 @@ int sceHTTPSetOption(struct sceHTTPClient *conn, int option, ...)
 			ret = -1;
 			break;
 		}
-		if (v == 2) {
+		if (v == SCE_HTTP_HEADERS_REPLACE) {
 			for (n = (struct sceHTTPHeaderList *)q; n != 0; n = n->next)
 				conn->headers = sceHTTPLibDelHeaderByName(conn->headers, n->name);
 			conn->headers = sceHTTPLibCatHeaderList(conn->headers, q);
-		} else if (v == 1) {
+		} else if (v == SCE_HTTP_HEADERS_REPLACE_ALL) {
 			sceHTTPFreeHeaderList(conn->headers);
 			conn->headers = q;
 		} else {
@@ -146,12 +146,12 @@ int sceHTTPSetOption(struct sceHTTPClient *conn, int option, ...)
 			ret = -1;
 			break;
 		}
-		if (conn->post_data != 0 && (conn->post_flags & 2) == 0)
+		if (conn->post_data != 0 && (conn->post_flags & SCE_HTTP_POST_NO_COPY) == 0)
 			xfree(conn->post_data);
-		if (flags & 2) {
+		if (flags & SCE_HTTP_POST_NO_COPY) {
 			conn->post_data = data;
 			conn->post_len = len;
-		} else if (flags & 1) {
+		} else if (flags & SCE_HTTP_POST_ESCAPE) {
 			conn->post_data = sceURLLibEscapeN(data, len);
 			if (conn->post_data == 0) {
 				HTTP_ERR(SCE_HTTP_ERR_NOMEM);
@@ -174,8 +174,8 @@ int sceHTTPSetOption(struct sceHTTPClient *conn, int option, ...)
 		ret = 0;
 		break;
 	}
-	case 21:
-		conn->unk_40 = va_arg(ap, int);
+	case SCE_HTTP_OPT_UNUSED_TIMEOUT:
+		conn->unused_timeout = va_arg(ap, int);
 		ret = 0;
 		break;
 	case SCE_HTTP_OPT_TIMEOUT:
@@ -326,8 +326,8 @@ int sceHTTPGetOption(struct sceHTTPClient *conn, int option, ...)
 	case SCE_HTTP_OPT_POST_DATA:
 		HTTP_GET2(post_data, post_len);
 		break;
-	case 21:
-		HTTP_GET1(unk_40);
+	case SCE_HTTP_OPT_UNUSED_TIMEOUT:
+		HTTP_GET1(unused_timeout);
 		break;
 	case SCE_HTTP_OPT_TIMEOUT:
 		HTTP_GET1(timeout);

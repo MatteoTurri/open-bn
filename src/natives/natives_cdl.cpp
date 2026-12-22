@@ -771,11 +771,11 @@ static void auth_job_run(thJob *job)
 		switch (state) {
 		case 1:
 			memset(&w.param, 0, sizeof(w.param));
-			w.param.flags = 1;
+			w.param.line_type = SCE_DNAS2_LINE_INET;
 			w.param.pass_phrase = (char *)data;
-			w.param.pass_phrase_len = 8;
-			w.param.auth_data = (char *)data + 8;
-			w.param.auth_data_len = 0x10000;
+			w.param.pass_phrase_len = SCE_DNAS2_PASS_PHRASE_SIZE;
+			w.param.auth_data = (char *)data + SCE_DNAS2_PASS_PHRASE_SIZE;
+			w.param.auth_data_len = SCE_DNAS2_AUTH_DATA_SIZE;
 			fprintf(stderr, "before sceDNAS2Init()\n");
 			r = sceDNAS2Init(&w.param, 48, 0x8000, 0, 0);
 			if (r < 0) {

@@ -381,15 +381,14 @@ def _orig_rows(sha1, syms):
         open(normalize_asm.__file__, 'rb').read()).hexdigest()[:12]
     # DNAS: for the self-modifying functions the reference is the whole function
     # of the decrypted image, with only the descriptors masked (tools/dnas_ref.py).
-    # The cache key includes the decrypted image and the module, so changing them
+    # The cache key includes the decrypted image, the lists and the module, so changing them
     # invalidates it (same reason as the normalizer hash).
     import dnas_ref
     prot = dnas_ref.protected(syms) & set(syms)
     dnas_h = ''
     if prot:
         img = dnas_ref.ensure_image()
-        dnas_h = '-dnas' + hashlib.sha1(open(img, 'rb').read()).hexdigest()[:8] \
-            + hashlib.sha1(open(dnas_ref.__file__, 'rb').read()).hexdigest()[:6]
+        dnas_h = '-dnas' + dnas_ref.version()
     # the nameless functions (tools/statics.py): the generated list enters the
     # key, so regenerating it invalidates the cache (otherwise new symbols
     # would be missing and compared against an empty list)
@@ -1121,7 +1120,7 @@ def _pair_skip_leftovers(leftovers, syms, cache, claimed, out):
         skip = es[0]['skip']
         # sorted(): `skip` is a set of strings, and with hash randomization its
         # order changes between processes; on equal scores (twin bodies, e.g.
-        # dnas1_check_tag2/tag32 at 1.00) the pair would change between two runs
+        # dnas1_check_action/session_id at 1.00) the pair would change between two runs
         # and the measurement would oscillate.
         cands = sorted(s for s in skip if statics.is_static(s) and s in syms
                        and syms[s][1] and s not in claimed)
