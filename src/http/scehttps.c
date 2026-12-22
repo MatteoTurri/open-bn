@@ -316,7 +316,7 @@ int sceHTTPSOpen(struct sceHTTPClient *c)
 		}
 	}
 
-	if (c->ssl_flags & 1) {
+	if (c->ssl_flags & SCE_HTTP_SSL_VERIFY_PEER) {
 		SSL_CTX_set_verify(c->ssl_ctx, 5, 0);
 		SSL_CTX_set_app_verify_cb(c->ssl_ctx, https_verify_chain, (char *)c);
 	} else {
@@ -343,7 +343,7 @@ int sceHTTPSOpen(struct sceHTTPClient *c)
 	BIO_set_cb(bio, (long (*)())https_accum);
 	SSL_set_bio(c->ssl, bio, bio);
 
-	if (c->ssl_flags & 0x40)
+	if (c->ssl_flags & SCE_HTTP_SSL_VERBOSE)
 		fprintf(stderr, "SSL Handshake Start!!\n");
 	c->ssl_errnum = -2001;
 
@@ -354,7 +354,7 @@ int sceHTTPSOpen(struct sceHTTPClient *c)
 			break;
 		case 1:
 			fprintf(stderr, "SSL Handshake failure. err = 0x%x\n", ERR_get_error());
-			if (c->ssl_flags & 1)
+			if (c->ssl_flags & SCE_HTTP_SSL_VERIFY_PEER)
 				ret = c->ssl_errnum;
 			else
 				ret = -2001;
@@ -377,7 +377,7 @@ int sceHTTPSOpen(struct sceHTTPClient *c)
 	} while (done == 0);
 
 	c->ssl_errnum = 0;
-	if (c->ssl_flags & 0x40)
+	if (c->ssl_flags & SCE_HTTP_SSL_VERBOSE)
 		fprintf(stderr, "SSL Handshake Completed!!\n");
 	return 0;
 
@@ -902,8 +902,7 @@ static int https_match_hostname(const char *host, X509 *cert);
 #define HTTPS_SET_INTERNAL_ERR(p)	do { *(p) = -2003; } while (0)
 
 /* Checks the validity dates of the received certificates against the
-   current time (flags 0x10 = notBefore, 0x08 = notAfter; 0x20 = take the
-   dates of the matching loaded CA instead). Returns 0, 10 if out of date
+   current time; flags is SCE_HTTP_SSL_*. Returns 0, 10 if out of date
    (*err = -2005 not yet valid, -2004 expired), or -1 (*err = -2003). */
 static int https_check_expiration(X509 **certs, int ncert, int flags, int *err)
 {
@@ -921,7 +920,7 @@ static int https_check_expiration(X509 **certs, int ncert, int flags, int *err)
 	int local = 0;
 	int ret;
 
-	if (!(flags & 0x18))
+	if (!(flags & SCE_HTTP_SSL_CHECK_DATES))
 		return 0;
 	t = time(0);
 	if (t == -1) {
@@ -950,7 +949,7 @@ static int https_check_expiration(X509 **certs, int ncert, int flags, int *err)
 		;  /* redundant as written */
 
 	for (i = 0; i < ncert; i++) {
-		if (flags & 0x20) {
+		if (flags & SCE_HTTP_SSL_DATES_OF_CA) {
 			j = 0;
 			name = SSLCERT_get_subject_name(certs[i]);
 			for (j = 0; j < g_https_ncert; j++)
@@ -959,7 +958,7 @@ static int https_check_expiration(X509 **certs, int ncert, int flags, int *err)
 			if (j != g_https_ncert)
 				local = 1;
 		}
-		if (flags & 0x10) {
+		if (flags & SCE_HTTP_SSL_CHECK_NOT_BEFORE) {
 			if (local > 0) {
 				at = X509_get_notBefore(g_https_cert[j]);
 				if (https_asn1_time_to_str(date, at->type, (char *)at->data, at->length) < 0) {
@@ -987,7 +986,7 @@ static int https_check_expiration(X509 **certs, int ncert, int flags, int *err)
 				goto out;
 			}
 		}
-		if (flags & 0x08) {
+		if (flags & SCE_HTTP_SSL_CHECK_NOT_AFTER) {
 			if (local > 0) {
 				at = X509_get_notAfter(g_https_cert[j]);
 				if (https_asn1_time_to_str(date, at->type, (char *)at->data, at->length) < 0) {
@@ -1036,7 +1035,7 @@ static int https_verify_chain(void *unused, void *chain, int ncert, struct sceHT
 		goto out;
 	}
 
-	if (conn->ssl_flags & 0x40) {
+	if (conn->ssl_flags & SCE_HTTP_SSL_VERBOSE) {
 		i = 0;
 		if (ncert > 0) {
 			do {
@@ -1047,7 +1046,7 @@ static int https_verify_chain(void *unused, void *chain, int ncert, struct sceHT
 		}
 	}
 
-	if (conn->ssl_flags & 0x18) {
+	if (conn->ssl_flags & SCE_HTTP_SSL_CHECK_DATES) {
 		r = https_check_expiration(certs, ncert, conn->ssl_flags, &err);
 		if (r == -1)
 			goto out;
@@ -1072,7 +1071,7 @@ static int https_verify_chain(void *unused, void *chain, int ncert, struct sceHT
 
 found:
 	pkey = X509_get_pubkey(g_https_cert[j]);
-	if (conn->ssl_flags & 4) {
+	if (conn->ssl_flags & SCE_HTTP_SSL_CHECK_HOST) {
 		if (https_match_hostname(conn->uri->host, certs[0]) < 0) {
 			fprintf(stderr, "Could not match cert's commonName to it's hostname.\n");
 			err = -2007;

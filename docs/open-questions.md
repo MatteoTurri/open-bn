@@ -62,7 +62,7 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
   say what the thing is or does; the names of functions we chose (statics without a name in the binary,
   helpers) need checking against their body, callers and tables. Names that come from the binary
   (`.dynsym`, the native tables, mangled names) stay.
-- 51 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
+- 47 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
   known.
 - DNAS2 data whose role is not known: `dnas2_dec_a_keys` and `dnas2_dec_b_keys` (`dnas2m11_slots.c`,
   `dnas2m12_slots.c`: keys of the two slot decoders, with no other visible difference between them),
@@ -87,6 +87,24 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - The `SCE_DNAS2_STATUS_*` codes of `src/dnas/scednas2.h` are named after the code that sets them; the words
   `unk_04` and `unk_08` of `DNAS2DownloadReq` and bit 0 of `DNAS2InitConf.flags` have no known use.
 - `_channel_path` is never read: a leftover of the 0.10 build, which downloaded the channels there.
+
+## The edclient module
+
+- `randomize` (`src/modules/edclient/dnas/kakin.c`) takes the size as `unsigned int` and copies it to an `int`
+  before its loop: the copy is not in the binary, only the stack slots of the two protected functions depend
+  on it.
+- `kakin.c`: the last wipe of `work` in `sceDNAS2KakinDecrypt` is a loop of its own (with `randomize` 834 of 835
+  rows are equal), and `MAKE_BODY_KEY` is a macro (as an inline function 115 of 679 and 164 of 835 rows).
+- `src/modules/edclient/dnas/dnas2m70_sha1.c`: the macros are plain blocks. With `do { } while (0)` the compression
+  and the two digest functions differ (207 of 252, 171 of 188 and 220 of 228 rows equal).
+- `src/modules/edclient/dnas/dnas2m70_des.c`: the loop that writes a block is repeated in two functions; as an
+  inline function 33 of 55 rows are equal.
+- `create_entry` (`edsystem/tags/tag_handlers.h`) takes the list and the index: with the address of the slot one
+  row differs in each of its 6 callers. The test of `ctx` in `GET_ENTRY` is in the binary.
+- `NUMBER_OF` (`src/modules/edclient/edclient.cpp`) multiplies the two sizes in place of dividing them. The
+  binary has only the bound it gives (48 for three paths); the macro is an inference.
+- `_tag_cmd` (`edsystem/edfields.c`) gives the services of a list 9 fields, but their table has 8: the ninth
+  is the first entry of the next table. Whether a field was removed is not known.
 
 ## The download module
 

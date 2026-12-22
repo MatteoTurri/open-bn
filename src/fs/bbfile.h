@@ -58,6 +58,12 @@ int BBpfsFileAttrReadCPP(int fd, void *attr);
 int BBpfsFileAttrWriteCPP(int fd, void *attr);
 
 /* --- memory card information, PFS directory buffer --- */
+#define MC_ATTR_DUP_PROHIBIT 0x0008 /* attribute of a file or save on a memory card: it cannot be copied */
+
+/* BBgetMCInfoCPP returns 0, or one of these for a card put in since the last query; less without a card. */
+#define MC_INFO_CHANGED (-1)
+#define MC_INFO_CHANGED_UNFORMATTED (-2)
+
 int BBsetMCattrCPP(const char *path, unsigned short attr);
 int BBgetMCInfoCPP(int port, int slot, void *type, void *freeBlocks, void *formatted);
 int BBgetPS1VMCInfoCPP(int port, int slot, void *outFree, void *outAttached, void *outSize);

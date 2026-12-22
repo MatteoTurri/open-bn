@@ -1,0 +1,5 @@
+# What the link of edclient.so (tools/relink/link_module.sh, docs/modules.md) has beyond that of every
+# module: one `key value` per line.
+# __sce_dnas2_symbol70039: the words of the DNAS regions that are not encrypted, an object in .text that
+# Sony's protection tool generated (docs/original-bytes.md).
+blob .text 0x5fff6980 0x5fff6b40 after src/modules/edclient/dnas/dnas2m70_descramble.c

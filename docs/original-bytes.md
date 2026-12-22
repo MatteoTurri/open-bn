@@ -30,14 +30,14 @@ information that the strip removed.
 
 | what | where | why it is copied | when developing `bn` |
 |---|---|---|---|
-| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `player.so`: 4,797, `pfsd`: 132) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
+| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `edclient.so`: 874, `player.so`: 4,797, `pfsd`: 132) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
 | `cpt.offset` of the `.compact_rel` header (4 B) | `tools/relink/compact_rel.py` | it is the file position of `.compact_rel` before the strip, so it depends on the size of the `.mdebug` (7,529,808 B in bn, 0x2cfc4 B before `.compact_rel` in `top.so`), which the strip removed and the binary does not keep; in the unstripped `player.so` it is the offset of the entries in the file | as above |
 
 ## 2. DNAS protection: data of Sony's protection tool
 
 | what | where | why it is copied | when developing `bn` |
 |---|---|---|---|
-| 21 descriptor words for each of the 166 self-modifying regions and 2 before each of the 31 hidden strings (cipher codes, ids, encrypted lengths, filler) | `tools/relink/dnas_protect.py` (after the strip, in `link.sh`) | Sony's protection tool chose them after the link; our build writes the placeholder `0xd5c0d5c0` (`tools/dnas_subst.py`) | if the code or the address of a region changes, the copied descriptors become wrong (lengths, excluded words): generate new ones, or remove the protection (`src/dnas/dnas_prot.h`, `tools/dnas_subst.py`, `tools/relink/dnas_protect.py`) |
+| 21 descriptor words for each of the 166 self-modifying regions (7 more in `edclient.so`) and 2 before each of the 31 hidden strings (cipher codes, ids, encrypted lengths, filler) | `tools/relink/dnas_protect.py` (after the strip, in `link.sh` and `link_module.sh`) | Sony's protection tool chose them after the link; our build writes the placeholder `0xd5c0d5c0` (`tools/dnas_subst.py`) | if the code or the address of a region changes, the copied descriptors become wrong (lengths, excluded words): generate new ones, or remove the protection (`src/dnas/dnas_prot.h`, `tools/dnas_subst.py`, `tools/relink/dnas_protect.py`) |
 | tables of the words excluded from encryption (in `.text`) | blobs of `tools/relink/make_blobs.py` (item 3) | as above | as above: they depend on the relocations inside the regions |
 
 The encryption itself is ours: `dnas_protect.py` encrypts our bytes with the parameters it reads from
@@ -47,7 +47,7 @@ the linked binary. Details: `docs/dnas.md`.
 
 They enter in two ways.
 
-**Assets inside a compiled object** (`config/assets.txt`, 143 rows, 668,132 B). The object is
+**Assets inside a compiled object** (`config/assets.txt`, 145 rows, 668,172 B). The object is
 declared in our source and its initializer is an `#include` of a file of `assets/`:
 
 ```c
@@ -66,12 +66,13 @@ by the data gate like any other data, and placed by the symbol, not by address.
 | audio banks and sequences (CSL `SSsq`, `SShd`, ADPCM `bbsebd`) | 12 | 611,222 | `src/audio/sound.c` |
 | VU1 microcode, two programs loaded by `gm_graph::Init` (produced by `dvp-as`, not gcc) | 2 | 31,648 | `src/gfx/gm_graph.cpp` |
 | DNAS keys, RSA public keys, DES keys and IVs, high-entropy tables, root CAs | 123 | 25,198 | `src/dnas/` |
-| keys and IVs of the CFD module | 6 | 64 | `src/cfd/cfd2.c` |
+| keys, IVs and key derivation inputs of the CFD module | 8 | 104 | `src/cfd/cfd.c`, `cfd2.c` |
 
 A module has its own list, `config/modules/<name>/assets.txt`, in the same format, taken from
 `orig/modules/<name>.so` into `assets/modules/<name>/`. `player` has six (31,489 B): the EKBs, the device
 SAL and the security files that the OpenMG core installs on its first setup. `ispconf` has two (65,864 B):
-the pass phrase and the encrypted authentication data it gives `sceDNAS2Init`.
+the pass phrase and the encrypted authentication data it gives `sceDNAS2Init`. `edclient` has four (112 B): the
+key, the two check values and the hash salt of the encryption of the saved ID.
 
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into
@@ -86,6 +87,9 @@ original addresses. gas 2.9EE has no `.incbin`: the bytes go through a generated
 | DNAS tables in `.text` (`_sce_dnas_pwrap_info_tbl`, `__sce_dnas2_symbol11001`, `__sce_dnas2_symbol12001`) | `.text` | 34,512 | outside the data gate (`.text`) |
 
 They are placed at the original addresses: if the layout changes they must be tied to symbols.
+
+`edclient.so` has one: `__sce_dnas2_symbol70039`, the exclusion table of its DNAS regions (`.text`, 448 B), a
+`blob` line of `config/modules/edclient/link.txt`, cut from `orig/modules/edclient.so`.
 
 Not taken from the original although `config/data_regions.txt` lists them: the two crt1.o objects
 (`_IO_stdin_used`, `__data_start`; 32 B, the kit's crt1.o is linked as is) and 48 B of linker padding

@@ -54,7 +54,7 @@ struct sceHTTPResponse {
 
 /* A connection and the request made on it (sceHTTPCreate). */
 struct sceHTTPClient {
-	/* 0x00 */ char *user_agent;  /* option 0 */
+	/* 0x00 */ char *user_agent;  /* SCE_HTTP_OPT_USER_AGENT */
 	/* 0x04 */ int state;  /* 1 after sceHTTPCreate */
 	/* 0x08 */ int http11;  /* 1 = HTTP/1.1, 0 = HTTP/1.0 */
 	/* 0x0C */ int timeout;  /* seconds, -1 = none */
@@ -72,8 +72,8 @@ struct sceHTTPClient {
 	/* 0x3C */ int abort_flag;  /* 1 = aborted */
 	/* 0x40 */ int unused_timeout; /* SCE_HTTP_OPT_UNUSED_TIMEOUT, -1 by default */
 	char pad_44[0x54 - 0x44];
-	/* 0x54 */ int thread_stack;  /* option 12: stack size of an internal thread */
-	/* 0x58 */ int thread_prio;  /* option 12: its priority */
+	/* 0x54 */ int thread_stack;  /* stack size of an internal thread (SCE_HTTP_OPT_THREAD) */
+	/* 0x58 */ int thread_prio;  /* its priority */
 	/* 0x5C */ int request_id;  /* thread doing the request, -1 = none */
 	char pad_60[0x68 - 0x60];
 	/* 0x68 */ http_request_cb request_cb;  /* called with the result of sceHTTPRequest */
@@ -87,7 +87,7 @@ struct sceHTTPClient {
 	/* 0x88 */ unsigned int sent;  /* bytes of the body sent so far */
 	/* 0x8C */ int max_body;  /* bytes, -1 = no limit */
 	/* 0x90 */ struct sceHTTPParsedURI *proxy_uri;  /* 0 = no proxy */
-	/* 0x94 */ int thread_stack2;  /* option 12, as thread_stack */
+	/* 0x94 */ int thread_stack2;  /* set as thread_stack */
 	/* 0x98 */ int thread_prio2;
 	char pad_9C[0xA4 - 0x9C];
 	/* 0xA4 */ int unk_A4;  /* option 23 */
@@ -97,13 +97,13 @@ struct sceHTTPClient {
 	/* 0xB4 */ int method;  /* index in g_http_methods (3 = POST, 4 = PUT) */
 	/* 0xB8 */ struct sceHTTPParsedURI *uri;  /* request URI */
 	/* 0xBC */ struct sceHTTPHeaderList *headers;  /* request headers */
-	/* 0xC0 */ void *post_data;  /* request body; not freed if post_flags & 2 */
+	/* 0xC0 */ void *post_data;  /* request body; not freed with SCE_HTTP_POST_NO_COPY */
 	/* 0xC4 */ int post_len;
-	/* 0xC8 */ int post_flags;  /* 1 = URL-escape the data, 2 = data owned by the caller */
+	/* 0xC8 */ int post_flags;  /* SCE_HTTP_POST_* */
 	/* 0xCC */ int out_fd;  /* fd the body is written to, -1 = keep it in memory */
 	/* 0xD0 */ http_write_fn write_fn;  /* writes to out_fd, write() by default */
 	char pad_D4[0xD8 - 0xD4];
-	/* 0xD8 */ int std_headers;  /* standard headers to add, 15 by default */
+	/* 0xD8 */ int std_headers;  /* SCE_HTTP_HEADER_*: the standard headers to add, all by default */
 	char pad_DC[0xE0 - 0xDC];
 	/* 0xE0 */ struct sceHTTPResponse response;  /* response of the last request */
 	/* 0x120 */ http_chunk_cb chunk_cb;  /* called for each chunk of a chunked body */
@@ -116,8 +116,7 @@ struct sceHTTPClient {
 	/* 0x168 */ int ssl_errnum;
 	/* 0x16C */ void *ssl_ctx;  /* SSL_CTX * */
 	/* 0x170 */ void *ssl;  /* SSL * */
-	/* 0x174 */ int
-	    ssl_flags; /* 0x01 = verify the peer, 0x04 = check the host name, 0x18 = check the dates, 0x40 = verbose */
+	/* 0x174 */ int ssl_flags;  /* SCE_HTTP_SSL_* */
 }; /* size = 0x178 */
 
 /* A cookie, as passed to the sceHTTPFilterCookieList callback. */
@@ -233,23 +232,47 @@ enum {
 	SCE_HTTP_OPT_METHOD = 2, /* int: request method */
 	SCE_HTTP_OPT_URI = 3, /* the request URI */
 	SCE_HTTP_OPT_PROXY = 4, /* the proxy URI */
-	SCE_HTTP_OPT_HEADERS = 5, /* request headers */
-	SCE_HTTP_OPT_POST_DATA = 6, /* POST data and length */
+	SCE_HTTP_OPT_HEADERS = 5, /* request headers and SCE_HTTP_HEADERS_* */
+	SCE_HTTP_OPT_POST_DATA = 6, /* POST data, length and SCE_HTTP_POST_* */
 	SCE_HTTP_OPT_TIMEOUT = 7, /* int */
 	SCE_HTTP_OPT_TRANSFER_TIMEOUT = 8, /* int */
 	SCE_HTTP_OPT_REQUEST_CB = 10, /* callback and argument */
 	SCE_HTTP_OPT_CHUNK_CB = 11, /* callback and argument */
 	SCE_HTTP_OPT_THREAD = 12, /* stack size and priority of the threads */
 	SCE_HTTP_OPT_KEEP_ALIVE = 13, /* keep-alive timeout and maximum (get only) */
-	SCE_HTTP_OPT_SSL_FLAGS = 14, /* int */
+	SCE_HTTP_OPT_SSL_FLAGS = 14, /* int: SCE_HTTP_SSL_* */
 	SCE_HTTP_OPT_PROGRESS_CB = 15, /* callback and argument */
 	SCE_HTTP_OPT_BLOCK_SIZE = 16, /* int, at least 512 */
 	SCE_HTTP_OPT_OUT_FD = 17, /* int: the body goes to this file */
 	SCE_HTTP_OPT_WRITE_FN = 18, /* the write function of the body */
 	SCE_HTTP_OPT_DEL_HEADER = 19, /* name of a header to delete (set only) */
-	SCE_HTTP_OPT_STD_HEADERS = 20, /* int */
+	SCE_HTTP_OPT_STD_HEADERS = 20, /* int: SCE_HTTP_HEADER_* */
 	SCE_HTTP_OPT_UNUSED_TIMEOUT = 21 /* int, seconds: kept, never used */
 };
+
+/* How SCE_HTTP_OPT_HEADERS joins the headers to those set already. */
+#define SCE_HTTP_HEADERS_ADD 0
+#define SCE_HTTP_HEADERS_REPLACE_ALL 1
+#define SCE_HTTP_HEADERS_REPLACE 2 /* replaces those with the same names */
+
+/* The flags of SCE_HTTP_OPT_POST_DATA. */
+#define SCE_HTTP_POST_ESCAPE 0x01 /* URL-escape the data */
+#define SCE_HTTP_POST_NO_COPY 0x02 /* the data stay the caller's */
+
+/* The flags of SCE_HTTP_OPT_SSL_FLAGS. */
+#define SCE_HTTP_SSL_VERIFY_PEER 0x01
+#define SCE_HTTP_SSL_CHECK_HOST 0x04
+#define SCE_HTTP_SSL_CHECK_NOT_AFTER 0x08
+#define SCE_HTTP_SSL_CHECK_NOT_BEFORE 0x10
+#define SCE_HTTP_SSL_CHECK_DATES (SCE_HTTP_SSL_CHECK_NOT_AFTER | SCE_HTTP_SSL_CHECK_NOT_BEFORE)
+#define SCE_HTTP_SSL_DATES_OF_CA 0x20 /* checks the dates of the loaded CA instead */
+#define SCE_HTTP_SSL_VERBOSE 0x40
+
+/* The flags of SCE_HTTP_OPT_STD_HEADERS: the headers added when they are not set. */
+#define SCE_HTTP_HEADER_ACCEPT 0x01
+#define SCE_HTTP_HEADER_ACCEPT_CHARSET 0x02
+#define SCE_HTTP_HEADER_USER_AGENT 0x04
+#define SCE_HTTP_HEADER_ACCEPT_ENCODING 0x08
 
 /* The library errors of a connection (client_error, sceHTTPGetClientError). */
 #define SCE_HTTP_ERR_THREAD (-1001) /* a thread could not be created or signalled */

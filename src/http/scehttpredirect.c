@@ -53,8 +53,7 @@ int sceHTTPFreeLocations(char **loc)
 	return 0;
 }
 
-/* Enables redirection (up to count times) through option 3, or 4 if flag
-   is set. */
+/* Sets the request URI, or the proxy URI if flag is set, and enables redirection. */
 int sceHTTPSetRedirection(struct sceHTTPClient *conn, struct sceHTTPParsedURI *uri, int flag)
 {
 	int option_id;
@@ -64,7 +63,7 @@ int sceHTTPSetRedirection(struct sceHTTPClient *conn, struct sceHTTPParsedURI *u
 		conn->client_error = SCE_HTTP_ERR_INVALID;  /* NOTE: bug: conn may be NULL here */
 		return -1;
 	}
-	option_id = flag ? 4 : 3;
+	option_id = flag ? SCE_HTTP_OPT_PROXY : SCE_HTTP_OPT_URI;
 	result = sceHTTPSetOption(conn, option_id, uri);
 	if (result < 0)
 		return -1;

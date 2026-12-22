@@ -283,9 +283,6 @@ static int _file_mkdir_size()
 	return size;
 }
 
-/* Memory card file attribute: the file or save cannot be copied. */
-#define MC_ATTR_DUP_PROHIBIT 0x0008
-
 /*
  * Creates the backup directory dir on a memory card, protected from copying, with an empty file name and the icon
  * files. icon.sys is copied as "_icon.sys", for the caller to rename once the settings are in place.
@@ -751,8 +748,7 @@ static int __check_memoca(int *formatted, bool check_free)
 {
 	int type, free_blocks, format;
 
-	/* 0: the same card as at the last query; -1, -2: another card, formatted or not */
-	if (BBgetMCInfoCPP(cmd_slot, 0, &type, &free_blocks, &format) < -2)
+	if (BBgetMCInfoCPP(cmd_slot, 0, &type, &free_blocks, &format) < MC_INFO_CHANGED_UNFORMATTED)
 		return NETCONF_NO_CARD;
 	if (type != PS2MC_TYPE_PS2)
 		return NETCONF_NO_CARD;
@@ -887,7 +883,7 @@ static int _netConfDetect_async(int)
 	rslt = 0;
 	for (port = 0; port < 2; port++) {
 		rslt <<= 4;
-		if (BBgetMCInfoCPP(port, 0, &type, &free_blocks, &format) >= -2)
+		if (BBgetMCInfoCPP(port, 0, &type, &free_blocks, &format) >= MC_INFO_CHANGED_UNFORMATTED)
 			rslt |= type | format << 2;
 	}
 	return rslt;

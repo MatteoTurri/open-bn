@@ -174,7 +174,8 @@ struct sceHTTPClient *sceHTTPCreate(void)
 	conn->unused_timeout = -1;
 	conn->block_size = 1024;
 	conn->timeout = -1;
-	conn->std_headers = 15;
+	conn->std_headers = SCE_HTTP_HEADER_ACCEPT | SCE_HTTP_HEADER_ACCEPT_CHARSET | SCE_HTTP_HEADER_USER_AGENT
+	    | SCE_HTTP_HEADER_ACCEPT_ENCODING;
 	conn->transfer_timeout = -1;
 	conn->max_body = -1;
 	conn->sock = -1;
@@ -232,7 +233,7 @@ int sceHTTPDestroy(struct sceHTTPClient *conn)
 
 	conn->headers = 0;
 	if (conn->post_data != 0) {
-		if (!(conn->post_flags & 2))
+		if (!(conn->post_flags & SCE_HTTP_POST_NO_COPY))
 			xfree(conn->post_data);
 	}
 	conn->post_data = 0;
@@ -265,7 +266,7 @@ static int http_save_std_headers(struct sceHTTPClient *conn, unsigned int *mask)
 			conn->headers = node;
 		*mask |= 0x01;
 	}
-	if (conn->std_headers & 0x01) {
+	if (conn->std_headers & SCE_HTTP_HEADER_ACCEPT) {
 		if (http_find_header(conn->headers, "Accept") == 0) {
 			node = sceHTTPAddHeaderList(conn->headers, "Accept", "*/*;q=0.01");
 			if (node == 0)
@@ -275,7 +276,7 @@ static int http_save_std_headers(struct sceHTTPClient *conn, unsigned int *mask)
 			*mask |= 0x02;
 		}
 	}
-	if (conn->std_headers & 0x08) {
+	if (conn->std_headers & SCE_HTTP_HEADER_ACCEPT_ENCODING) {
 		if (http_find_header(conn->headers, "Accept-Encoding") == 0) {
 			node = sceHTTPAddHeaderList(conn->headers, "Accept-Encoding", "");
 			if (node == 0)
@@ -285,7 +286,7 @@ static int http_save_std_headers(struct sceHTTPClient *conn, unsigned int *mask)
 			*mask |= 0x80;
 		}
 	}
-	if (conn->std_headers & 0x02) {
+	if (conn->std_headers & SCE_HTTP_HEADER_ACCEPT_CHARSET) {
 		if (http_find_header(conn->headers, "Accept-Charset") == 0) {
 			node = sceHTTPAddHeaderList(conn->headers, "Accept-Charset", "iso-8859-1;q=0.01");
 			if (node == 0)
@@ -308,7 +309,7 @@ static int http_save_std_headers(struct sceHTTPClient *conn, unsigned int *mask)
 			conn->headers = node;
 		*mask |= 0x08;
 	}
-	if (conn->std_headers & 0x04) {
+	if (conn->std_headers & SCE_HTTP_HEADER_USER_AGENT) {
 		if (http_find_header(conn->headers, "User-Agent") == 0) {
 			p = conn->user_agent;
 			if (p != 0) {
@@ -339,7 +340,7 @@ got_ua:
 	if (conn->method == SCE_HTTP_METHOD_POST || conn->method == SCE_HTTP_METHOD_PUT) {
 		if ((conn->post_len > 0 && conn->post_data != 0) || conn->post_len == 0) {
 			if (http_find_header(conn->headers, "Content-Type") == 0) {
-				if (conn->post_flags & 0x01) {
+				if (conn->post_flags & SCE_HTTP_POST_ESCAPE) {
 					node = sceHTTPAddHeaderList(conn->headers, "Content-Type",
 					    "application/x-www-form-urlencoded");
 					if (node == 0)

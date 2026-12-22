@@ -682,7 +682,7 @@ void __sce_dnas2_symbol12149(unsigned char *data, int len, unsigned char *out)
 
 	dnas2_sha1_init(state);
 
-	while (len >= 48) {
+	while (len >= 48) { /* NOTE: bug: must be 56, a last block of 48 to 55 bytes gives a wrong digest */
 		if (len < 64) {
 			unsigned char *q, *r;
 			int j;
@@ -773,7 +773,7 @@ void __sce_dnas2_symbol12150(unsigned char *data, int len, unsigned char *digest
 			return;
 	}
 
-	while (len >= 48) {
+	while (len >= 48) { /* NOTE: bug: must be 56, a last block of 48 to 55 bytes gives a wrong digest */
 		if (len < 64) {
 			unsigned char *q, *r;
 			int j;
