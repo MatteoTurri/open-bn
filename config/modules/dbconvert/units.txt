@@ -1,0 +1,57 @@
+# Compilation units of dbconvert.so in .text order.
+# source | cflags | asflags | skip
+ref/gcc-2.95.2/crtstuff.c |  |  | 
+src/modules/dbconvert/db_files.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/dbconvert/db_op.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/dbconvert/dbconvert.cpp | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG |  | 
+src/modules/dbconvert/pgsql_op.cpp | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -fno-exceptions -DNDEBUG |  | 
+src/modules/dbconvert/sqlite_op.cpp | -Iref/sqlite-2.7.2/gen -fno-exceptions -DNDEBUG |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/fe-connect.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/fe-exec.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/fe-misc.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/pqexpbuffer.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/backend/lib/dllist.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/pqsignal.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/backend/utils/mb/wchar.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/postgresql-7.1.3/src/interfaces/libpq/fe-auth.c | -Iref/postgresql-7.1.3/src/interfaces/libpq -Iref/postgresql-7.1.3/src/include -DFRONTEND -DSYSCONFDIR='"/usr/local/pgsql/etc"' |  | 
+ref/sqlite-2.7.2/src/main.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DHAVE_USLEEP=1 -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/os.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DHAVE_USLEEP=1 -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/printf.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/random.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/table.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/tokenize.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/util.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/vdbe.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/btree.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/build.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/delete.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/expr.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/func.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/hash.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/insert.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/gen/opcodes.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/pager.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/gen/parse.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/select.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/update.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/where.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+ref/sqlite-2.7.2/src/trigger.c | -Iref/sqlite-2.7.2/gen -Iref/sqlite-2.7.2/src -DTHREADSAFE=1 -g | -g2 | 
+src/modules/libgcc/fpbit_dpadd.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_dpcmp.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_dptoli.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_dpdiv.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_fpcmp_parts_d.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_dpmul.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_pack_d.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/libgcc_pure.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_litodp.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_unpack_d.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/rt_opdel.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/rt_opnew.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/cp/tinfo.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/libgcc_eh.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DHAVE_GTHR_DEFAULT -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -fexceptions | -g -g1 | 
+ref/gcc-2.95.2/cp/exception.cc | -Iref/gcc-2.95.2 -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g -fexceptions | -g2 | 
+ref/gcc-2.95.2/frame.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DHAVE_GTHR_DEFAULT -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+ref/gcc-2.95.2/cp/new.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/cp/tinfo2.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/crtstuff_end.c |  |  |

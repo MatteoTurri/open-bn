@@ -166,6 +166,21 @@ The libraries are listed in alphabetical order of their directory.
     transfer the original has a `nop` before returning, so the return delay slot is not filled
     with the last instruction of the block.
 
+## postgresql-7.1.3 — libpq, the PostgreSQL client library (dbconvert.so)
+
+- **Upstream**: PostgreSQL 7.1.3, `postgresql-7.1.3.tar.gz` from `ftp.postgresql.org/pub/source/v7.1.3/` (sha256
+  `6daa70b544441dc4237d9ad0605af1e82ec9c9f2342dd06240e33d99093a3332`). The files used here are the same in
+  7.1.1, 7.1.2 and 7.1.3, so the binary does not tell which of the three it was; `pg_encoding_mblen` rules out
+  7.1, and 7.0 and 7.2 have other functions. The tree holds only the files the module needs, at their upstream
+  paths, and `COPYRIGHT`.
+- **Build**: 6 units of `src/interfaces/libpq/`, `src/backend/lib/dllist.c` and `src/backend/utils/mb/wchar.c` at the
+  base `-O2`, with `-DFRONTEND` and the `SYSCONFDIR` of the default prefix (`/usr/local/pgsql/etc`), no asflags. They
+  are the members that the link took from `libpq.a`: `fe-lobj.c` and `fe-print.c` are not in the module.
+- **Built files**: `src/include/config.h` (written from `config.h.in` for the kit's glibc, not the output of a real
+  run of `configure`; `MULTIBYTE` is on, the binary has the encoding tables) and `src/include/os.h` (a copy of
+  `src/include/port/linux.h`, which `configure` links).
+- **Deviations**: none.
+
 ## rcom-1.1.0 — RSA's RCOM 1.1.0 (BSAFE crypto engine and common services)
 
 - **Upstream**: none public. RCOM 1.1.0 is the crypto component of RSA Security's SSL-C 2.1.0

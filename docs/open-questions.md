@@ -106,6 +106,13 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - `_tag_cmd` (`edsystem/edfields.c`) gives the services of a list 9 fields, but their table has 8: the ninth
   is the first entry of the next table. Whether a field was removed is not known.
 
+## The dbconvert module
+
+- `InsertRecords` (`src/modules/dbconvert/dbconvert.cpp`) matches only with `progress.record++` in the header of
+  the `for` and one `j` for the two loops over the columns.
+- `conv_option` has one flag, always 0 here, named after its effect. The `unk_04` of `conv_option` and of
+  `conv_progress` are only ever set to 0; code that reads them would name them.
+
 ## The download module
 
 - The include order and `ExtNone` give the original linkonce order, but other forms would give it too.

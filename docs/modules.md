@@ -28,7 +28,7 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `ispconf` | 153,884 | the installation of the ISP settings; no encrypted code; `.data` holds 65,864 B of DNAS authentication data |
 | `edclient` | 160,408 | encrypted DNAS2 regions (`__sce_dnas2_symbol7*`, `sceDNAS2KakinEncrypt`/`Decrypt`), used to encrypt the saved ID |
 | `movie` | 246,712 | |
-| `dbconvert` | 550,024 | |
+| `dbconvert` | 550,024 | the conversion of the photo, music and movie databases from PostgreSQL to SQLite |
 | `mailer` | 771,440 | |
 | `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand`; not stripped |
 | `atokcodeconv` | 216,744 | ATOK engine (JustSystems): code conversion; no `FuncTable` |
@@ -176,8 +176,8 @@ In a module with DNAS regions the link encrypts them after the strip (`tools/rel
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player` and `movie` are decompiled.
-The other four modules are still to be decompiled: `dbconvert`, `mailer` and the ATOK engine
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie` and `dbconvert`
+are decompiled. The other three modules are still to be decompiled: `mailer` and the ATOK engine
 (`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
@@ -192,6 +192,7 @@ The other four modules are still to be decompiled: `dbconvert`, `mailer` and the
 | `download` | 158 | 57 (85,376 B) | 215 functions, 115,288 B | 215 (115,288 B) | 0 | 1,184 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `movie` | 459 | 120 (63,120 B) | 579 functions, 188,888 B | 579 (188,888 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit and the linkonce copies |
+| `dbconvert` | 588 | 263 (116,832 B) | 851 functions, 371,912 B | 851 (371,912 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -373,6 +374,23 @@ unit sees the headers of the libraries below it by name (`-I` in `config/modules
 `movie_callbacks.c`, `movie_globals.c`, `movie_tim2.c` and `movie_debug.c` are ours (merging the first two into
 another file changes the binary). All 579 functions match and the linked `movie.so` has the original
 SHA1 `14166dd499a3986515a00341a9ba1830e007a3f1`.
+
+### `dbconvert`
+
+`dbconvert.so` moves the photo, music and movie tables of the PostgreSQL database `bndb` to three SQLite files
+on a thread, for `src/bnx/utility/dbconvert.sma`. Sony's part, in `src/modules/dbconvert/`:
+
+- `dbconvert.cpp`: `Init`/`Exit`, the natives, the definitions of the tables and the conversion;
+- `db_op.cpp`: the base class of a database, with `pgsql_op.cpp` and `sqlite_op.cpp` for the two databases;
+- `db_files.cpp`: the rows of a table in memory, as strings.
+
+The rest is linked from static libraries: `libpq` (`ref/postgresql-7.1.3`), SQLite 2.7.2 with the flags of `bn`
+(`ref/sqlite-2.7.2`) and libgcc. The linker scans an archive again until nothing new is needed, so the members
+of `libsqlite.a` and `libpq.a` came in two passes: `units.txt` keeps that order.
+
+The names of the static functions of `dbconvert.cpp` are ours; the exported ones are Sony's, spelling included
+(`BeginTransctionDB`). All 851 functions match and the linked `dbconvert.so` has the original SHA1
+`ff9afe5e10a9c60e42bdf5c155ea9247540337b5`.
 
 ### `player`
 
