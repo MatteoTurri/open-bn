@@ -1,0 +1,7 @@
+# Assets of the module mailer.so (tools/extract_assets.py, docs/original-bytes.md), same format as config/assets.txt:
+#   name | address | bytes | sha1 (prefix) | file (under assets/modules/mailer/)
+# The mark that src/modules/mailer/config.cpp puts before a password, to check its decryption; chosen by Sony.
+password_mark | 0x6004ae68 | 8 | d71178e03aee4355 | password_mark.inc
+# The tables between JIS X 0208 and UCS-2 (ref/libscemail-0.8.24/codeconv.c).
+jis_to_ucs2 | 0x60093f10 | 131072 | f3a87b5b473980f2 | jis_to_ucs2.inc
+ucs2_to_jis | 0x600b3f10 | 131072 | 38a713d26f651dd8 | ucs2_to_jis.inc

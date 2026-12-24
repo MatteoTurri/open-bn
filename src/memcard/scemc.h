@@ -9,8 +9,10 @@
 #define SCE_RDONLY 0x0001
 #define SCE_WRONLY 0x0002
 #define SCE_RDWR   0x0003
+#define SCE_APPEND 0x0100 /* write at the end of the file */
 #define SCE_CREAT  0x0200
 #define SCE_TRUNC  0x0400
+#define SCE_EXCL   0x0800 /* with SCE_CREAT: fail if the file exists */
 
 /* Origins of sceMcSeek (and scepfsLseek). */
 #define SCE_SEEK_SET 0
