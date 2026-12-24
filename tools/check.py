@@ -1327,7 +1327,8 @@ def main():
     json.dump(results, open(out_json, 'w'), indent=1)
     # the locals of each unit with the address derived from the anchors and the
     # state (ok/fail/skip/misaligned): read by tools/match.sh
-    static_json = out_json.replace('check', 'check_statics')
+    static_json = os.path.join(os.path.dirname(out_json),
+                               os.path.basename(out_json).replace('check', 'check_statics', 1))
     json.dump(STATIC_LOG, open(static_json, 'w'), indent=1)
     if skipres and out_json == TARGET.check_json:
         json.dump(skipres, open(TARGET.skip_distance, 'w'), indent=1)
