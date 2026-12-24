@@ -1,0 +1,8 @@
+# Compilation units of the program pop3check (BN_TARGET=pop3check), same format as config/units.txt:
+#   source | cflags | asflags | skip
+ref/gcc-2.95.2/crtstuff.c |  |  | 
+src/programs/pop3check/pop3check.c | -O3 -g | -g2 | 
+src/programs/pop3check/md5hex.c | -O3 -g | -g2 | 
+src/programs/pop3check/md5.c | -O3 -g | -g2 | 
+src/lib/scepfsd.c | -fno-builtin |  | 
+ref/gcc-2.95.2/crtstuff_end.c |  |  | 

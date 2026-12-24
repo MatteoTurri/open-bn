@@ -26,11 +26,11 @@
 #include "thread/thjob.h"
 #include "fs/bbfile.h"
 
-/* Results of the mail check job (m_int[BIFF_JOB_RESULT]); the last three also
+/* Results of the mail check job (m_int[BIFF_JOB_RESULT]); the last two also
    become s_state. */
 enum {
-	BIFF_RETRY = -10000, /* the check failed, try again on the next tick */
-	BIFF_ERROR = -1,
+	BIFF_RETRY = -10000, /* the check failed; with an interval, the next one tries again */
+	BIFF_LOCKED = -1, /* the mailer is using the list of received messages, the state stays */
 	BIFF_NO_MAIL = 0,
 	BIFF_NEW_MAIL = 1
 };
@@ -45,7 +45,7 @@ enum {
 	POP3CHECK_NEW_MAIL,
 	POP3CHECK_NO_MAIL,
 	POP3CHECK_FAILED,
-	POP3CHECK_ERROR
+	POP3CHECK_LOCKED
 };
 
 static int s_soundHandle = 0;
@@ -147,7 +147,8 @@ static int SetValue(const char *val, const char *key, map<string, string> &m)
 /* Mail check job, run on the CheckMail thread. Reads the POP server
    settings from s_mailB, validates port (0..65535) and protocol (0/1), then
    runs pop3check in a child process. Its exit status becomes the result
-   (BIFF_RETRY when pop3check does not run or fails). */
+   (BIFF_RETRY when it cannot be started or fails); without the program or
+   with a wrong setting the result stays BIFF_NO_MAIL. */
 static void BiffMailJob(thJob *job)
 {
 	struct stat st;
@@ -190,6 +191,7 @@ static void BiffMailJob(thJob *job)
 		char uidl[256];
 		char lock[256];
 
+		/* NOTE: bug: a server and a user name over 220 characters together overrun the buffer */
 		sprintf(uidl, "/contents/mailer/bn/mailconf/uidl/");
 		strcat(uidl, server.c_str());
 		strcat(uidl, "-");
@@ -221,8 +223,8 @@ static void BiffMailJob(thJob *job)
 			case POP3CHECK_FAILED:
 				job->m_int[BIFF_JOB_RESULT] = BIFF_RETRY;
 				break;
-			case POP3CHECK_ERROR:
-				job->m_int[BIFF_JOB_RESULT] = BIFF_ERROR;
+			case POP3CHECK_LOCKED:
+				job->m_int[BIFF_JOB_RESULT] = BIFF_LOCKED;
 				break;
 			default:
 				job->m_int[BIFF_JOB_RESULT] = BIFF_RETRY;
@@ -235,15 +237,15 @@ static void BiffMailJob(thJob *job)
 }
 
 /* Completion callback of the mail job. BIFF_RETRY: after four
-   attempts the tick is disabled and the state set to -1. Any other result
-   becomes the state. */
+   attempts the tick is disabled and the state set to -1. BIFF_LOCKED
+   changes nothing. Any other result becomes the state. */
 static bool BiffMailDone(thJob *job, void *arg)
 {
 	int r;
 
 	if (s_state >= 0) {
 		r = job->m_int[BIFF_JOB_RESULT];
-		if (r != BIFF_ERROR && s_suspendCount == 1) {
+		if (r != BIFF_LOCKED && s_suspendCount == 1) {
 			if (r == BIFF_RETRY) {
 				s_retryCount++;
 				if (s_retryCount >= 4) {

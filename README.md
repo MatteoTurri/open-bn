@@ -90,7 +90,7 @@ After a pull that changes `docker/patches/`, rebuild the compiler with
 | `config/` | other inputs of the build and of the checks (symbols, asset list, data regions) |
 | `src/bnx/`, `config/scripts.txt` | the Small scripts of the interface (`/opt0/bn/script/*.bnx`), as sources that rebuild the original modules (see [`docs/scripts.md`](docs/scripts.md)) |
 | `config/modules.txt`, `*/modules/<name>/` | the modules `bn` loads with `dlopen` (`top.so`, ...), each a target of its own with the same layout under `modules/<name>` (see [`docs/modules.md`](docs/modules.md)) |
-| `config/programs.txt`, `*/programs/<name>/` | the other executables of PSBBN (`pfsd`), targets with the same layout under `programs/<name>` (see [`docs/programs.md`](docs/programs.md)) |
+| `config/programs.txt`, `*/programs/<name>/` | the other executables of PSBBN (`pfsd`, `pop3check`), targets with the same layout under `programs/<name>` (see [`docs/programs.md`](docs/programs.md)) |
 | `docker/` | Dockerfiles and patches that rebuild the Sony toolchain and the Small compiler |
 | `tools/` | the checks (`tools/check.py`, `tools/datacheck.py`), the linker pipeline (`tools/relink/`), `tools/match` and a few diagnostics |
 | `docs/` | how the gate, the link, DNAS and the compiler work, open questions, code conventions |
