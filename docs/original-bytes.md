@@ -30,7 +30,7 @@ information that the strip removed.
 
 | what | where | why it is copied | when developing `bn` |
 |---|---|---|---|
-| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `edclient.so`: 874, `player.so`: 4,797, `dbconvert.so`: 3,582, `pfsd`: 132) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
+| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `edclient.so`: 874, `player.so`: 4,797, `dbconvert.so`: 3,582, `mailer.so`: 1,518, `pfsd`: 132) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
 | `cpt.offset` of the `.compact_rel` header (4 B) | `tools/relink/compact_rel.py` | it is the file position of `.compact_rel` before the strip, so it depends on the size of the `.mdebug` (7,529,808 B in bn, 0x2cfc4 B before `.compact_rel` in `top.so`), which the strip removed and the binary does not keep; in the unstripped `player.so` it is the offset of the entries in the file | as above |
 
 ## 2. DNAS protection: data of Sony's protection tool
@@ -72,7 +72,8 @@ A module has its own list, `config/modules/<name>/assets.txt`, in the same forma
 `orig/modules/<name>.so` into `assets/modules/<name>/`. `player` has six (31,489 B): the EKBs, the device
 SAL and the security files that the OpenMG core installs on its first setup. `ispconf` has two (65,864 B):
 the pass phrase and the encrypted authentication data it gives `sceDNAS2Init`. `edclient` has four (112 B): the
-key, the two check values and the hash salt of the encryption of the saved ID.
+key, the two check values and the hash salt of the encryption of the saved ID. `mailer` has three (262,152 B): the
+mark that shows whether a password was decrypted well and the two tables between JIS X 0208 and UCS-2.
 
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into

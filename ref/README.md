@@ -166,6 +166,34 @@ The libraries are listed in alphabetical order of their directory.
     transfer the original has a `nop` before returning, so the return delay slot is not filled
     with the last instruction of the block.
 
+## libscemail-0.8.24 — Sony's fork of the Sylpheed mail client (mailer.so, GPL)
+
+- **Upstream**: none public. The version is that of the string "libscemail version 0.8.24" of the binary; the code is
+  Sylpheed (Hiroyuki Yamamoto, GPL 2 or later) of about 0.8.6, with fixes of later versions, up to some after 0.8.11.
+  Sony's source is not known. The tree was written from `sylpheed-0.8.9.tar.bz2` (sha256
+  `41ec30f7dcbed2d61d7f3803d58ded4ce3450a8b50d87c312595c68a9fc5c774`) and `sylpheed-0.8.2.tar.bz2` (sha256
+  `34f9a0986daf05e1a335318461533874052845e4b49e03c0ba67edd7c6933d57`; `unmime.c` and most of `codeconv.c` follow it),
+  the two releases used; some files are nearer to 0.8.6-0.8.8, from the same server. `COPYING` is that of 0.8.9.
+- **Build**: 32 units at `-O2 -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24`, asflags `-g2`. `config.h` is written by
+  hand: SSL, GPG, IPv6 and iconv are off.
+- **Lines**: the assertion messages hold the line numbers of Sony's files, which had no license header: they started at
+  the first `#include`. Here the header is kept and a `#line 1` after it gives the same numbers. Where Sony deleted
+  code, blank lines keep the rest in place.
+- **Deviations** from Sylpheed:
+  - the user interface, news, filters and actions are gone, not switched off (of GPG a few `#if USE_GPGME` blocks
+    remain);
+  - GLib is replaced by a small library of Sony's with the functions it needs, prefix `s_` instead of `g_`, simpler and
+    with other contracts (`slib.h`, `slist.c`, `snode.c`, `shash.c`, `sarray.c`, `sstring.c`, `smain.c`);
+  - the files are on a PFS partition: `pfsfile.c` has the `stdio` interface over the `scepfs*` calls;
+  - `encrypt_string` and `decrypt_string` for the passwords in the settings, the Japanese conversions of `codeconv.c`
+    with their own tables instead of libjconv, functions that build a message (`compose_build_mailmsg`), and callbacks
+    in place of the user interface: the progress of a sending, which can also stop it (`send.c`, `smtp.c`), the delivery
+    of a received message (`pop.c`) and the question for a password (`send.c`, `imap.c`);
+  - `md5.c` is Colin Plumb's MD5 (public domain) instead of the one of the GNU project, with the `md5_hex_digest` of
+    Sylpheed (GPL).
+- The files `slist.c`, `snode.c` and `smain.c` are named by the assertions; `sarray.c`, `shash.c`, `sstring.c`,
+  `pfsfile.c` and `scemail.c` have our names.
+
 ## postgresql-7.1.3 — libpq, the PostgreSQL client library (dbconvert.so)
 
 - **Upstream**: PostgreSQL 7.1.3, `postgresql-7.1.3.tar.gz` from `ftp.postgresql.org/pub/source/v7.1.3/` (sha256

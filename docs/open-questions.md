@@ -113,6 +113,17 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - `conv_option` has one flag, always 0 here, named after its effect. The `unk_04` of `conv_option` and of
   `conv_progress` are only ever set to 0; code that reads them would name them.
 
+## The mailer module
+
+- `PfsConvUri` (`src/modules/mailer/pfs.cpp`) needs the same `DeviceFormatter` as `mountMovie` of the movie module.
+  With a plain `char device[64]` only the stack slots of the two `file:` temporaries move, and `PfsSync` and
+  `PfsGetFreeByte`, in the same file, match only with the plain buffer: the original probably had it everywhere.
+- `l_TrimRe` and `l_TrimFw` (`src/modules/mailer/mailer.cpp`) use `p` without setting it when the subject has no
+  prefix. It works because the register of `p` still holds the text; a build that allocates registers in another
+  way needs `p = text`.
+- The natives that give the addresses or the date of a message and those that write one repeat their bodies
+  through macros; as inline functions they do not match.
+
 ## The download module
 
 - The include order and `ExtNone` give the original linkonce order, but other forms would give it too.

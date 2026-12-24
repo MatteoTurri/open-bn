@@ -1,0 +1,66 @@
+# Compilation units of mailer.so in .text order.
+# source | cflags | asflags | skip
+ref/gcc-2.95.2/crtstuff.c |  |  | 
+src/modules/mailer/amxmngr.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/config.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/data.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/datafolder.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/addrbook.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/mailer.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/pfs.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/syncobj.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/syncstatus.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/syncwait.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/threadbase.cpp | -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/thread.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/threadfolder.cpp | -Iref/small-fmt6 -DSN_TARGET_PS2 -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/threadrecv.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+src/modules/mailer/threadsend.cpp | -Iref/libscemail-0.8.24 -fno-exceptions -DNDEBUG |  | 
+ref/libscemail-0.8.24/scemail.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/folder.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/procmsg.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/procheader.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/prefs.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/prefs_common.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/account.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/utils.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/codeconv.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/compose.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/unmime.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/base64.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/socket.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/session.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/pop.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/mh.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/send.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/recv.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/imap.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/xml.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/procmime.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/pfsfile.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/prefs_account.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/md5.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/smtp.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/html.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/sarray.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/shash.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/slist.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/smain.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/snode.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+ref/libscemail-0.8.24/sstring.c | -g -DHAVE_CONFIG_H -Iref/libscemail-0.8.24 | -g2 | 
+src/modules/libgcc/libgcc_pure.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_fptodp.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_unpack_f.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/rt_opdel.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/rt_opnew.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/rt_opvdel.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/rt_opvnew.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/cp/tinfo.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+src/modules/libgcc/libgcc_eh.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DHAVE_GTHR_DEFAULT -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -fexceptions | -g -g1 | 
+src/modules/libgcc/fpbit_make_dp.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_pack_d.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+ref/gcc-2.95.2/cp/exception.cc | -Iref/gcc-2.95.2 -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g -fexceptions | -g2 | 
+ref/gcc-2.95.2/frame.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DHAVE_GTHR_DEFAULT -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+ref/gcc-2.95.2/cp/new.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/cp/tinfo2.cc | -G 0 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -g | -g2 | 
+ref/gcc-2.95.2/crtstuff_end.c |  |  |

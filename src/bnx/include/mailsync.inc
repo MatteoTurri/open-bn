@@ -48,7 +48,7 @@ stock sort_messages(folder, key, order, &index)
     return ret;
 }
 
-/* Reads the list of folder again; returns the result of the folder thread. */
+/* Has the list of folder read, if it is not in memory; returns the result of the folder thread. */
 stock update_message_list(folder)
 {
     new ret;

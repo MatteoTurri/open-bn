@@ -29,7 +29,7 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `edclient` | 160,408 | encrypted DNAS2 regions (`__sce_dnas2_symbol7*`, `sceDNAS2KakinEncrypt`/`Decrypt`), used to encrypt the saved ID |
 | `movie` | 246,712 | |
 | `dbconvert` | 550,024 | the conversion of the photo, music and movie databases from PostgreSQL to SQLite |
-| `mailer` | 771,440 | |
+| `mailer` | 771,440 | the mail program: folders, messages, address book, POP3 and SMTP, on a fork of the Sylpheed mail client |
 | `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand`; not stripped |
 | `atokcodeconv` | 216,744 | ATOK engine (JustSystems): code conversion; no `FuncTable` |
 | `atok12engine` | 2,514,788 | ATOK engine (JustSystems): the conversion engine; no `FuncTable` |
@@ -176,9 +176,9 @@ In a module with DNAS regions the link encrypts them after the strip (`tools/rel
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie` and `dbconvert`
-are decompiled. The other three modules are still to be decompiled: `mailer` and the ATOK engine
-(`atokcodeconv`, `atok12engine`). The scripts already name the natives of each library after its module
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie`, `dbconvert`
+and `mailer` are decompiled. The other two modules, those of the ATOK engine (`atokcodeconv`, `atok12engine`), are
+still to be decompiled. The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
@@ -193,6 +193,7 @@ are decompiled. The other three modules are still to be decompiled: `mailer` and
 | `player` | 2 | 2,468 (972,468 B) | 2,470 functions, 972,888 B | 2,470 (972,888 B) | 0 | 2,160 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `movie` | 459 | 120 (63,120 B) | 579 functions, 188,888 B | 579 (188,888 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit and the linkonce copies |
 | `dbconvert` | 588 | 263 (116,832 B) | 851 functions, 371,912 B | 851 (371,912 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `mailer` | 1,001 | 262 (113,736 B) | 1,263 functions, 374,836 B | 1,263 (374,836 B) | 0 | 1,952 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -391,6 +392,26 @@ of `libsqlite.a` and `libpq.a` came in two passes: `units.txt` keeps that order.
 The names of the static functions of `dbconvert.cpp` are ours; the exported ones are Sony's, spelling included
 (`BeginTransctionDB`). All 851 functions match and the linked `dbconvert.so` has the original SHA1
 `ff9afe5e10a9c60e42bdf5c155ea9247540337b5`.
+
+### `mailer`
+
+`mailer.so` is the mail program behind the pages of `src/bnx/mailer/`; `src/bnx/include/mailer.inc` describes its
+natives. Sony's C++ part, in `src/modules/mailer/`:
+
+- `mailer.cpp`: `Init`/`Exit`, `FuncTable` and the natives, with `amxmngr.cpp` for their arguments;
+- `config.cpp`: the settings and the encrypted passwords; `datafolder.cpp`: the folders and their messages, with
+  `data.cpp` for the one object of each; `addrbook.cpp`: the address book;
+- `threadbase.cpp`, `threadfolder.cpp`, `threadrecv.cpp`, `threadsend.cpp`, `thread.cpp`: the threads that work on
+  the folders, receive and send, so that the pages do not wait;
+- `syncobj.cpp`, `syncstatus.cpp`, `syncwait.cpp`: mutexes, conditions and read-write locks (not implemented: every
+  operation fails), and lists of them that are locked together;
+- `pfs.cpp`: the partition of the mail data.
+
+Below it is `libscemail` (`ref/libscemail-0.8.24`), Sony's fork of the mail client Sylpheed without the user
+interface. It has the IMAP code too, but the pages offer only POP3. The rest is libgcc.
+
+The functions of the natives have the names of `FuncTable` with `n_` in front. All 1,263 functions match and the
+linked `mailer.so` has the original SHA1 `fa1eca45af09808124b56be16c9c56b9cab55b04`.
 
 ### `player`
 
