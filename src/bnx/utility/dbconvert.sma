@@ -12,8 +12,8 @@
 
 /* The status of dbconvGetStatus. */
 const CONV_RUNNING = 0;
-const CONV_DONE = 2;
-const CONV_TOO_MANY_RECORDS = -2; /* a database has over 100000 records */
+const CONV_RECORDS_IN_BOTH = 2; /* a table has records in both the old database and the new one */
+const CONV_TOO_MANY_RECORDS = -2; /* a table has over 100000 records */
 
 /* The natives of the dbconvert library (dbconvert.so): the conversion of the databases. */
 #pragma library "dbconvert"
@@ -21,7 +21,8 @@ native dbconvStart();
 /*
  * database is the number of the database being converted, from 1; tables the number of tables of all the
  * databases; table_percent the part of the current table already converted. status is CONV_RUNNING while the
- * conversion runs, then its result (CONV_DONE, CONV_TOO_MANY_RECORDS or another negative value: failed).
+ * conversion runs, then its result: 1 converted, CONV_RECORDS_IN_BOTH, 3 the last table had no records or
+ * could not be read, CONV_TOO_MANY_RECORDS or another negative value: failed.
  */
 native dbconvGetStatus(&database, &tables, &table_percent, &status);
 native dbconvDestroy();
@@ -189,8 +190,9 @@ main()
     wait_ms(500);
     close_dialog(dialog);
     SystemCommand(SYSCMD_BUSY, 0);
-    if (status == CONV_DONE)
+    if (status == CONV_RECORDS_IN_BOTH)
     {
+        /* the message says that the content added with the old version cannot be updated */
         new ok_label[32];
         get_tag_attr("TEXT", "msgutil_db_convert_complete", "value", msg, 64);
         get_tag_attr("TEXT", "msgutil_common_ok", "value", ok_label, 32);
