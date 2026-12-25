@@ -1,0 +1,3 @@
+# What the link of atok12engine.so (tools/relink/link_module.sh, docs/modules.md) has less than that of every
+# module: one `key value` per line. The original has no DT_SONAME.
+soname no

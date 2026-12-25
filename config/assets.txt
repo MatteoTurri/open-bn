@@ -4,7 +4,7 @@
 # as the body of a C initializer (`0x.., 0x.., ...`), included by the source with
 # `#include "../assets/<file>"`. It runs before the gate (`make check`) and tools/match.
 #
-# name | address | bytes | sha1 | file in assets/ [| bytes of an element: 1 (default), 2 or 4]
+# name | address | bytes | sha1 | file in assets/ [| bytes of an element: 1 (default), 2 or 4, or `names`]
 #
 # RSA public keys (DER SubjectPublicKeyInfo, 1024 bits) and 128-byte blobs of the DNAS2
 # signature verifiers, treated as assets. Every DNAS2 row is named <unit>_<role>: the unit that

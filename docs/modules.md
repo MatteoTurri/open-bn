@@ -147,7 +147,7 @@ and do not fail the gate (for bn, whose universe is complete, they do). The iden
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
 A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
-(`docs/original-bytes.md`; `player`, `ispconf`, `edclient`, `mailer` and `atokcodeconv` have some).
+(`docs/original-bytes.md`; `player`, `ispconf`, `edclient`, `mailer`, `atokcodeconv` and `atok12engine` have some).
 One thing of bn is off for modules: the orphan linkonce copies, which depend on bn's linkonce
 region after `crtstuff_end`. A module with DNAS regions of its own (`edclient`) has their list in
 `config/modules/<name>/dnas2_regions.txt`: its functions are compared with the decrypted image, as for bn
@@ -171,16 +171,15 @@ The link (`tools/relink/link_module.sh`) is the `g++ -shared` line with ld 2.9EE
 fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 `tools/relink/compact_rel.py`, for the same reason as for bn (`docs/original-bytes.md`).
 A module linked differently has `config/modules/<name>/link.txt` (`soname`, `version-script`,
-`crt no`, `strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player`, `edclient` and
-`atokcodeconv` have one.
+`crt no`, `strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player`, `edclient`,
+`atokcodeconv` and `atok12engine` have one.
 In a module with DNAS regions the link encrypts them after the strip (`tools/relink/dnas_protect.py`).
 
 ## State
 
 `top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie`, `dbconvert`,
-`mailer` and `atokcodeconv` are decompiled. The last module, the engine of ATOK (`atok12engine`), is still to be
-decompiled. The scripts already name the natives of each library after its module
-(`src/bnx/include/<library>.inc`, `docs/scripts.md`).
+`mailer`, `atokcodeconv` and `atok12engine`, all the modules, are decompiled. The scripts already name the natives
+of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
 |---|---:|---:|---:|---:|---:|---|
@@ -196,6 +195,7 @@ decompiled. The scripts already name the natives of each library after its modul
 | `dbconvert` | 588 | 263 (116,832 B) | 851 functions, 371,912 B | 851 (371,912 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `mailer` | 1,001 | 262 (113,736 B) | 1,263 functions, 374,836 B | 1,263 (374,836 B) | 0 | 1,952 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `atokcodeconv` | 13 | 0 | 13 functions, 7,080 B | 13 (7,080 B) | 0 | |
+| `atok12engine` | 3,568 | 60 (22,732 B) | 3,628 functions, 1,612,428 B | 3,628 (1,612,428 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -430,6 +430,39 @@ up `sjis2ucs`, `ucs2sjis`, `euc2ucs` and `ucs2euc` and gives the first two to th
   longer paths of the sources, and the rest depends on the names of the tables.
 - The names of the functions are JustSystems' (`.dynsym`), those of the tables ours. The 25 tables are assets
   (`config/modules/atokcodeconv/assets.txt`), except the short list of pairs of `ucs2sjis.c`.
+
+### `atok12engine`
+
+`atok12engine.so` has 1,620,704 B of `.text`, 209,296 B of `.rodata`, 70,000 B of `.data` and 152,016 B of exception
+tables, base address `0x5ffe0000`, SHA1 `6085b16efd5bc5fe3815b76faf616688fb552141` when linked. It is ATOK 12, the input
+method of JustSystems, in C++: it turns what the user types into kana, finds the words in the dictionaries, divides the
+reading into phrases and chooses how each one is written, and learns from what the user accepts. `src/ime/atok.c` is its
+only client.
+
+- It is compiled without optimization (`-O0`) and linked without a `DT_SONAME`
+  (`config/modules/atok12engine/link.txt`).
+- 201 units in `src/modules/atok12engine/`, and 12 of libgcc. Each object has a CIE of its own in `.eh_frame`, which
+  proves where every unit begins and ends. The names of the functions and of the classes are JustSystems' (`.dynsym`),
+  those of the files, the fields and the constants ours. `tango.cpp` and `cnvconst.cpp` have no code: their places are
+  known, their names are guesses, the first one from the alphabetical order of the files around it.
+- 30 tables, 130,425 B, are assets (`config/modules/atok12engine/assets.txt`): the words that the dictionary handles
+  apart, the attached words of the standard and of the colloquial language, the kanji of each radical, the tables of
+  the keys and of the romaji, and what a new dictionary begins with.
+- `/* NOTE: bug: ... */` marks the defects of the original that have an effect.
+
+Where to begin:
+
+| file | what it explains |
+|---|---|
+| `atokengineattach.cpp` | the functions that a client calls, and in which order |
+| `atokcepacket.h` | the packet of a call: its arguments and its results |
+| `cmanager.h`, above `class CManager` | a session: which file has what, from a key to the screen |
+| `kanmtransproc.cpp`, `kantransmain.cpp` | the way of a key, and the function that it has in each state |
+| `sepamain.cpp`, above `CAnalysis::sepamain()` | the analysis: how a reading is divided into phrases |
+| `siji.cpp`, above `CSiji::Entry()` | how a word is chosen by what a pointing word ("this", "that") stands for |
+| `kakuteiall.cpp`, above `ZenkakuteiProc()` | what happens when the user decides a text |
+| `gakumain.cpp`, `cdecisionhistory.cpp` | what is learnt, and the history of the decided texts |
+| `dicset.cpp`, `dicmanager.cpp`, `dicfile.cpp` | the dictionaries: a set of them, the manager, a file |
 
 ### `player`
 
