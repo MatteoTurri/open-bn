@@ -6,6 +6,7 @@
 #define ATOK12ENGINE_ATOKOPENPARM_H
 
 #include "autoappend.h"
+#include "clientconst.h"
 
 /* The value of a setting that is not given: it keeps its default. */
 #define OPENPARM_NONE_BYTE 0xFF
@@ -15,6 +16,7 @@
 /* ATOKOPENPARM::keyboard. The clients for the PC-98 give the type that Windows knows. */
 #define KEYBOARD_101 0
 #define KEYBOARD_AX 1
+#define KEYBOARD_106 2 /* the Japanese one, as any other number that is not here */
 #define KEYBOARD_AX_13 13
 #define KEYBOARD_J3100 14
 #define KEYBOARD_J3100_15 15
@@ -100,7 +102,7 @@ struct ATOKOPENPARM {
 	/* 0x09C */ unsigned short ruleAsterisk;
 	/* 0x09E */ unsigned short verticalKeysOn;
 	/* 0x0A0 */ unsigned short unityOn;
-	/* unityFlags, one field for each HYKTYPE_*. */
+	/* unityFlags, one field for each HYKTYPE_KANA...: HYKTYPE_HAN, HYKTYPE_ZEN, or 0. */
 	/* 0x0A2 */ unsigned short unityKana;
 	/* 0x0A4 */ unsigned short unityAlpha;
 	/* 0x0A6 */ unsigned short unityDigit;

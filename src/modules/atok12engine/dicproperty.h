@@ -6,21 +6,15 @@
 #define ATOK12ENGINE_DICPROPERTY_H
 
 #include "autoappend.h"
+#include "clientconst.h"
 #include "hyokimode.h"
 #include "memutil.h"
 
-/* The sets of dictionaries. */
-#define DICSET_KOSU 10
-#define DICSET_ASSIST_KOSU 4
+#define DICSET_ASSIST_KOSU 4 /* the assistant dictionaries of a set */
 #define DICSET_TITLE_SIZE 67
 
 /* The longest name of a file, of a user or of a host. */
 #define DICSET_NAME_MAX 260
-
-/* tagDICSETMODE::aiGaku: whether the words that go together (kyoki) are learnt. */
-#define AIGAKU_NONE 0
-#define AIGAKU_SURE 1 /* only if a known pair chose the word (CATSET_KYOKI), or two nouns with nothing between them */
-#define AIGAKU_ALL 2
 
 /* The files of a set. */
 struct tagDICFILESET {

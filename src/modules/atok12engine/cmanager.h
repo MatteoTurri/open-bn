@@ -7,7 +7,9 @@
 
 #include "atokcepacket.h"
 #include "cconvertengine.h"
+#include "clientconst.h"
 #include "cromakana.h"
+#include "customdata.h"
 
 struct ATOKOPENPARM;
 class CAbbrev;
@@ -63,14 +65,6 @@ struct HTBL2;
 /* CManager::beepReq */
 #define CMREQ_BEEP 1
 
-/* CManager::rotMode: the kind of input. For the client 3 and 4 are the other way round: ROTMODE_CLIENT_*. */
-#define ROTMODE_KANJI 1
-#define ROTMODE_HANKAKU 2
-#define ROTMODE_KIGOU 3
-#define ROTMODE_CODE 4
-#define ROTMODE_CLIENT_CODE 3
-#define ROTMODE_CLIENT_KIGOU 4
-
 /* CManager::codeMode */
 #define CODEMODE_JIS 0
 #define CODEMODE_SJIS 1
@@ -110,59 +104,10 @@ struct HTBL2;
 #define PACK_RECONVERT 16 /* the client is to give the text to convert again */
 #define PACK_ASK_HISTORY 17 /* the client is to give its history of the words: CManager::resultKind */
 
-/* CManager::guide */
-#define GUIDE_NONE 0xFFFF
-#define GUIDE_CODE 2
-#define GUIDE_KIGOU 3
-/* The client shows a window or a menu. */
-#define GUIDE_APPEND_WORD 0x4000 /* the user adds a word to the dictionary */
-#define GUIDE_DIC_FILE 0x4001    /* the user works on the files of the dictionaries */
-#define GUIDE_MENU_MODE 0x4002   /* the menu of the modes of input */
-#define GUIDE_DELETE_WORD 0x4003 /* the question of STATUS_DELETE_WORD */
-/* These leave the previous message as it is: DspAddrSSub(). */
-#define GUIDE_MENU 0x2000 /* all the menus together */
-#define GUIDE_MENU_CONVERSION 0x2001
-#define GUIDE_MENU_ROMAJI 0x2002
-#define GUIDE_MENU_MOJI 0x2003
-#define GUIDE_MENU_KOUGO 0x2004
-#define GUIDE_MENU_KUTOTEN 0x2006
-#define GUIDE_MENU_OKURIGANA 0x2008
-#define GUIDE_MENU_CODE 0x2009
-#define GUIDE_MENU_HAN 0x200A
-#define GUIDE_MENU_COMPOSITION 0x200C
-#define GUIDE_MENU_KOHO 0x200D
-#define GUIDE_MENU_GUIDE 0x200E
-#define GUIDE_MENU_DIC 0x2010
-#define GUIDE_MENU_AMET 0x2011
-#define GUIDE_MENU_OPERATION 0x2013
-#define GUIDE_MENU_HELP 0x2014
-#define GUIDE_MENU_REREAD 0x2015
-#define GUIDE_KOHO 0x8000 /* the list of the candidates */
-#define GUIDE_KOHO_ALL 0x8001 /* the list with all the candidates */
-#define GUIDE_KOHO_AGAIN 0x8010 /* the same list again */
-#define GUIDE_KOHO_END 0x8011 /* the list goes away, but the candidates stay */
-
 /* CManager::kanaLockReq */
 #define KANALOCK_ON 0x10
 #define KANALOCK_OFF 0x20
 #define KANALOCK_SWITCH 0x100 /* on if it is off, off if it is on */
-
-/* CManager::dispFlags: what has changed on the screen */
-#define DISPFLAG_TEXT 0x0001 /* the text being typed */
-#define DISPFLAG_ATTR 0x0002
-#define DISPFLAG_CURSOR 0x0004
-#define DISPFLAG_CURSOR_TAIL 0x0008 /* CManager::cursorTail */
-#define DISPFLAG_DECIDE 0x0010 /* a text is decided */
-#define DISPFLAG_NOTE 0x0040 /* the notes on the text */
-#define DISPFLAG_ERROR 0x0080
-#define DISPFLAG_MODE 0x0100
-#define DISPFLAG_SYSLINE 0x0200
-#define DISPFLAG_SYSLINE_GONE 0x0400 /* SYSLINE::gone */
-/* These are only for the client, in _tagATOKCEPACKET. */
-#define DISPFLAG_KOHO_OPEN 0x1000 /* the list of the candidates (GUIDE_KOHO) is to be shown */
-#define DISPFLAG_KOHO_CLOSE 0x2000 /* the list of the candidates goes away */
-#define DISPFLAG_KOHO_CHANGE 0x4000 /* the list of the candidates is another one */
-#define DISPFLAG_STATE 0x8000 /* _tagATOKCEPACKET::modeStateNo */
 
 /* CManager::undoState, reverseUndoState */
 #define UNDO_NONE 0
@@ -231,19 +176,6 @@ struct HTBL2;
 #define ALPNUMSIG_SIGN 0x0004
 #define ALPNUMSIG_ALL (ALPNUMSIG_ALPHA | ALPNUMSIG_DIGIT | ALPNUMSIG_SIGN)
 
-/* The modes of kana, one bit for each: CheckAttrKind(). */
-#define CHARKIND_HIRAGANA 0x01
-#define CHARKIND_KATAKANA 0x02
-#define CHARKIND_ALPHA 0x04
-#define CHARKIND_KATAKANA_HAN 0x08
-#define CHARKIND_ALPHA_HAN 0x10
-#define CHARKIND_ALL 0x1F
-
-/* CManager::romajiBackMode */
-#define ROMAJIBACK_EIJI 2 /* also turns on the English words: CConvertEngine::eijiOn */
-
-#define INPUT_MAX_DEFAULT 100 /* CManager::inputMax: also the most that the client can ask for */
-
 /* The tables of the keys (AMET): CManager::ametOn. */
 #define AMET_MAX 10
 
@@ -257,20 +189,6 @@ struct HTBL2;
 #define STATUSKEY_T 1
 #define STATUSKEY_S 2
 
-/* CManager::kutoutenHenkanKinds, in the order of spkgtbl */
-#define KUTOHENKAN_ALL 0x0F
-#define KUTOHENKAN_KUTEN 0x01  /* the full stop */
-#define KUTOHENKAN_TOUTEN 0x02 /* the comma */
-#define KUTOHENKAN_QUESTION 0x04
-#define KUTOHENKAN_EXCLAMATION 0x08
-
-/* CManager::recKutoutenRules */
-#define RECKUTO_ALL 0x0F
-#define RECKUTO_KUTEN 0x01  /* the full stop */
-#define RECKUTO_TOUTEN 0x02 /* the comma */
-#define RECKUTO_NAKAGURO 0x04 /* the dot in the middle */
-#define RECKUTO_CHOUON 0x08 /* the mark of a long vowel */
-
 /* CManager::cursorFlags */
 #define CURSORFLAG_COLUMN 0x0002 /* the cursor after the text has a column of its own */
 
@@ -279,41 +197,11 @@ struct HTBL2;
 /* CManager::setALchkCX(), setAXchkCX(): added to `range`, the value changes only if chkstatus() is not 1 (no text). */
 #define SETRANGE_IDLE 0x0100
 
-/* The attribute of the characters, for the client: setCharAttribute(). */
-#define CHARATTR_HIRAGANA 1
-#define CHARATTR_KATAKANA 2
-#define CHARATTR_ALPHA 3
-#define CHARATTR_KATAKANA_HAN 4
-#define CHARATTR_ALPHA_HAN 5
-#define CHARATTR_FIXED_HIRAGANA 6
-#define CHARATTR_FIXED_KATAKANA 7
-#define CHARATTR_FIXED_ALPHA 8
-#define CHARATTR_FIXED_KATAKANA_HAN 9
-#define CHARATTR_FIXED_ALPHA_HAN 10
-#define CHARATTR_DIRECT 11 /* grphMode */
-#define CHARATTR_DIRECT_HAN 12
-
 /* GetExpectInputModeKanaState(): whether the mode takes kana from the keyboard; ANY = the kana lock does not matter */
 #define KANASTATE_NO 0
 #define KANASTATE_YES 1
 #define KANASTATE_ANY 2
 
-/* The part of the table of the keys that is for a state (FngStateBitToFkeyIndexTbl). */
-struct FKEYINDEX {
-	unsigned short start;
-	unsigned short end;
-};
-
-#define FKEYASSIGN_KEY_MAX 4
-
-/* The keys of a function. */
-struct FKEYASSIGN {
-	unsigned short key[FKEYASSIGN_KEY_MAX]; /* KEYCODE_* */
-	unsigned short fno; /* FNO_* */
-};
-
-#define FKEYINDEX_MAX 16
-#define FKEYASSIGN_MAX 800
 #define VFKEYASSIGN_MAX 32
 #define VFKEYASSIGN_KOSU 2 /* how many are in use */
 
@@ -389,7 +277,7 @@ struct ATOKMAPMEM {
 	unsigned char unk_4A7C[2];
 	KEYTOP keyTop[KEYTOP_KOSU];
 	tag_RomaKanaInfo romaKana;
-	unsigned char kutouten; /* KUTOUTEN_* of cromakana.h */
+	unsigned char kutouten; /* KUTOUTEN_* of clientconst.h */
 	unsigned char unk_6F49[0x8B];
 	int romajiOnly; /* no input by kana */
 };
@@ -1430,7 +1318,7 @@ public:
 	unsigned short kanaLockReq; /* KANALOCK_* */
 	unsigned short statusKeyKind; /* STATUSKEY_*: the key is one of tKeyCode or of sKeyCode, or 0 */
 	/* The text being typed, for the client. */
-	unsigned char dispYomiAttr[0xCC]; /* DISPCOL_* of each character of the reading: syscolor.h */
+	unsigned char dispYomiAttr[0xCC]; /* DISPCOL_* of each character of the reading: clientconst.h */
 	unsigned long dispYomiPos[BUNSETU_MAX + 1]; /* where the phrases begin in the reading */
 	unsigned long dispTextPos[BUNSETU_MAX + 1]; /* where the phrases begin in packDispText */
 	/* The phrases of the text that is decided: where they begin, and their attributes. */

@@ -6,6 +6,7 @@
 #ifndef ATOK12ENGINE_CCONVERTENGINE_H
 #define ATOK12ENGINE_CCONVERTENGINE_H
 
+#include "clientconst.h"
 #include "htbl2.h"
 #include "issonant.h"
 #include "kakkocnv.h"
@@ -59,26 +60,10 @@ struct CAT_GAK {
 #define PARAMODE_NEXT 2   /* the phrase that is there already, for its next candidates */
 #define PARAMODE_KUGIRI 3 /* the user has changed where the phrase ends (kugiri) */
 
-/* CConvertEngine::komagireMode */
-#define KOMAGIRE_AUTO 0  /* only if the phrase is likely to go on; with 1, always */
-#define KOMAGIRE_FORCE 2 /* for CManager::KomagireFuzokugo(): also if the phrase has taken some already */
-
 /* CConvertEngine::recMode */
 #define RECMODE_CORRECT 1 /* correct the typing errors */
 #define RECMODE_CLEAR 2
 #define RECMODE_JUMP 3 /* look for the place where there can be a typing error */
-
-/* CConvertEngine::recRomajiRules: the errors in the letters that are corrected */
-#define RECROMAJI_LONG 0x01 /* a long vowel with a kana too much, or without its "u" */
-#define RECROMAJI_SMALL_TU 0x02 /* two small "tu" */
-#define RECROMAJI_N 0x04 /* an "n" too much or too few */
-#define RECROMAJI_ALL 0x07
-
-/* CConvertEngine::recKanaRules: the errors that are corrected when the keys give kana */
-#define RECKANA_DAKUTEN 0x01 /* the two marks, dakuten and handakuten */
-#define RECKANA_TU 0x02 /* "tu" and its small form */
-#define RECKANA_WA 0x04 /* "wa" and "wo" */
-#define RECKANA_ALL 0x0F
 
 /* CConvertEngine::preGaku: the phrase before the reading */
 #define PREGAKU_CAT 1  /* its word was changed: the category is to be learnt */
@@ -88,18 +73,6 @@ struct CAT_GAK {
 #define PREKAKU_NONE 0
 #define PREKAKU_WORD 1
 #define PREKAKU_YOMI 2 /* only its reading: its word is not of the dictionaries in use, or these have changed */
-
-/* The attributes of a character of the reading (yomi). */
-#define YOMI_HIRAGANA 0x01
-#define YOMI_KATAKANA 0x02
-#define YOMI_ALPHA 0x04 /* write the letters that were typed */
-#define YOMI_HAN 0x08   /* half-width */
-#define YOMI_FIXED 0x10 /* typed as it is: not to be converted */
-#define YOMI_DIRECT 0x20 /* the character itself was given, not the key of a letter or of a kana */
-#define YOMI_TENKEY 0x40
-#define YOMI_DIGIT 0x80
-#define YOMI_MASK 0x1F
-#define YOMI_FIXED_ALPHA (YOMI_FIXED | YOMI_ALPHA) /* a letter that stays as it is */
 
 /* How a character of the reading was typed. */
 #define YOMISTATE_CAPS 0x01
@@ -123,51 +96,7 @@ struct CAT_GAK {
 /* CConvertEngine::newRomajiPos and the like: the character has no letter of its own, it goes with the one before */
 #define ROMAKANAPOS_NONE 0xFF
 
-/* CConvertEngine::henkanMode: what the conversion (henkan) makes of the reading */
-#define HENKANMODE_BUNSETU 0 /* phrases, one after another */
-#define HENKANMODE_FUKUGO 1  /* a compound word (fukugo) */
-#define HENKANMODE_AUTO 2    /* phrases, while the user types */
-
-/* CConvertEngine::fukugoKind */
-#define FUKUGO_ALL 0
-#define FUKUGO_JINMEI 1 /* the names of people (jinmei) */
-#define FUKUGO_CHIMEI 2 /* the names of places (chimei) */
-
-/* CConvertEngine::kouseiJyoshi */
-#define KOUSEIJYOSHI_ALL 0x0F
-
-/* CConvertEngine::kouseiBuntai (buntai = style) */
-#define KOUSEIBUNTAI_NONE 0
-#define KOUSEIBUNTAI_CHANGE 1 /* show where the style changes */
-#define KOUSEIBUNTAI_KEITAI 2 /* show what is in the polite style (keitai) */
-#define KOUSEIBUNTAI_JOUTAI 3 /* show what is in the plain style (joutai) */
-
-/* CConvertEngine::kouseiRanuki */
-#define KOUSEIRANUKI_NONE 0
-#define KOUSEIRANUKI_SHOW 1
-#define KOUSEIRANUKI_CORRECT 2
-
-/* CConvertEngine::kouseiCode */
-#define KOUSEICODE_USER_DEFINED 0x01 /* KIND_* of issonant.h */
-#define KOUSEICODE_NOT_JIS 0x02
-#define KOUSEICODE_NOT_SJIS 0x04
-#define KOUSEICODE_ALL 0x07
-
-/* CConvertEngine::atoHenkanKoho: the forms of the reading that are candidates too */
-#define ATOKOHO_HIRAGANA 0x01
-#define ATOKOHO_KATAKANA 0x02
-#define ATOKOHO_ALPHA_ZEN 0x04
-#define ATOKOHO_KATAKANA_HAN 0x08
-#define ATOKOHO_ALPHA_HAN 0x10
-#define ATOKOHO_ALL 0x1F
-
-/* CConvertEngine::keyTopKoho: the same for the characters on the other face of the keys */
-#define KEYTOPKOHO_HAN 0x01
-#define KEYTOPKOHO_ZEN 0x02
-#define KEYTOPKOHO_ALL 0x03
-
 #define JIKOHOTBL_MAX 300
-#define JIKOHOTEXT_SIZE 2900
 
 #define READING_MAX 200 /* characters of a reading */
 #define ROMAJI_MAX 300  /* letters */

@@ -6,44 +6,8 @@
 #ifndef ATOK12ENGINE_CROMAKANA_H
 #define ATOK12ENGINE_CROMAKANA_H
 
-#define ROMA_LEN_MAX 4 /* the letters of a pair */
-#define KANA_LEN_MAX 6 /* the kana of a pair */
-
-#define ROMAKANA_PAIR_MAX 550
-#define ROMAKANA_TEXT_MAX 3300
-#define ROMAKANA_INDEX_KOSU 96
-
-/*
- * Some letters and their kana: they are in tag_RomaKanaInfo::text, one after the other. The pairs are in the order of
- * their letters, and no one begins with all the letters of another one.
- */
-struct tag_RomaKanaPair {
-	unsigned short pos; /* of the letters; the kana come after them */
-	unsigned char romaLen;
-	unsigned char kanaLen;
-};
-
-/* tag_RomaKanaInfo::flags */
-#define ROMAKANA_DEFAULT 0x00000001 /* an empty table becomes the default one: CRomaKana::Init() */
-#define ROMAKANA_IGNORE_CASE 0x00000002
-#define ROMAKANA_FORMER 0x01000000 /* some kana are former ones: CRomaKanaA::ConvertFormerKana() */
-
-/*
- * The marks that a pair can have among its letters. ROMAMARK_OTHER: the letter before it does not make a kana with the
- * next one; if the pair has a letter after the mark, the next one must be that.
- */
-#define ROMAMARK_SHIFT 0x1D  /* the next letter was typed with the shift key */
-#define ROMAMARK_OTHER 0x1E
-#define ROMAMARK_DOUBLE 0x1F /* the letter before it was typed twice; the second one stays for the next kana */
-
-struct tag_RomaKanaInfo {
-	/* 0x0000 */ unsigned long num;
-	/* 0x0004 */ unsigned long flags;
-	/* By the first letter, from the space on: its first pair << 16 | the number of its pairs. */
-	/* 0x0008 */ unsigned long index[ROMAKANA_INDEX_KOSU];
-	/* 0x0188 */ tag_RomaKanaPair pair[ROMAKANA_PAIR_MAX];
-	/* 0x0A20 */ unsigned short text[ROMAKANA_TEXT_MAX];
-}; /* size = 0x23E8 */
+#include "clientconst.h"
+#include "customdata.h"
 
 /* RomaToKana(): the options. */
 #define ROMATOKANA_END 0x01  /* no other letter comes: the last ones are given too */
@@ -102,13 +66,6 @@ struct RMKN_TBL {
 #define ROMARULE_SMALL_YA 0x02    /* yA */
 #define ROMARULE_SMALL_TU 0x04    /* tU */
 #define ROMARULE_SMALL_TU_Z 0x08  /* Z */
-
-/* CRomaKanaA::AddOldKutouten(): the signs of punctuation (kutouten) that are given, instead of those of the keys. */
-#define KUTOUTEN_NAKAGURO 0x01 /* the dot in the middle, for '/' */
-#define KUTOUTEN_KAGI 0x02     /* the brackets (kagikakko), for '[' and ']' */
-#define KUTOUTEN_KUTEN 0x04    /* the full stop, for '.' */
-#define KUTOUTEN_TOUTEN 0x08   /* the comma, for ',' */
-#define KUTOUTEN_ALL 0x0F
 
 class CRomaKana {
 public:

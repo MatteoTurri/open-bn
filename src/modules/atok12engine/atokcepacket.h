@@ -5,8 +5,12 @@
 #ifndef ATOK12ENGINE_ATOKCEPACKET_H
 #define ATOK12ENGINE_ATOKCEPACKET_H
 
+#include "clientconst.h"
+
+#ifdef __cplusplus
 class CConvertEngine;
 class CManager;
+#endif
 struct HTBL;
 struct HTBL2;
 struct SYSLINE;
@@ -308,18 +312,18 @@ struct _tagATOKCEPACKET {
 	/* 0x0B4 */ unsigned short *sysText;
 	/* 0x0B8 */ unsigned short *sysAttr;
 	/* 0x0BC */ unsigned short *errText;
-	/* 0x0C0 */ SYSLINE *sysLine;
-	/* 0x0C4 */ HTBL2 *bunsetu; /* CConvertEngine::bunsetu */
+	/* 0x0C0 */ struct SYSLINE *sysLine;
+	/* 0x0C4 */ struct HTBL2 *bunsetu; /* CConvertEngine::bunsetu */
 	/* 0x0C8 */ const unsigned short *cmntText; /* CCmntString: the comments */
 	/* 0x0CC */ const short *cmntPos;
 	/* 0x0D0 */ unsigned short *cmntGuideOn; /* CManager::cmntGuideOn and the fields after it */
-	/* 0x0D4 */ HTBL *jikoho; /* CConvertEngine: the candidates */
+	/* 0x0D4 */ struct HTBL *jikoho; /* CConvertEngine: the candidates */
 	/* 0x0D8 */ unsigned short *jikohoText;
-	/* 0x0DC */ HTBL2 *decideBunsetu; /* CConvertEngine: the phrases that are decided */
+	/* 0x0DC */ struct HTBL2 *decideBunsetu; /* CConvertEngine: the phrases that are decided */
 	/* 0x0E0 */ unsigned short *complWord; /* CManager::complWord */
 	/* 0x0E4 */ void *unk_E4[5];
-	/* 0x0F8 */ CConvertEngine *engine;
-	/* 0x0FC */ CManager *manager;
+	/* 0x0F8 */ struct CConvertEngine *engine;
+	/* 0x0FC */ struct CManager *manager;
 	/* The arguments and the results of most calls. */
 	/* 0x100 */ unsigned short ax;
 	/* 0x102 */ unsigned short bx;

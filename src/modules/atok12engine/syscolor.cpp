@@ -4,18 +4,19 @@
  */
 
 #include "consthin.h"
+#include "clientconst.h"
 #include "syscolor.h"
 
-short InputHenCol = 0;
-short HenBunCol = 1;
-short HenkanCol = 2;
-short MihenBunCol = 3;
-short InputHenCurCol = 5;
-short KoteiCol = 6;
-short KoteiCurCol = 7;
-short KoteiBunCol = 8;
-short CommentBunCol = 9;
-short CommentCol = 10;
+short InputHenCol = DISPCOL_INPUT;
+short HenBunCol = DISPCOL_HENBUN;
+short HenkanCol = DISPCOL_HENKAN;
+short MihenBunCol = DISPCOL_MIHENBUN;
+short InputHenCurCol = DISPCOL_INPUT_CUR;
+short KoteiCol = DISPCOL_KOTEI;
+short KoteiCurCol = DISPCOL_KOTEI_CUR;
+short KoteiBunCol = DISPCOL_KOTEIBUN;
+short CommentBunCol = DISPCOL_COMMENTBUN;
+short CommentCol = DISPCOL_COMMENT;
 
 short SysLineBackCol = 16;
 short CodHenCol = 17;

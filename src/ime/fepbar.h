@@ -8,7 +8,7 @@
 struct TextIMMouse;
 
 /* Input modes (fepbar_select_mode, fepbar_disp_mode): a row of five conversion modes, the same
- * five with fixed input, and two more in a third row. */
+ * five with fixed input, and two more in a third row, with the alphanumeric icons. */
 #define FEPBAR_MODE_DIRECT (-1)  /* conversion off */
 enum {
 	FEPBAR_MODE_HIRAGANA,
@@ -19,6 +19,10 @@ enum {
 };
 #define FEPBAR_ROW 5                  /* modes per row */
 #define FEPBAR_MODE_FIXED FEPBAR_ROW  /* added to a mode: its fixed input variant */
+/* The third row: the letters stay letters among the kana, which are converted (CHARATTR_DIRECT
+ * and CHARATTR_DIRECT_HAN). Nothing selects these two. */
+#define FEPBAR_MODE_ALNUM_IN_KANA (2 * FEPBAR_ROW)
+#define FEPBAR_MODE_HALF_ALNUM_IN_KANA (2 * FEPBAR_ROW + 1)
 #define FEPBAR_MODE_COUNT (2 * FEPBAR_ROW + 2)
 
 #ifdef __cplusplus

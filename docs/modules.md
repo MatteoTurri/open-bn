@@ -430,6 +430,11 @@ up `sjis2ucs`, `ucs2sjis`, `euc2ucs` and `ucs2euc` and gives the first two to th
   longer paths of the sources, and the rest depends on the names of the tables.
 - The names of the functions are JustSystems' (`.dynsym`), those of the tables ours. The 25 tables are assets
   (`config/modules/atokcodeconv/assets.txt`), except the short list of pairs of `ucs2sjis.c`.
+- Two defects of the converters have no effect in PSBBN. When a positive length cuts a character, `sjis2ucs` converts it
+  with the byte after the text, but the engine only gives it whole characters: a string up to its end, what `ucs2sjis`
+  has just written, or the two bytes of one character (`codeInTrans()`, `KgBufSet()`). Three characters of Shift JIS
+  have no way back in `ucs2sjis`, 0x301C, 0x2016 and 0x2212: `SJIStoUCS2()`
+  (`src/modules/atok12engine/atfindresource.cpp`) changes them into 0xFF5E, 0x2225 and 0xFF0D, which it has.
 
 ### `atok12engine`
 
@@ -437,7 +442,8 @@ up `sjis2ucs`, `ucs2sjis`, `euc2ucs` and `ucs2euc` and gives the first two to th
 tables, base address `0x5ffe0000`, SHA1 `6085b16efd5bc5fe3815b76faf616688fb552141` when linked. It is ATOK 12, the input
 method of JustSystems, in C++: it turns what the user types into kana, finds the words in the dictionaries, divides the
 reading into phrases and chooses how each one is written, and learns from what the user accepts. `src/ime/atok.c` is its
-only client.
+only client, and includes the headers that the two share: `atokopenparm.h`, `atokcepacket.h`, `clientconst.h`,
+`customdata.h` and `autoappend.h`.
 
 - It is compiled without optimization (`-O0`) and linked without a `DT_SONAME`
   (`config/modules/atok12engine/link.txt`).
@@ -455,7 +461,8 @@ Where to begin:
 | file | what it explains |
 |---|---|
 | `atokengineattach.cpp` | the functions that a client calls, and in which order |
-| `atokcepacket.h` | the packet of a call: its arguments and its results |
+| `atokcepacket.h`, `clientconst.h` | the packet of a call: its arguments and its results, and their values |
+| `atokopenparm.h` | the settings of a session |
 | `cmanager.h`, above `class CManager` | a session: which file has what, from a key to the screen |
 | `kanmtransproc.cpp`, `kantransmain.cpp` | the way of a key, and the function that it has in each state |
 | `sepamain.cpp`, above `CAnalysis::sepamain()` | the analysis: how a reading is divided into phrases |

@@ -5,7 +5,10 @@
 #ifndef ATOK12ENGINE_SYSCOLOR_H
 #define ATOK12ENGINE_SYSCOLOR_H
 
-/* The text being typed and its phrases: Cur = the one with the cursor, Mihen = not converted (mihenkan). */
+/*
+ * The text being typed and its phrases, DISPCOL_* of clientconst.h. Cur = the one with the cursor, Mihen = not
+ * converted (mihenkan).
+ */
 extern short InputHenCol;
 extern short HenBunCol;
 extern short HenkanCol;
@@ -16,11 +19,6 @@ extern short KoteiCurCol;
 extern short KoteiBunCol;
 extern short CommentBunCol;
 extern short CommentCol;
-
-/* The same, where they are written as numbers: CManager::CompositionInfoSet(). */
-#define DISPCOL_INPUT 0
-#define DISPCOL_MIHENBUN 3
-#define DISPCOL_KOTEIBUN 8
 
 /* The system line. Not used: InputCurCol, those of the candidates (Koho) and of the menus, MesegCol. */
 extern short SysLineBackCol;

@@ -9,7 +9,6 @@
 #include "kana.h"
 #include "mgrdata.h"
 #include "mstrlen.h"
-#include "syscolor.h"
 #include "system.h"
 
 #define CMCALL_END 0xFFFF

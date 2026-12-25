@@ -34,14 +34,6 @@
 #define USERNAME_MAX 48 /* with the 0 at the end */
 #define FILENAME_MAX_SIZE 260
 
-#define INPUT_MAX_MIN 30 /* CManager::inputMaxOption: the least that the client can ask for */
-
-/* setATOKCstmdata(), packet->bx: the table. */
-#define CUSTOM_KEYS 0
-#define CUSTOM_ROMAJI 2
-/* setATOKCstmdata(), `ask`: the table is given to the client, not taken from it. */
-#define CUSTOM_GET 0x8000
-
 CManager::CManager()
 {
 	mstring((unsigned char *)this, sizeof(CManager), 0);
