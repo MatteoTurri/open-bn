@@ -31,7 +31,7 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `dbconvert` | 550,024 | the conversion of the photo, music and movie databases from PostgreSQL to SQLite |
 | `mailer` | 771,440 | the mail program: folders, messages, address book, POP3 and SMTP, on a fork of the Sylpheed mail client |
 | `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand`; not stripped |
-| `atokcodeconv` | 216,744 | ATOK engine (JustSystems): code conversion; no `FuncTable` |
+| `atokcodeconv` | 216,744 | ATOK engine (JustSystems): conversion between UCS-2 and EUC-JP or Shift JIS; no `FuncTable` |
 | `atok12engine` | 2,514,788 | ATOK engine (JustSystems): the conversion engine; no `FuncTable` |
 
 ### Builds with symbols: BB Navigator 0.10
@@ -147,7 +147,7 @@ and do not fail the gate (for bn, whose universe is complete, they do). The iden
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
 A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
-(`docs/original-bytes.md`; `player`, `ispconf` and `edclient` have some).
+(`docs/original-bytes.md`; `player`, `ispconf`, `edclient`, `mailer` and `atokcodeconv` have some).
 One thing of bn is off for modules: the orphan linkonce copies, which depend on bn's linkonce
 region after `crtstuff_end`. A module with DNAS regions of its own (`edclient`) has their list in
 `config/modules/<name>/dnas2_regions.txt`: its functions are compared with the decrypted image, as for bn
@@ -171,14 +171,15 @@ The link (`tools/relink/link_module.sh`) is the `g++ -shared` line with ld 2.9EE
 fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 `tools/relink/compact_rel.py`, for the same reason as for bn (`docs/original-bytes.md`).
 A module linked differently has `config/modules/<name>/link.txt` (`soname`, `version-script`,
-`strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player` and `edclient` have one.
+`crt no`, `strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player`, `edclient` and
+`atokcodeconv` have one.
 In a module with DNAS regions the link encrypts them after the strip (`tools/relink/dnas_protect.py`).
 
 ## State
 
-`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie`, `dbconvert`
-and `mailer` are decompiled. The other two modules, those of the ATOK engine (`atokcodeconv`, `atok12engine`), are
-still to be decompiled. The scripts already name the natives of each library after its module
+`top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie`, `dbconvert`,
+`mailer` and `atokcodeconv` are decompiled. The last module, the engine of ATOK (`atok12engine`), is still to be
+decompiled. The scripts already name the natives of each library after its module
 (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
@@ -194,6 +195,7 @@ still to be decompiled. The scripts already name the natives of each library aft
 | `movie` | 459 | 120 (63,120 B) | 579 functions, 188,888 B | 579 (188,888 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit and the linkonce copies |
 | `dbconvert` | 588 | 263 (116,832 B) | 851 functions, 371,912 B | 851 (371,912 B) | 0 | 1,520 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `mailer` | 1,001 | 262 (113,736 B) | 1,263 functions, 374,836 B | 1,263 (374,836 B) | 0 | 1,952 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `atokcodeconv` | 13 | 0 | 13 functions, 7,080 B | 13 (7,080 B) | 0 | |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -412,6 +414,22 @@ interface. It has the IMAP code too, but the pages offer only POP3. The rest is 
 
 The functions of the natives have the names of `FuncTable` with `n_` in front. All 1,263 functions match and the
 linked `mailer.so` has the original SHA1 `fa1eca45af09808124b56be16c9c56b9cab55b04`.
+
+### `atokcodeconv`
+
+`atokcodeconv.so` has 7,136 B of `.text` and 207,024 B of `.data`, almost all of them tables, base address
+`0x5ffe0000`, SHA1 `f981097b6fe911cf15ff585e4bcab5c75ec1df0f` when linked. It is C by JustSystems: `src/ime/atok.c` looks
+up `sjis2ucs`, `ucs2sjis`, `euc2ucs` and `ucs2euc` and gives the first two to the engine; nothing uses the EUC-JP ones.
+
+- It is compiled without optimization (`-O0`) and linked with `ld -shared` alone: no crt objects, no `DT_SONAME`, no
+  libgcc, and not a single undefined symbol (`config/modules/atokcodeconv/link.txt`).
+- Four units in `src/modules/atokcodeconv/`, one for each conversion. The calls inside each group of functions go
+  through the local GOT, so a group is not split. The end of the `sjis2ucs` tables proves a border: they are aligned to
+  4 bytes and the next one starts at 16. The other two borders fit the alignment but are not proven. The `.mdebug` of
+  the original, which `cpt.offset` gives (3,516 B), supports four files: ours has 132 B more, 100 of them for the
+  longer paths of the sources, and the rest depends on the names of the tables.
+- The names of the functions are JustSystems' (`.dynsym`), those of the tables ours. The 25 tables are assets
+  (`config/modules/atokcodeconv/assets.txt`), except the short list of pairs of `ucs2sjis.c`.
 
 ### `player`
 

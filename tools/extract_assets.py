@@ -5,7 +5,8 @@ Reads config/assets.txt (name | address | bytes | sha1 | file), takes the bytes 
 orig/bn-jpn.elf, checks their SHA1 (prefix) and writes assets/<file> as the body of
 a C initializer (`0x.., 0x.., ...`), which the source includes with
 `#include "../assets/<file>"`. assets/ is gitignored: the repo holds only addresses,
-sizes and hashes, never the bytes.
+sizes and hashes, never the bytes. An optional sixth field, 2 or 4, is the size of an element: the
+initializer is then that of an array of halfwords or words (little endian) instead of bytes.
 
 A module (BN_TARGET, tools/target.py) has its own config/modules/<name>/assets.txt, whose
 bytes come from orig/modules/<name>.so and go to assets/modules/<name>/<file>, which the source
@@ -47,9 +48,12 @@ def entries(conf):
         if not line:
             continue
         f = [x.strip() for x in line.split('|')]
-        if len(f) != 5:
-            sys.exit(f'assets     error: {conf}:{n}: expected 5 fields, found {len(f)}')
-        yield f[0], int(f[1], 16), int(f[2]), f[3].lower(), f[4]
+        if len(f) not in (5, 6):
+            sys.exit(f'assets     error: {conf}:{n}: expected 5 or 6 fields, found {len(f)}')
+        size, width = int(f[2]), int(f[5]) if len(f) == 6 else 1
+        if width not in (1, 2, 4) or size % width:
+            sys.exit(f'assets     error: {conf}:{n}: {size} bytes are not elements of size {f[-1]} (1, 2 or 4)')
+        yield f[0], int(f[1], 16), size, f[3].lower(), f[4], width
 
 
 def bytes_at(elf, addr, size):
@@ -60,11 +64,12 @@ def bytes_at(elf, addr, size):
     return None
 
 
-def render(name, b, orig):
+def render(name, b, orig, width):
     lines = [f'/* ASSET {name}: extracted from {orig} by tools/extract_assets.py.',
              '   not tracked (assets/ is gitignored), do not edit by hand. */']
-    for i in range(0, len(b), 12):
-        lines.append('    ' + ', '.join(f'0x{x:02x}' for x in b[i:i + 12]) + ',')
+    vals = [int.from_bytes(b[i:i + width], 'little') for i in range(0, len(b), width)]
+    for i in range(0, len(vals), 12):
+        lines.append('    ' + ', '.join(f'0x{x:0{2 * width}x}' for x in vals[i:i + 12]) + ',')
     return '\n'.join(lines) + '\n'
 
 
@@ -76,7 +81,7 @@ def main():
         if not os.path.exists(orig):
             sys.exit(f'assets     error: {orig} is missing (assets are extracted from the original ELF)')
         elf = Elf(orig)
-        for name, addr, size, sha, dest in entries(conf):
+        for name, addr, size, sha, dest, width in entries(conf):
             n += 1
             b = bytes_at(elf, addr, size)
             if b is None:
@@ -89,7 +94,7 @@ def main():
             if check_only:
                 continue
             path = os.path.join(out, dest)
-            text = render(name, b, os.path.relpath(orig, ROOT))
+            text = render(name, b, os.path.relpath(orig, ROOT), width)
             if not os.path.exists(path) or open(path).read() != text:
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 open(path, 'w').write(text)

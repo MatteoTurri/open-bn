@@ -1,0 +1,32 @@
+# Assets of the module atokcodeconv.so (tools/extract_assets.py, docs/original-bytes.md), same format as config/assets.txt:
+#   name | address | bytes | sha1 (prefix) | file (under assets/modules/atokcodeconv/) | bytes of an element
+# The conversion tables of JustSystems between UCS-2 and the Japanese codes.
+# euc2ucs.c
+jisx0208_to_ucs | 0x60022290 | 17672 | c9092a936ecf3c96 | jisx0208_to_ucs.inc | 2
+euc_kana_to_ucs | 0x60026798 | 126 | 4323ab75dc19b1a2 | euc_kana_to_ucs.inc | 2
+jisx0212_to_ucs | 0x60026818 | 17672 | dc28c9379c2f6f40 | jisx0212_to_ucs.inc | 2
+# ucs2euc.c: one table for each range of UCS-2
+ucs_0080_to_euc | 0x6002ad20 | 3968 | 8a629aaad5d4c021 | ucs_0080_to_euc.inc | 4
+ucs_2000_to_euc | 0x6002bca0 | 6656 | b045e797bfd5ed26 | ucs_2000_to_euc.inc | 4
+ucs_3000_to_euc | 0x6002d6a0 | 4096 | 979e2ad63994f5ae | ucs_3000_to_euc.inc | 4
+ucs_4e00_to_euc | 0x6002e6a0 | 83968 | 4914d1033c11ee9a | ucs_4e00_to_euc.inc | 4
+ucs_ff00_to_euc | 0x60042ea0 | 1024 | 262886c637fbb3d6 | ucs_ff00_to_euc.inc | 4
+# sjis2ucs.c
+sjis_kana_to_ucs | 0x600432a0 | 126 | 4323ab75dc19b1a2 | sjis_kana_to_ucs.inc | 2
+sjis_81_to_ucs | 0x60043320 | 11718 | 4f399efd28195cc1 | sjis_81_to_ucs.inc | 2
+sjis_e0_to_ucs | 0x600460e8 | 10962 | 42c4cdb39f87bced | sjis_e0_to_ucs.inc | 2
+# ucs2sjis.c: one table for each range of UCS-2
+ucs_00a1_to_sjis | 0x60048bc0 | 190 | 2d0fd13e96736688 | ucs_00a1_to_sjis.inc | 2
+ucs_0391_to_sjis | 0x60048c80 | 386 | 613bd90f303f52fc | ucs_0391_to_sjis.inc | 2
+ucs_2010_to_sjis | 0x60048e04 | 88 | daa9eb9cb69e7133 | ucs_2010_to_sjis.inc | 2
+ucs_2160_to_sjis | 0x60048e5c | 104 | 8c7adbf2ed358dde | ucs_2160_to_sjis.inc | 2
+ucs_2200_to_sjis | 0x60048ec4 | 272 | 737e13bb8b816aeb | ucs_2200_to_sjis.inc | 2
+ucs_2460_to_sjis | 0x60048fd4 | 40 | 990deb8630055fcf | ucs_2460_to_sjis.inc | 2
+ucs_2500_to_sjis | 0x60048ffc | 152 | a308a34c05d228f1 | ucs_2500_to_sjis.inc | 2
+ucs_25a0_to_sjis | 0x60049094 | 416 | 9febafca1509ce14 | ucs_25a0_to_sjis.inc | 2
+ucs_3000_to_sjis | 0x60049234 | 510 | 47f99c94a9fa256c | ucs_3000_to_sjis.inc | 2
+ucs_3231_to_sjis | 0x60049434 | 826 | af0fc3cb2dbe4c69 | ucs_3231_to_sjis.inc | 2
+ucs_4e00_to_sjis | 0x60049770 | 41794 | eb92ab1e1a6d6e7c | ucs_4e00_to_sjis.inc | 2
+ucs_e000_to_sjis | 0x60053ab4 | 3760 | 81738ab7ff873924 | ucs_e000_to_sjis.inc | 2
+ucs_fa0e_to_sjis | 0x60054964 | 64 | 38f0688e7e4631d7 | ucs_fa0e_to_sjis.inc | 2
+ucs_ff01_to_sjis | 0x600549a4 | 318 | 8f322bab38bdf926 | ucs_ff01_to_sjis.inc | 2
