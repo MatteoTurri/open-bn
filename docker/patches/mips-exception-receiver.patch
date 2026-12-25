@@ -1,10 +1,12 @@
 Add the `exception_receiver` pattern to the MIPS backend of gcc 2.95.2.
 
-The pattern follows two implementations already present in gcc 2.95.2:
-  - semantics from pa/pa.md ("Load the PIC register from the stack slot
-    (in our caller's frame)", gated on flag_pic);
-  - form from alpha/alpha.md (define_insn + unspec_volatile + literal
-    template; Alpha emits `ldgp $29,0($29)`).
+Upstream added the pattern to mips.md on 2001-06-14 (ChangeLog:
+"config/mips/mips.md (exception_receiver): New.") and gcc 3.0 has it: $gp is
+loaded from the slot at current_frame_info.args_size, from the frame pointer if
+frame_pointer_needed, from the stack pointer if not. This is the same pattern
+for 2.95.2, which has its mechanism (see below) and implements it for other
+targets (pa/pa.md, alpha/alpha.md); the form, a literal template, is that of
+alpha.md.
 
 The generic hook is receive_exception_label (gcc/except.c:722-738): it emits
 gen_exception_receiver() at the head of every landing pad if the target defines
@@ -13,22 +15,23 @@ are entered with the $gp of the frame that threw the exception (in PIC code $gp
 is call-clobbered and nothing on the unwinding path restores it).
 
 The offset is current_frame_info.args_size, the same value that mips.c prints
-in the `.cprestore` directive of the prologue.
+in the `.cprestore` directive of the prologue. The base register is the one of
+the `.frame` directive, which mips.c chooses the same way; atok12engine.so and
+the libstdc++ of PSBBN confirm it.
 
 Apply it after the three Sony patches (docker/Dockerfile.sonygcc does).
 Details: docs/compiler.md. tools/check_toolchain.py pins it by sha256.
 
 --- a/gcc/config/mips/mips.md
 +++ b/gcc/config/mips/mips.md
-@@ -82,6 +82,39 @@
+@@ -82,6 +82,40 @@
  ;;          (const_string "default"))))
  
  ;; ??? Fix everything that tests this attribute.
 +
 +;; Reload the PIC register ($28) at the head of an exception landing pad.
 +;;
-+;; Semantics transposed from pa.md ("Load the PIC register from the stack slot
-+;; (in our caller's frame)", gated on flag_pic); form from alpha.md
++;; The pattern of gcc 3.0 (2001-06-14); form from alpha.md
 +;; (define_insn + unspec_volatile + literal template).  The generic hook is
 +;; receive_exception_label (except.c:722-738), which emits
 +;; gen_exception_receiver() at the head of EVERY landing pad if the target
@@ -39,7 +42,8 @@ Details: docs/compiler.md. tools/check_toolchain.py pins it by sha256.
 +;; `jal' macro, and $gp is still that of the frame that threw.
 +;;
 +;; The offset is NOT a free parameter: it is current_frame_info.args_size, the
-+;; same value that mips.c prints in the .cprestore of the prologue.
++;; same value that mips.c prints in the .cprestore of the prologue.  The base
++;; is the register of the .frame directive.
 +(define_insn "exception_receiver"
 +  [(unspec_volatile [(const_int 0)] 19)]
 +  "TARGET_ABICALLS && !TARGET_64BIT"
@@ -50,7 +54,8 @@ Details: docs/compiler.md. tools/check_toolchain.py pins it by sha256.
 +  sprintf (retval, \"lw\\t%s,%ld(%s)\",
 +	   reg_names[PIC_OFFSET_TABLE_REGNUM],
 +	   current_frame_info.args_size,
-+	   reg_names[STACK_POINTER_REGNUM]);
++	   reg_names[frame_pointer_needed
++		     ? HARD_FRAME_POINTER_REGNUM : STACK_POINTER_REGNUM]);
 +  return retval;
 +}"
 +  [(set_attr "type"	"load")

@@ -12,7 +12,9 @@
 #   DT_NEEDED: their undefined symbols are resolved by bn and the libraries it has loaded, so no
 #   library is linked. ld's default script for elf32lsmip -shared gives the base 0x5ffe0000.
 # Per-module options: config/modules/<name>/link.txt, if present, one `key value` per line:
-#   soname <name>          DT_SONAME (default <name>.so)
+#   soname <name>          DT_SONAME (default <name>.so); `soname no`: none
+#   crt no                 linked without crti.o and crtn.o (crtbegin.o and crtend.o are linked only for the
+#                          crtstuff rows of units.txt)
 #   version-script <file>  passed to ld as --version-script (.gnu.version, .gnu.version_d)
 #   strip no               the module is ld's output, not stripped (it keeps .mdebug, .symtab)
 #   blob <section> <start> <end> after <unit>   bytes no compiler produced, taken from the original and
@@ -38,14 +40,18 @@ H=$T_BUILD/link
 mkdir -p $H
 rm -f $H/$T_NAME.unstripped.so $H/$T_NAME.stripped.so $H/$T_NAME.protected.so $H/$T_NAME.map $T_BUILD/$T_NAME.so
 # per-module options (config/modules/<name>/link.txt)
-SONAME=$T_NAME.so
+SONAME="-soname $T_NAME.so"
+CRTI=$KIT/crti.o
+CRTN=$KIT/crtn.o
 LDOPTS=
 STRIP_IT=yes
 if [ -f $T_CONFIG/link.txt ]; then
     while read -r key val; do
         case "$key" in
             ''|'#'*) ;;
-            soname) SONAME=$val ;;
+            soname) if [ "$val" = no ]; then SONAME=; else SONAME="-soname $val"; fi ;;
+            crt) [ "$val" = no ] || { echo "error: $T_CONFIG/link.txt: crt takes only no" >&2; exit 1; }
+                CRTI=; CRTN= ;;
             version-script) [ -f "$val" ] || { echo "error: $T_CONFIG/link.txt: $val missing" >&2; exit 1; }
                 LDOPTS="$LDOPTS --version-script $val" ;;
             strip) [ "$val" = no ] || { echo "error: $T_CONFIG/link.txt: strip takes only no" >&2; exit 1; }
@@ -87,8 +93,8 @@ print(' '.join(out))
 EOF
 )
 OBJS=$(echo "$OBJS" | sed "s#@crtbegin.o#$GCCLIB/crtbegin.o#; s#@crtend.o#$GCCLIB/crtend.o#")
-$LD -m elf32lsmip -shared -soname $SONAME $LDOPTS -o $H/$T_NAME.unstripped.so -Map $H/$T_NAME.map \
-    $KIT/crti.o $OBJS $KIT/crtn.o 2> $H/ld.log || { cat $H/ld.log >&2; exit 1; }
+$LD -m elf32lsmip -shared $SONAME $LDOPTS -o $H/$T_NAME.unstripped.so -Map $H/$T_NAME.map \
+    $CRTI $OBJS $CRTN 2> $H/ld.log || { cat $H/ld.log >&2; exit 1; }
 sed 's/^/warning: ld: /' $H/ld.log >&2
 if [ $STRIP_IT = yes ]; then
     $STRIP -o $H/$T_NAME.stripped.so $H/$T_NAME.unstripped.so

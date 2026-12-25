@@ -754,7 +754,7 @@ def summary(d):
     `located` = bytes covered by a placed block, `eq` = bytes covered by an
     equal block, `bad`/`skipbad` = differing bytes in the DIFF blocks (not in
     skip / in skip), `masked` = words with a relocation to an unknown base."""
-    tot = {n: d['orig'][n] for n in DATA_UNIVERSE}
+    tot = {n: d['orig'].get(n, 0) for n in DATA_UNIVERSE}
     agg = {n: {'located': 0, 'eq': 0, 'bad': 0, 'skipbad': 0, 'masked': 0, 'union': 0}
            for n in DATA_UNIVERSE}
     loc = {n: [] for n in DATA_UNIVERSE}
@@ -910,14 +910,15 @@ def content_hints(units, results, orig):
            if r.get('addr') is not None and r.get('state') in ('ok', 'fail', 'conflict')
            and r.get('host') in ('.rodata', '.data')]
     cov += [(a, b) for a, b, _, _ in data_regions()]
+    # a module can have no .rodata (atokcodeconv)
     secbytes = {h: orig.bytes(orig.sections[h]['addr'], orig.sections[h]['size'])
-                for h in ('.rodata', '.data')}
+                for h in ('.rodata', '.data') if h in orig.sections}
     cands = []
     for unit in units:
         src = unit[0]
         res = results.get(src) or {}
         cand = [sec for sec, r in res.items() if r.get('state') == 'unanchored'
-                and r.get('host') in ('.rodata', '.data')]
+                and r.get('host') in secbytes]
         if not cand:
             continue
         base = re.sub(r'[^A-Za-z0-9_]', '_', src)

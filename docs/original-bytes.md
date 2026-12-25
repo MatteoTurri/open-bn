@@ -57,8 +57,11 @@ static const struct DnasPubKey dnas2_hdr_pubkey = {{
 ```
 
 `tools/extract_assets.py` reads each row (name, address, size, SHA1 prefix, file), takes the bytes from
-`orig/bn-jpn.elf`, checks the hash and writes `assets/<file>` as the body of a C initializer. It runs in
-`make check` (before the gate), and in `tools/match`. These bytes are compared
+`orig/bn-jpn.elf`, checks the hash and writes `assets/<file>` as the body of a C initializer. An optional
+sixth field is the size of an element: 1 (the default), or 2 or 4 for an array of halfwords or words. With
+`names` in that field the region holds many byte arrays, each named in the original's `.dynsym`: the file
+defines each as `ASSET_ARRAY(<name>) = { ... };`, and the source defines that macro before the `#include`. It
+runs in `make check` (before the gate), and in `tools/match`. These bytes are compared
 by the data gate like any other data, and placed by the symbol, not by address.
 
 | content | rows | bytes | source |
@@ -74,6 +77,9 @@ SAL and the security files that the OpenMG core installs on its first setup. `is
 the pass phrase and the encrypted authentication data it gives `sceDNAS2Init`. `edclient` has four (112 B): the
 key, the two check values and the hash salt of the encryption of the saved ID. `mailer` has three (262,152 B): the
 mark that shows whether a password was decrypted well and the two tables between JIS X 0208 and UCS-2.
+`atokcodeconv` has 25 (206,908 B): its conversion tables between UCS-2 and EUC-JP or Shift JIS. `atok12engine` has
+30 (130,425 B): words and endings of the ATOK dictionary, the kanji of each radical, the tables of the keys and the
+one of the romaji, and what a new dictionary begins with.
 
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into

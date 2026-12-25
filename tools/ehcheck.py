@@ -23,8 +23,11 @@ containing it is matched, so it has a known address in the original, and the
 offset inside the function is the same on both sides. Anchors of .eh_frame =
 the pc_begin of the FDEs (each translated pc_begin is looked up among the
 original FDEs' pc_begin); anchor of the exception table = the "eh" pointer of
-the original CIE, at the placed position. A relocated word that cannot be
-translated is MASKED (counted separately).
+the original CIE, at the placed position. An object without functions has only its
+CIE, and no anchor: its place is the end of the block before it, as units.txt is in
+link order (`lone_place`); if the original has no CIE without FDEs there, the block
+is `unanchored`. A relocated word that cannot be translated is MASKED (counted
+separately).
 
 Block states (JSON `state`): `ok`; `fail` (bytes differ, or `boundary`: in the
 original the block does not open on a CIE (`start`), or after it the CIE continues
@@ -36,7 +39,8 @@ config/units.txt). The "eh" word of the CIE is read from the original (it is the
 anchor of the table): it stays masked and counts as equal only if the table it
 points to is equal. Original FDEs whose pc_begin none of our FDEs translates
 (units compiled without exceptions, functions without an FDE) are measured per
-unit (`orphan_fdes`), not judged.
+unit (`orphan_fdes`), not judged; so are its CIEs without FDEs that no unit has
+(`orphan_cies`: a missing object without functions).
 
     python3 tools/ehcheck.py [--verbose] [--unit SRC]     (UNITS=file for the scoped gate)
 Writes build/ehcheck.json (scoped: build/ehcheck-<base>.json; --unit: build/ehcheck-unit.json).
@@ -103,6 +107,9 @@ class Orig:
                 self.fde_by_pc.setdefault(pc, []).append(off)
         self.funcs = universe.symbols()
         self.kind = {off: cie for off, ln, cie, coff, pco in self.frames}   # True CIE, False FDE, None term.
+        # the CIEs without FDEs: the objects without functions
+        self.lone = {f[0] for f, g in zip(self.frames, self.frames[1:] + [None])
+                     if f[2] is True and (g is None or g[2] is not False)}
 
 
 def our_func_map(o, src, check_json, orig):
@@ -181,6 +188,26 @@ def compare(ours, theirs, rel, resolve):
     return eq, bad, masked, first_bad
 
 
+def lone_place(src, orig, check_json):
+    """The place in the original of the lone CIE of an object without functions, or None: units.txt is in link order,
+    so it is the end of the block of the last unit before it that has one (the start of the section if none has).
+    Always looked up in the whole units.txt, also in a scoped gate."""
+    with open(os.path.join(ROOT, TARGET.units)) as f:
+        units = [l.split('|')[0].strip() for l in f if l.strip() and not l.startswith('#')]
+    if src not in units:
+        return None
+    place = 0
+    for u in reversed(units[:units.index(src)]):
+        res = do_unit((u, '', '', ()), orig, check_json)
+        if res is None:                 # no object: the units before it do not say where it ends
+            return None
+        r = res.get('.eh_frame')
+        if r:
+            place = r['addr'] - orig.sec['.eh_frame']['addr'] + r['size'] if 'addr' in r else None
+            break
+    return place if place in orig.lone else None
+
+
 def do_unit(unit, orig, check_json):
     src, flags, asflags, skip = unit
     base = re.sub(r'[^A-Za-z0-9_]', '_', src)
@@ -225,6 +252,10 @@ def do_unit(unit, orig, check_json):
             term = [off for off, ln, cie, coff, pco in orig.frames if cie is None]
             if term and term[-1] + len(ours) == len(orig.raw['.eh_frame']):
                 deltas = {term[-1]: [None]}
+        elif [f[2] for f in frames] == [True]:
+            place = lone_place(src, orig, check_json)
+            if place is not None:
+                deltas = {place: [None]}
         if not deltas:
             r['state'] = 'unanchored'
         else:
@@ -239,7 +270,7 @@ def do_unit(unit, orig, check_json):
             else:
                 # .o boundaries: in the original the block must open on a CIE and close
                 # before a CIE or the terminator, otherwise the TU differs
-                if orig.kind.get(start) is not (True if n_fde else None):
+                if orig.kind.get(start) is not frames[0][2]:
                     r['boundary'] = 'start'
                 elif orig.kind.get(start + len(ours), True) is False:
                     r['boundary'] = 'end'
@@ -358,7 +389,12 @@ def main():
         u = check_json.get(sym, {}).get('unit', '?') if sym else '?'
         orph_units.setdefault(u, []).append(sym or hex(pc))
     out['orphan_fdes'] = {u: v for u, v in sorted(orph_units.items())}
+    taken = {res['.eh_frame']['addr'] - orig.sec['.eh_frame']['addr'] for res in out['units'].values()
+             if 'addr' in res.get('.eh_frame', {})}
+    out['orphan_cies'] = [hex(orig.sec['.eh_frame']['addr'] + off) for off in sorted(orig.lone - taken)]
     if not only and not scoped:
+        if out['orphan_cies']:
+            print(f'warning: CIEs without FDEs of the original that no unit has: {", ".join(out["orphan_cies"])}')
         if STATS or orphan:
             print(f'{"warning: " if orphan else ""}{len(orphan)} FDEs of the original have a pc_begin '
                   f'that none of our FDEs translates')

@@ -8,6 +8,7 @@
 #include "textim_arg.h"
 
 /* Key codes of the engine (fepmain_sendkey, fepmain_recvkey): editing keys and modifier bits. */
+#define FEP_KEY_VKEY 0x100  /* set in the codes of the keys that are not a character */
 #define FEP_KEY_BACKSPACE 0x108
 #define FEP_KEY_TAB 0x109
 #define FEP_KEY_ENTER 0x10d
@@ -35,7 +36,7 @@
 extern "C" {
 #endif
 
-int fepmain_init(int mode, int speed);
+int fepmain_init(int keyBind, int inputMax);
 int fepmain_setpreedit(int num, unsigned short *chars, unsigned short *attrs);
 int fepmain_recvkey(int code);
 int fepmain_sendkey_from_kbd(int code, int mods);

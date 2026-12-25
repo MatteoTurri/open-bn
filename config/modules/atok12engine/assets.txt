@@ -1,0 +1,39 @@
+# Assets of the module atok12engine.so (tools/extract_assets.py, docs/original-bytes.md), same format as config/assets.txt:
+#   name | address | bytes | sha1 (prefix) | file (under assets/modules/atok12engine/) | bytes of an element, or `names`
+# Data of the ATOK dictionary, by JustSystems.
+# atoklist.cpp: the words that the dictionary handles apart
+except_data | 0x601ABDB8 | 79755 | 504f3eb209202fc0 | except_data.inc | 1
+# hyoujunfuzo.cpp: the attached words and the endings of the standard language (hyoujun)
+h_fzhead | 0x6022F030 | 1000 | 11c9dfae8a0ae7a9 | hyoujun_head.inc | 2
+h_fztail | 0x6022F418 | 1000 | 13e58739c52b8909 | hyoujun_tail.inc | 2
+h_fzbase | 0x6022F800 | 1000 | b1852c3dbbcbbd05 | hyoujun_base.inc | 2
+h_fzvalue | 0x6022FBE8 | 3819 | 57c01498d1a5488b | hyoujun_value.inc | 1
+hyoujun_words | 0x60230AD4 | 5665 | 9514265563e22539 | hyoujun_words.inc | names
+h_fuzotblindex | 0x602326E4 | 448 | ec546d338773fff6 | hyoujun_index.inc | 2
+# kougofuzo.cpp: the attached words and the endings of the colloquial language (kougo)
+k_fzhead | 0x602328D0 | 1000 | 9aea9edadb4d3444 | kougo_head.inc | 2
+k_fztail | 0x60232CB8 | 1000 | 3560746742aea805 | kougo_tail.inc | 2
+k_fzbase | 0x602330A0 | 1000 | 1b1a216d6dae58c1 | kougo_base.inc | 2
+k_fzvalue | 0x60233488 | 3919 | 701812c8408e5aae | kougo_value.inc | 1
+kougo_words | 0x602343D8 | 6437 | 75bc0ff4dc7f3578 | kougo_words.inc | names
+k_fuzotblindex | 0x602363A0 | 448 | f8bd6891ff4a91f8 | kougo_index.inc | 2
+# mgrdata.cpp: the kanji of each radical (busyu)
+BusyuData | 0x602382D8 | 2048 | a3f2e95be43fb864 | busyudata.inc | 1
+# atokresource.cpp: the resources of the engine
+lpFKEYASSIGNINDEX | 0x6023B400 | 64 | 16042c7a6c676420 | fkeyassignindex.inc | 1
+lpFKEYASSIGNDATA | 0x6023B440 | 2210 | 3dc8ca6b811da6c0 | fkeyassigndata.inc | 1
+lpFKEYSTATETABLE | 0x6023BCE4 | 1024 | 3aa1e0ce9e2d4d18 | fkeystatetable.inc | 1
+lpVFKEYASSIGNDATA | 0x6023C0E4 | 20 | b1fda37f73c59985 | vfkeyassigndata.inc | 1
+lpTUDURI | 0x6023C0F8 | 96 | 1da8fbaf6a7061da | tuduri.inc | 1
+lpKEYTOPCMNDAT | 0x6023C158 | 120 | beef475ff420bdb7 | keytopcmndat.inc | 1
+lpKEYTOP106DAT | 0x6023C1D0 | 104 | 8bcb02a5992bd4d8 | keytop106dat.inc | 1
+lpKEYTOP98DAT | 0x6023C238 | 104 | 04662a0d5b1b9c37 | keytop98dat.inc | 1
+lpKEYTOP101DAT | 0x6023C2A0 | 104 | d1b6fce917e8a2e9 | keytop101dat.inc | 1
+lpKEYTOPAXDAT | 0x6023C308 | 104 | d9e5432b825385cc | keytopaxdat.inc | 1
+lpKEYTOPJ3100DAT | 0x6023C370 | 104 | 13280a570a99e6ce | keytopj3100dat.inc | 1
+lpResBlock | 0x6023C3D8 | 7504 | ba69f6463b9f4af0 | resblock.inc | 1
+lpResString | 0x6023E128 | 496 | 67aeb2d11a79f15e | resstring.inc | 1
+lpResDouble | 0x6023E318 | 512 | 8896386f551a94fa | resdouble.inc | 1
+lpResCmnHeader | 0x6023E518 | 128 | b11d4ee8e449dff4 | rescmnheader.inc | 1
+# romakanadefault.cpp: the default table from letters (romaji) to kana
+stRKDefault | 0x60238FD0 | 9192 | 68f1421dee48a4c3 | romakanadefault.inc | 1

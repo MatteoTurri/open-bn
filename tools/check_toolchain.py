@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # our allowed compiler patches: name -> sha256.
 ALLOWED = {
     'mips-exception-receiver.patch':
-        '15c47ced1ea21129ce1b8a1304380f5487d7fe56428377bda43dabe88f26168d',
+        '260c795988eb6e4065330d2fb54815d5ffa8534b610a234d9ae9c64f65fbc74f',
     'cp-rtti-nonnull.patch':
         '178298da8cf1e9ddba38523cd3c393cf5adfc83f26341a7207b90ac10aaf4ebe',
 }
@@ -40,9 +40,9 @@ ALLOWED = {
 # were verified with: path -> sha256. cc1/cc1plus built with -msse2 -mfpmath=sse.
 BINARIES = {
     'docker/toolchain/sony/cc1':
-        '8310e8b8d260f49a2f724bc311ce488a2c85012557dd85277a635ee51e02989e',
+        'a7652187363dacae3fb4f62167237fc9ab12b92ebee3f5d893bd12a3c40e6c26',
     'docker/toolchain/sony/cc1plus':
-        '1a3a778c0237af58ce06d98a8c693ac29f8059fb6acdc92dc560d1fc5f110b67',
+        '2c2c77fb7adce0f1d3f8cb52d93964e06d207be84d3bcf6b4945e91e139deb47',
     'docker/toolchain/sony/cpp':
         '976864341074cd443f84f0b8d74b37e6860feef4a73b1f430d18cac6b2a0b8a5',
     'docker/toolchain/sony/gcc':

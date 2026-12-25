@@ -116,7 +116,7 @@ int TextIM_Init(TextIM_ArgTable *cfg)
 	}
 	/* Flags double as the key map: any drag flag selects atok12n, none selects ps2ime */
 	if (!fepmain_init((TextIM_arg.flags & (TEXTIM_FLAG_DRAG_SKB | TEXTIM_FLAG_DRAG_BAR)) != 0,
-	        TextIM_arg.fepOption)) {
+	        TextIM_arg.inputMax)) {
 		bar_shutdown();
 		textimsub_shutdown();
 		tfont_shutdown();

@@ -48,7 +48,7 @@ typedef struct TextIM_ArgTable {
 	/* 0x48 */ float scaleX;
 	/* 0x4C */ float scaleY;
 	/* 0x50 */ int flags;  /* TEXTIM_FLAG_* */
-	/* 0x54 */ int fepOption;  /* second argument of fepmain_init */
+	/* 0x54 */ int inputMax;  /* characters that the text can have before it is decided; 0: the default of ATOK */
 	/* 0x58 */ int repeatTime1;  /* key repeat, in ms */
 	/* 0x5C */ int repeatTime2;
 	/* 0x60 */ int kbdDelay;  /* USB keyboard repeat */

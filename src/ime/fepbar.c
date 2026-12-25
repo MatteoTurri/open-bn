@@ -127,13 +127,13 @@ int fepbar_select_next(void)
 			break;
 		case FEPBAR_MODE_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_ALNUM:
-		case 2 * FEPBAR_ROW:  /* the third row, with the alphanumeric icons */
+		case FEPBAR_MODE_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			break;
 		case FEPBAR_MODE_HALF_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_HALF_ALNUM:
-		case 2 * FEPBAR_ROW + 1:
+		case FEPBAR_MODE_HALF_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_HALF_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			break;
@@ -379,13 +379,13 @@ void fepbar_disp_mode(int mode)
 			return;
 		case FEPBAR_MODE_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_ALNUM:
-		case 2 * FEPBAR_ROW:  /* the third row, with the alphanumeric icons */
+		case FEPBAR_MODE_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			return;
 		case FEPBAR_MODE_HALF_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_HALF_ALNUM:
-		case 2 * FEPBAR_ROW + 1:
+		case FEPBAR_MODE_HALF_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_HALF_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			return;
@@ -424,13 +424,13 @@ void fepbar_select_mode(int mode)
 			break;
 		case FEPBAR_MODE_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_ALNUM:
-		case 2 * FEPBAR_ROW:  /* the third row, with the alphanumeric icons */
+		case FEPBAR_MODE_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			break;
 		case FEPBAR_MODE_HALF_ALNUM:
 		case FEPBAR_MODE_FIXED + FEPBAR_MODE_HALF_ALNUM:
-		case 2 * FEPBAR_ROW + 1:
+		case FEPBAR_MODE_HALF_ALNUM_IN_KANA:
 			g_dispCategory = FEPBAR_MODE_HALF_ALNUM;
 			g_dispRow = mode / FEPBAR_ROW;
 			break;

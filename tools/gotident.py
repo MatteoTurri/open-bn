@@ -72,6 +72,10 @@ the body, not to rename. The converse (we CALL16 to X, the original does not)
 says that in the original X is in the same TU (diagnosis `[TU?]`). In both
 cases the .o size differs from the original by 4 B per call site, because
 normalize_asm collapses the two forms.
+A linkonce copy is the exception: the image holds one copy, and a discarded one
+in the unit that defines X calls it at a local page in the original too. It is
+good if that is its only difference (own_calls), its calls reach the functions
+of those names and another unit has a copy as the original.
 
 Ratchet: the current debt is in config/got_debt.txt (GENERATED), one row per
 copy `SYMBOL@UNIT` with the distance (symmetric difference of the name
@@ -418,8 +422,27 @@ def _is_lk(sec):
     return sec.startswith('.gnu.linkonce.')
 
 
+def own_calls(orig, ours, sec, unit_defs):
+    """The names of `orig` that a linkonce copy (section `sec`) calls at a local page because its own .o defines
+    them, in order, if they are the only difference from `ours`; otherwise []."""
+    own = [x for x in orig if x in unit_defs]
+    return own if _is_lk(sec) and [x for x in orig if x not in unit_defs] == list(ours) else []
+
+
+def _drop_own(targets, own, F):
+    """(targets without the calls to the functions `own`, number of those calls that are not there in that order)."""
+    left, out = list(own), []
+    for sec, off in targets:
+        fn, st = _func_at(F, sec, off) if _secclass(sec) == '.text' else (None, None)
+        if left and fn == left[0] and off == st:
+            left.pop(0)
+        else:
+            out.append((sec, off))
+    return out, len(left)
+
+
 def lo16_judge(entries, orig, funcs=None, addrs=None, hits=None, tgts=None, lk_alone=False,
-               full_run=False):
+               full_run=False, own=None):
     """Judge the third dimension. entries = [(key, sym, unit, lname, targets, amb,
     (addr, size))] with targets = [(.o section, offset)] (local_refs_by_func) -> {key:
     rec} with rec = {key, ok, dist, fp, diag, unverifiable} (count of references that cannot be verified).
@@ -447,11 +470,19 @@ def lo16_judge(entries, orig, funcs=None, addrs=None, hits=None, tgts=None, lk_a
       same function (same name, same pair index) in another unit defining it
       (tgts = {unit: {function: targets}}, copies in skip included). Linkonce copies
       do not vote. If the run (scoped gate, tools/match with lk_alone) has no other
-      copy to look at, the reference stays unverifiable: the full run decides."""
+      copy to look at, the reference stays unverifiable: the full run decides.
+    - own = {key: names}: the linkonce copies accepted with calls to functions of
+      their own .o (own_calls). Those calls have no pair in the original: they must
+      reach the functions of these names, and are taken out before the alignment."""
+    own = own or {}
     funcs = UNIT_FUNCS if funcs is None else funcs
     addrs = UNIT_ADDR if addrs is None else addrs
     hits = UNIT_HITS if hits is None else hits
     tgts = UNIT_TGT if tgts is None else tgts
+    entries, missing = list(entries), {}
+    for i, (key, sym, unit, lname, tg, amb, pos) in enumerate(entries):
+        tg, missing[key] = _drop_own(tg, own.get(key, ()), funcs.get(unit, {}))
+        entries[i] = (key, sym, unit, lname, tg, amb, pos)
     al, votes = {}, {}
     lk_units = {}
     for u, F in funcs.items():
@@ -515,8 +546,8 @@ def lo16_judge(entries, orig, funcs=None, addrs=None, hits=None, tgts=None, lk_a
                 # if this (scoped) run has no other copy, nothing is decided
                 seen = 0
                 for u in lk_units.get(lname, ()):
-                    t = tgts.get(u, {}).get(lname)
-                    if u == unit or not t or len(t) <= i:
+                    t = _drop_own(tgts.get(u, {}).get(lname) or [], own.get(f'{sym}@{u}', ()), funcs[u])[0]
+                    if u == unit or len(t) <= i:
                         continue
                     seen += 1
                     s2 = check(u, t[i][0], t[i][1], x)[0]
@@ -535,7 +566,7 @@ def lo16_judge(entries, orig, funcs=None, addrs=None, hits=None, tgts=None, lk_a
             elif st == 'bad':
                 bad.append(f'#{i} {desc}')
                 fpi.append(('t' if _secclass(sec) == '.text' else 'd', i, x, exp))
-        dist = len(bad) + abs(len(A) - len(tg))
+        dist = len(bad) + abs(len(A) - len(tg)) + missing[key]
         rec = {'key': key, 'ok': not dist, 'dist': dist, 'fp': '', 'diag': '', 'unverifiable': unverifiable}
         if why:
             rec['unverifiable_why'] = why
@@ -545,6 +576,9 @@ def lo16_judge(entries, orig, funcs=None, addrs=None, hits=None, tgts=None, lk_a
             if len(A) != len(tg):
                 diag = (diag + ' | ' if diag else '') + \
                     f'local GOT+LO16 pairs {len(A)} orig / {len(tg)} ours'
+            if missing[key]:
+                diag = (diag + ' | ' if diag else '') + \
+                    f'{missing[key]} local calls do not reach the function of its own unit'
             rec['diag'] = diag
         out[key] = rec
     return out
@@ -963,6 +997,23 @@ def judge(copies, syms, protected, debt, results=None, scoped=False, ldebt=None,
     `got_ok`/`got_diag` and `gotloc_ok`/`gotloc_diag`."""
     orig = Orig(protected)
     present = {f'{c[0]}@{c[1]}' for c in copies if c[0] in syms}
+    # a linkonce copy that calls functions of its own .o is good if another unit has a copy as the original: the
+    # image holds that one. A scoped run may not see it: the full run decides
+    names, own, clean = {}, {}, {}
+    for c in copies:
+        sym, unit, ours = c[:3]
+        if sym not in syms:
+            continue
+        key = f'{sym}@{unit}'
+        o = names[key] = orig.names(sym, *syms[sym])
+        if o == ours:
+            clean.setdefault(sym, set()).add(unit)
+            continue
+        sec = UNIT_FUNCS.get(unit, {}).get(c[6] if len(c) > 6 else sym, (0, 0, ''))[2]
+        calls = own_calls(o, ours, sec, UNIT_DEFS.get(unit, ()))
+        if calls:
+            own[key] = calls
+    own = {k: v for k, v in own.items() if scoped or clean.get(k.split('@', 1)[0])}
     g_recs, l_recs, t_entries, t_ident = [], [], [], {}
     for c in copies:
         sym, unit, ours, ident = c[:4]
@@ -976,9 +1027,11 @@ def judge(copies, syms, protected, debt, results=None, scoped=False, ldebt=None,
             continue
         key = f'{sym}@{unit}'
         addr, size = syms[sym]
-        o = orig.names(sym, addr, size)
-        same, dist, fp, diag = compare(o, ours, sym in protected, UNIT_DEFS.get(unit, ()), orig.bind,
-                                       orig.local_callees(sym, addr, size))
+        if key in own:
+            same, dist, fp, diag = True, 0, '', ''
+        else:
+            same, dist, fp, diag = compare(names[key], ours, sym in protected, UNIT_DEFS.get(unit, ()), orig.bind,
+                                           orig.local_callees(sym, addr, size))
         g_recs.append(({'key': key, 'ok': same, 'dist': dist, 'fp': fp, 'diag': diag}, ident))
         r = results.get(sym) if results is not None else None
         if r is not None:
@@ -996,7 +1049,7 @@ def judge(copies, syms, protected, debt, results=None, scoped=False, ldebt=None,
     R = _ratchet(g_recs, debt, present, scoped)
     R['loc'] = _ratchet(l_recs, ldebt if ldebt is not None else {}, present, scoped)
     t_recs = []
-    for k, rec in lo16_judge(t_entries, orig, full_run=not scoped).items():
+    for k, rec in lo16_judge(t_entries, orig, full_run=not scoped, own=own).items():
         sym, unit, ident = t_ident[k]
         t_recs.append((rec, ident))
         r = results.get(sym) if results is not None else None
@@ -1115,7 +1168,12 @@ def _ours_from_obj(obj, lname):
     return ours_by_func(dis, objsyms, loc).get(lname), defs
 
 
-def _lo16_single(O, syms, unit, sym, lname):
+def _own_single(orig_names, ours, lname, defs):
+    """own_calls of ONE .o outside the gate: whether another unit has a copy as the original, the full gate says."""
+    return own_calls(orig_names, ours, _ours_from_obj.objsyms.get(lname, (0, 0, ''))[2], defs)
+
+
+def _lo16_single(O, syms, unit, sym, lname, own=()):
     """Third dimension on one .o outside the gate (tools/match, CLI): the identity of
     the .o's functions comes from the last gate (universe names + build/check_statics.json
     for the locals; those whose address by content is ambiguous stay unverifiable),
@@ -1156,7 +1214,7 @@ def _lo16_single(O, syms, unit, sym, lname):
     # would need the placement of their sections): a reference of it that does not
     # work for its own unit stays unverifiable, the gate judges it
     res = lo16_judge([me] + voters, O, {unit: F}, {unit: ad}, {unit: {}}, {unit: tgt},
-                     lk_alone=True)
+                     lk_alone=True, own={me[0]: own})
     return res[me[0]]
 
 
@@ -1327,7 +1385,9 @@ def main():
                                        O.local_callees(sym, *syms[sym]))
         lo = O.local_data(sym, *syms[sym])
         ls, ld, lf, ldg = compare_local(lo, lours)
-        t = _lo16_single(O, syms, unit, sym, lname or sym) or {'ok': True}
+        own = _own_single(o, ours, lname or sym, defs)
+        same = same or bool(own)
+        t = _lo16_single(O, syms, unit, sym, lname or sym, own) or {'ok': True}
         ok_all = True
         # tools/match: silent if the identity is as in the original; debt rows
         # (accepted) and unverifiable references only with VERBOSE=1
@@ -1400,14 +1460,17 @@ def main():
             same, dist, fp, diag = compare(orig_names, ours, s in prot, defs, o.bind,
                                            o.local_callees(s, *syms[s]))
             _show(s, orig_names, ours, prot)
-            print('    -> GOT symbols:', 'identity ok' if same else f'differs (dist={dist}): {diag}')
+            own = _own_single(orig_names, ours, lname or s, defs)
+            print('    -> GOT symbols:', 'identity ok' if same else
+                  f'linkonce copy that calls its own unit at a local page: {", ".join(own)}' if own else
+                  f'differs (dist={dist}): {diag}')
             lo = o.local_data(s, *syms[s])
             lu = getattr(_ours_from_obj, 'local', None) or []
             ls, ld, lf, ldg = compare_local(lo, lu)
             if not ls:
                 _show_local(lo, lu)
             print('    -> local GOT data:', 'identity ok' if ls else f'differs (dist={ld}): {ldg}')
-            t = _lo16_single(o, syms, unit, s, lname or s)
+            t = _lo16_single(o, syms, unit, s, lname or s, own)
             if t is not None:
                 print('    -> LO16 targets:', 'identity ok' if t['ok'] else
                       f'differs (dist={t["dist"]}): {t["diag"]}', f'({t["unverifiable"]} not verifiable)')

@@ -10,6 +10,7 @@
 #include "textim_glob.h"
 #include "textimsub.h"
 #include "gfx/pltm.h"
+#include "modules/atok12engine/clientconst.h"
 #include "atok.h"
 #include "conkbd.h"
 #include "fepbar.h"
@@ -25,17 +26,32 @@
 /* Size of the preedit characters: the line height less a margin. */
 #define FEP_CHAR_SIZE (fepmain_rect.h - 4)
 
-/* Preedit attributes of the engine: bn tells only these two classes apart. In fepmain_drawpreedit the
- * other values choose the colors, and 0 and 2 also where the candidate list opens. */
-#define FEP_ATTR_CONVERTING(a) ((a) == 1 || (a) == 3 || (a) == 9)  /* being converted */
-#define FEP_ATTR_CURSOR(a) ((a) == 5 || (a) == 7)                    /* at the cursor */
+/* Classes of the preedit attributes, the DISPCOL_* of the engine: the phrase being converted, and
+ * the character at the cursor. */
+#define FEP_ATTR_CONVERTING(a) ((a) == DISPCOL_HENBUN || (a) == DISPCOL_MIHENBUN || (a) == DISPCOL_COMMENTBUN)
+#define FEP_ATTR_CURSOR(a) ((a) == DISPCOL_INPUT_CUR || (a) == DISPCOL_KOTEI_CUR)
 
 static int g_runningConvert = 0;  /* part of the preedit is being converted */
 static int g_blinkCount = 0;      /* cursor blink */
 static unsigned int g_textAttr[4] = { 0x80808080, 0x80808080, 0x80808080, 0x80808080 };  /* of tfont_drawstr */
 static unsigned short g_modifierKey = 0;  /* FEP_KEY_SHIFT, FEP_KEY_CTRL and FEP_KEY_ALT of the last key */
-/* Engine submode of each input mode, by fepbar mode + 1. */
-int ict_conv_table[14] = { 0, 1, 2, 4, 3, 5, 6, 7, 9, 8, 10, 11, 12, 13 };
+/* Argument of atok_set_inputmode for each input mode, by fepbar mode + 1. */
+int ict_conv_table[14] = {
+	0,
+	CHARATTR_HIRAGANA,
+	CHARATTR_KATAKANA,
+	CHARATTR_KATAKANA_HAN,
+	CHARATTR_ALPHA,
+	CHARATTR_ALPHA_HAN,
+	CHARATTR_FIXED_HIRAGANA,
+	CHARATTR_FIXED_KATAKANA,
+	CHARATTR_FIXED_KATAKANA_HAN,
+	CHARATTR_FIXED_ALPHA,
+	CHARATTR_FIXED_ALPHA_HAN,
+	CHARATTR_DIRECT,
+	CHARATTR_DIRECT_HAN,
+	13,  /* no mode has this one */
+};
 /* Height the line was last drawn with: if it changes the string is
  * rebuilt even when the characters are the same. */
 static int g_drawnHeight = -1;  /* -1 = never drawn */
@@ -196,8 +212,8 @@ __inline__ int fepmain_senducs2(int code)
 
 /* Clears the state, sets the default rectangles and alphas, initializes
  * atok and feplist (atok is shut down if feplist fails), places the list
- * and creates the tfont string. */
-int fepmain_init(int mode, int speed)
+ * and creates the tfont string. keyBind and inputMax: those of atok_init. */
+int fepmain_init(int keyBind, int inputMax)
 {
 	fepmain_clearstate_modifierkey();
 
@@ -236,7 +252,7 @@ int fepmain_init(int mode, int speed)
 	memset(g_drawAttrs, 0, sizeof(g_drawAttrs));
 	memset(g_drawWidths, 0, sizeof(g_drawWidths));
 
-	if (!atok_init(mode, speed))
+	if (!atok_init(keyBind, inputMax))
 		return 0;
 
 	if (!feplist_init()) {
@@ -345,8 +361,8 @@ int fepmain_recvkey(int code)
 {
 	unsigned short local[2];
 
-	if (code & 0x100) {
-		int idx = ((code & 0xff) | 0x100) - FEP_KEY_BACKSPACE;
+	if (code & FEP_KEY_VKEY) {
+		int idx = ((code & 0xff) | FEP_KEY_VKEY) - FEP_KEY_BACKSPACE;
 		if ((unsigned int)idx < 99) {  /* redundant as written */
 			switch (idx) {
 			case FEP_KEY_BACKSPACE - FEP_KEY_BACKSPACE:
@@ -553,7 +569,7 @@ int fepmain_sendkey_from_kbd(int code, int mods)
 			return 1;
 		fepmain_clearpreedit();
 		if (atok_halfchar_flag)
-			atok_set_inputmode(1, 1);  /* hiragana */
+			atok_set_inputmode(1, CHARATTR_HIRAGANA);
 		else
 			atok_set_inputmode(1, 0);
 		break;
@@ -773,29 +789,29 @@ static void fepmain_drawpreedit(void)
 		w = g_drawWidths[i + g_scrollPos];
 		under = 1;
 		switch (g_drawAttrs[i + g_scrollPos]) {
-		case 1:
-		case 3:
-		case 9:  /* FEP_ATTR_CONVERTING */
+		case DISPCOL_HENBUN:
+		case DISPCOL_MIHENBUN:
+		case DISPCOL_COMMENTBUN:
 			FEP_RUN(0x7c753c1a, 0x80fa8c50);
 			if (listX < 0)
 				listX = x >> 4;
 			under = 0;
 			break;
-		case 5:  /* FEP_ATTR_CURSOR */
+		case DISPCOL_INPUT_CUR:
 			curX = x >> 4;
-		case 0:
-		case 2:
+		case DISPCOL_INPUT:
+		case DISPCOL_HENKAN:
 			FEP_RUN(0x3285553c, 0x7c753c1a);
 			if (listX < 0)
 				listX = x >> 4;
 			break;
-		case 7:  /* FEP_ATTR_CURSOR */
+		case DISPCOL_KOTEI_CUR:
 			curX = x >> 4;
-		case 6:
-		case 8:
+		case DISPCOL_KOTEI:
+		case DISPCOL_KOTEIBUN:
 			FEP_RUN(0x32704290, 0x7c553a90);
 			break;
-		case 10:
+		case DISPCOL_COMMENT:
 			FEP_RUN(0x32853c55, 0x7c751a3c);
 			break;
 		default:

@@ -14,10 +14,10 @@ enum {
 };
 
 int atok_sendmsg(int type, int code);
-int atok_set_inputmode(int mode, int sub);
+int atok_set_inputmode(int mode, int attr);  /* attr: CHARATTR_*, 0 for direct input */
 int atok_set_kanamode(int mode);
 int atok_open(void);
-int atok_init(int mode, int speed);
+int atok_init(int keyBind, int inputMax);  /* keyBind: 0 for the keys of the PS2 IME, else those of ATOK */
 void atok_close(void);
 void atok_shutdown(void);
 

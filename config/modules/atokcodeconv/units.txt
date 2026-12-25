@@ -1,0 +1,6 @@
+# Compilation units of the module atokcodeconv.so (BN_TARGET=atokcodeconv), same format as config/units.txt:
+#   source | cflags | asflags | skip
+src/modules/atokcodeconv/euc2ucs.c | -O0 |  | 
+src/modules/atokcodeconv/ucs2euc.c | -O0 |  | 
+src/modules/atokcodeconv/sjis2ucs.c | -O0 |  | 
+src/modules/atokcodeconv/ucs2sjis.c | -O0 |  | 

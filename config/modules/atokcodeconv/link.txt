@@ -1,0 +1,4 @@
+# What the link of atokcodeconv.so (tools/relink/link_module.sh, docs/modules.md) has less than that of every
+# module: one `key value` per line. It is `ld -shared` on the four objects, not `g++ -shared`.
+soname no
+crt no

@@ -56,7 +56,8 @@ Two properties of the original build are reproduced at compile time:
 A scoped gate runs on a subset: `make check UNITS=<file>`, where the file lists unit rows. Flags and
 skips are always re-read from `config/units.txt`. A scoped run writes `build/check-<name>.json` instead
 of `build/check.json`, and the attribution of static functions sees only the scoped units, so the
-full gate is the reference.
+full gate is the reference. The exception table of a unit without functions is placed by the unit before it
+in `units.txt`: without a full run, put that unit in the file too.
 
 ## The function universe
 
@@ -163,7 +164,10 @@ the current binary.
 
 A diagnosis `[TU]` means the name is right but the body is in the wrong translation unit: gas never
 emits CALL16 to a strong global of the same object, so a CALL16 in the original towards a function our
-object defines says that, in the original, it lived in another object.
+object defines says that, in the original, it lived in another object. This holds for the copy that the
+image has: of an inline function, the unit that defines the callee can have a copy of its own with a local
+call, which the linker discards. Such a copy is good if the call reaches the right function and another
+unit has a copy equal to the original, as in `siji.cpp` of `atok12engine`.
 
 ## Data (`tools/datacheck.py`)
 
@@ -192,10 +196,11 @@ disagree: the objects are laid out in another order), `unanchored`, `out-of-sect
 gcc 2.95.2 uses the old exception scheme: per object one CIE with augmentation `"eh"` pointing to its
 `__EXCEPTION_TABLE__` and one FDE per function in `.eh_frame` (21,664 B), and per object a list of
 (start, end, handler) triples closed by `-1, -1` in `.gcc_except_table` (2,724 B). Blocks are placed by
-the `pc_begin` of their FDEs translated through the matched functions. A block that is not `ok`
+the `pc_begin` of their FDEs translated through the matched functions; the lone CIE of an object without
+functions by the block of the unit before it, since `units.txt` is in link order. A block that is not `ok`
 (different bytes, a CIE boundary in another place, permuted FDEs) fails the gate. Original FDEs that no
-unit produces are counted per unit, not judged. Which units are compiled with exceptions, and why `-g`
-matters for `pc_range`: `docs/compiler.md`.
+unit produces are counted per unit, not judged; a lone CIE that no unit has gives a warning. Which units
+are compiled with exceptions, and why `-g` matters for `pc_range`: `docs/compiler.md`.
 
 ## Outputs
 

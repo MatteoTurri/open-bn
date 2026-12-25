@@ -62,8 +62,8 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
   say what the thing is or does; the names of functions we chose (statics without a name in the binary,
   helpers) need checking against their body, callers and tables. Names that come from the binary
   (`.dynsym`, the native tables, mangled names) stay.
-- 47 distinct `unk_XX` fields remain in the folders of bn and 84 in `src/modules/`: their meaning is not
-  known.
+- 41 distinct `unk_XX` fields remain in the folders of bn and 157 in `src/modules/`, 86 of them in
+  `atok12engine`: their meaning is not known.
 - DNAS2 data whose role is not known: `dnas2_dec_a_keys` and `dnas2_dec_b_keys` (`auth/slots.c`,
   `content/slots.c`: keys of the two slot decoders, with no other visible difference between them),
   `dnas2_blk_marker` (`content/blocks.c`: 32 bytes compared with the block at `+0xFC80`) and
