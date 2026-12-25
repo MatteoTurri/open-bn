@@ -1,10 +1,10 @@
 # The compiler, and why the code looks the way it does
 
-The sources are compiled by the compiler that built `bn`: gcc/g++ 2.95.2-3a of the PS2 Linux Kit,
-rebuilt as a cross compiler. A difference between our object and the original is always a matter of
-source or flags, never of the compiler. This page describes the toolchain, the flags, the rules of
-g++ 2.95 that decide the order and the shape of the output, and the source forms that exist because
-of them. How a match is verified: `docs/gate.md`. Rules for comments and names: `docs/code-conventions.md`.
+The sources are compiled by gcc/g++ 2.95.2-3a of the PS2 Linux Kit with the patches below, rebuilt as a
+cross compiler: the compiler that built `bn`. A difference between our object and the original is always
+a matter of source or flags, never of the compiler. This page describes the toolchain, the flags, the
+rules of g++ 2.95 that decide the order and the shape of the output, and the source forms that exist
+because of them. How a match is verified: `docs/gate.md`. Rules for comments and names: `docs/code-conventions.md`.
 
 ## 1. Toolchain
 
@@ -48,18 +48,28 @@ backend; it is applied after the Sony patches. Without it every exception landin
 the `$gp` of the frame that threw (in PIC code `$gp` is call-clobbered, and nothing on the unwinding
 path restores it); with it the pad reloads `$gp` from its stack slot, as the original does.
 
+The compiler that Sony distributed with the PS2 Linux Kit does not have the pattern (its `cc1plus` does
+not contain the name, and the C++ libraries of the kit have no such reload): PSBBN was built with another
+build of it. Upstream added it to `mips.md` on 2001-06-14, and gcc 3.0 has it.
+
 Why this patch is admissible, and the requirements any other would have to meet:
 
-1. the mechanism exists in vanilla gcc 2.95.2 and three targets implement it: the semantics are those
-   of `pa/pa.md` ("load the PIC register from the stack slot", gated on `flag_pic`), the form that of
-   `alpha/alpha.md`; the generic hook `receive_exception_label` (`except.c`) is target-conditional and
-   MIPS defines neither `exception_receiver` nor `nonlocal_goto_receiver`;
+1. it is the pattern of gcc 3.0, and its mechanism exists in vanilla gcc 2.95.2, where three targets
+   implement it (`pa/pa.md`, `i386/i386.md` and `alpha/alpha.md`, whose form it takes); the generic hook
+   `receive_exception_label` (`except.c`) is target-conditional and MIPS defines neither
+   `exception_receiver` nor `nonlocal_goto_receiver`;
 2. every other possible emitter of that `lw $28` is excluded with its reason: `$28` is a fixed
    register, gas emits the reload only inside the `jal` macro, the binary uses `.eh_frame` tables and
    not setjmp/longjmp exceptions;
-3. the test has no free parameter: the offset is `current_frame_info.args_size`, the same value
-   `mips.c` prints in the `.cprestore` of the prologue;
+3. it has no free parameter: the offset is `current_frame_info.args_size`, the same value `mips.c`
+   prints in the `.cprestore` of the prologue, and the base is the register `mips.c` prints in `.frame`,
+   `$fp` in a function with a frame pointer and `$sp` in the others, as in gcc 3.0;
 4. it changes nothing else in the whole gate.
+
+`bn`, the other modules and the programs have no landing pad in a function with a frame pointer, so they do
+not show the base register. Two other binaries of PSBBN do: `atok12engine.so`, compiled with `-O0`, has 771
+pads that reload `$gp` from `$fp`, all in such functions, and 24 from `$sp`, in the others; the
+`libstdc++-libc6.2-2.so.3` of PSBBN has 7 and 229.
 
 The patch is necessary, not sufficient: how many landing pads a function has is decided by the source
 (the exception regions of its objects with destructors), so "four pads where the original has one"
