@@ -77,8 +77,8 @@ make link-cmp       # compare it with the original (prints the SHA1)
 `docker/toolchain/` and downloads about 1 GB of PS2 Linux Kit packages from
 archive.org. The first `make check` also writes the reference disassembly
 (`expected/asm/`); after that a full check takes under a minute on 16 cores.
-After a pull that changes `docker/patches/`, rebuild the compiler with
-`make sony-gcc` (`make small` after one that changes `docker/small/`).
+After a pull that changes `docker/patches/`, rebuild the tool it patches: `make sony-binutils` for `ld-*.patch`,
+`make sony-gcc` for the others (`make small` after one that changes `docker/small/`).
 
 ## Repository layout
 

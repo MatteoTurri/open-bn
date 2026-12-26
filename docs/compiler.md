@@ -23,8 +23,8 @@ and `cc1`/`cc1plus` compiled with `-msse2 -mfpmath=sse`, so that the `double`s g
 original compiler: with the 80-bit x87 default one tie in the register allocator breaks the other way.
 
 **binutils 2.9EE** (`make sony-binutils`, version 2.9-ee-990721): gas, ld, objdump, nm, strip and the
-rest, from the kit's sources and patch. gas assembles with `-mips2 -m5900`. Demangle with
-`mipsEEel-linux-nm -C` or `objdump -C`: host `c++filt` does not know the old GNU mangling.
+rest, from the kit's sources and patch; ld has one patch more (below). gas assembles with `-mips2 -m5900`.
+Demangle with `mipsEEel-linux-nm -C` or `objdump -C`: host `c++filt` does not know the old GNU mangling.
 
 **Headers.** The kit's glibc and kernel headers (`make kit`, `docker/kit/rootfs`) and the C++ headers
 of the period (libstdc++, libio, `ginclude`, from the patched gcc tree: `make headers`). In the
@@ -38,8 +38,9 @@ an implicit `extern "C"`).
 
 ### The compiler patches
 
-Two patches are applied after the Sony patches, both pinned by `tools/check_toolchain.py`. The Small
-compiler of the scripts has one patch of its own, pinned there too (`docker/small/README.md`).
+Two patches are applied to gcc after the Sony patches, both pinned by `tools/check_toolchain.py`. The
+linker has one (below), and the Small compiler of the scripts has one of its own
+(`docker/small/README.md`), pinned there too.
 
 #### `exception_receiver`
 
@@ -99,6 +100,32 @@ Why it is admissible:
 
 Its limit: had the Sony compiler found a non-zero value in some other context, the original would
 lack the check there and ours would have it. The function gate would show it.
+
+### The linker patch
+
+`docker/patches/ld-undefweak-func-stub.patch` makes ld reserve a lazy stub (16 bytes at the end of
+`.text`) for every undefined weak symbol of type `FUNC`. If only a shared library refers to it, the slot
+stays empty: the symbol is not in `.dynsym`, and ld fills only the stubs of the symbols that are.
+
+Unlike the compiler patches it is inferred, not a backport: no source with the change was found.
+
+- *What is observed.* Of the symbols that the libc of PSBBN leaves undefined and weak, four have type `FUNC`
+  and are defined only by libpthread: `__pthread_mutexattr_destroy`, `__pthread_mutexattr_settype`,
+  `_pthread_cleanup_pop_restore`, `__pthread_mutexattr_init`. The executables of PSBBN linked with libc and
+  without libpthread, direct or through another library, have four empty slots at the places of those names
+  in ld's hash table. A shared library has five: ld does not read `ld.so.1` with `-shared`, so
+  `_dl_sysdep_start`, which only `ld.so.1` defines, counts too. The rule gives the number of empty slots of all
+  the 827 executables and shared libraries with stubs that were checked. The files that refer to the four
+  themselves (`gencat`, libcrypt, libnsl, four libnss) have filled stubs, and none in the kit.
+- *The linker of the kit does not do it.* The programs of the PS2 Linux Kit, linked in 2001, have no such
+  slot, and ld 2.9EE-3a, whose source is the kit's, reserves none. The package database of PSBBN records
+  binutils 2.9EE-3b, for which no source was found, but packages built before that binary already have the
+  slots: which release made the change is not known.
+- *What it changes.* With it `ps2netcfg` links to the SHA1 of the original; every other target links to its
+  SHA1 with and without it. The assembler is built before the patch is applied and does not change.
+
+Its limit: the effect is proven, the place of the change in ld's source is not. Another change with the same
+effect would give the same files.
 
 ## 2. Inline asm
 

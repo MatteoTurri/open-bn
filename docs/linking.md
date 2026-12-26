@@ -82,7 +82,8 @@ provides the `.text` of crti (`call_gmon_start`).
 ## What the linker decides, and how the source follows it
 
 **ld 2.9EE.** `mipsEEel-linux-ld` is GNU ld 2.9-ee-990721, built by `make sony-binutils` from the same
-tree and configuration as gas. Two traps:
+tree and configuration as gas, plus one patch (`docs/compiler.md`,
+the linker patch). Two traps:
 - ld 2.9 has no `-nostdlib` (that is a gcc driver option): `getopt_long_only` reads it as `-n -o
   stdlib`, and `-n` turns off paging;
 - the cross linker has no sysroot, and the kit's `libc.so` is a script with absolute paths: pass the
@@ -111,6 +112,11 @@ replaced: all paths of the pipeline are relative to the root and fixed.
 buckets): globals come out in bucket order, and inside a bucket the last inserted first. The global
 part of the GOT repeats `.dynsym` from `DT_MIPS_GOTSYM`. Hence the order of definitions and the set of
 global names decide the GOT offsets of every function.
+
+**Lazy stubs.** At the end of its own `.text` input ld puts one 16-byte stub for each function of a shared
+library that the program refers to, by call or by address, in the order of the hash table, and an empty
+one as the end marker. The linkonce copies of C++ follow. The four other empty ones of `ps2netcfg` are
+undefined weak functions of libc (`docs/compiler.md`, the linker patch).
 
 **`local_gotno`** (137 in the original) depends only on the total size of the allocated input
 sections (`elf32-mips.c`): shared libraries do not count, `COMMON` symbols do not, and **linkonce
