@@ -283,7 +283,7 @@ The exceptions:
 | file | functions | reason |
 |---|---|---|
 | `src/lib/resuid.h` | `getresuid`, `setresuid` | glibc exports them but no kit header declares them |
-| `src/chloe/chloe.h` | `sysmips` | left unprototyped: the `MIPS_TASKFLAGS` call passes three arguments, `<sys/sysmips.h>` declares four `int`s |
+| `src/lib/sysmips.h` | `sysmips` | left unprototyped: the `MIPS_TASKFLAGS` call passes three arguments, `<sys/sysmips.h>` declares four `int`s |
 | `src/gfx/pltm.c` | `PLTM_SetFontPath` | `__inline__` forward declaration, called before its `__inline__` definition |
 | `src/gfx/pltm.c` | `_sceCccIsValidUTF16`, `_sceCccDecodeUTF16` | global `__inline__` helpers: the place of the first declaration decides where they are emitted |
 | `src/gfx/freetype2.h` | `FT_*` | no FreeType 2 header in the kit or in `ref/` |

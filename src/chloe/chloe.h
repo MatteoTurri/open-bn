@@ -6,6 +6,8 @@
 #ifndef CHLOE_H
 #define CHLOE_H
 
+#include "lib/sysmips.h"
+
 /* The Chloe* names are obfuscated (sweets and fruit). Around the encrypted stage the library
    is a small device/loader layer: a state object with a checksum, a few property pairs and a
    table of libc function pointers. Several Chloe* are plain thunks to another member of the
@@ -50,13 +52,6 @@ extern char ChloeDoushite[];
 extern char ChloeUsotsuki[];
 extern char ChloeKnife[];
 extern char ChloeFork[];
-
-/* The MIPS_TASKFLAGS kernel call of ChloeLime and ChloePudding takes three
-   arguments (the second is a pointer for a read); <sys/sysmips.h> declares
-   four ints, so it is left unprototyped. */
-#ifndef __cplusplus
-extern int sysmips();
-#endif
 
 /* chloe.c */
 int ChloeMaple(ChloeObj *p);

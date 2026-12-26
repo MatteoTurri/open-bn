@@ -1,0 +1,3 @@
+# Shared libraries of the link of ps2cpnc (tools/relink/link_program.sh), after the objects.
+lib docker/kit/rootfs/lib/libpthread.so.0
+lib build/relink/dl/dp41/libc-2.2.2.so

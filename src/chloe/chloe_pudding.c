@@ -10,7 +10,7 @@
 /* Sets MIPS_TASKFLAGS to the value saved in sysmipsArg by ChloeLime. */
 int ChloePudding(ChloeObj *p)
 {
-	sysmips(2061, 1, p->sysmipsArg);
+	sysmips(MIPS_TASKFLAGS, 1, p->sysmipsArg);
 	return 0;
 }
 
