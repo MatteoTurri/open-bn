@@ -1,0 +1,2 @@
+# Shared libraries of the link of ps2netcfg (tools/relink/link_program.sh), after the objects.
+lib build/relink/dl/dp41/libc-2.2.2.so

@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Guard for the compiler patches: the compiler carries only the allowed ones.
+"""Guard for the toolchain patches: gcc and ld carry only the allowed ones.
 
 A mismatch is always source or flags, never the compiler, with two
 exceptions: the MIPS `exception_receiver` pattern, which the Sony SRPM lacks,
 and the upstream fix that initializes `nonnull` in cp/rtti.c build_x_typeid.
-Rationale and requirements: docs/compiler.md (the patch headers repeat them).
+The linker has one, inferred from the binaries of PSBBN: ld reserves a stub for
+every undefined weak function.
+Rationale and requirements: docs/compiler.md.
 
 This makes the rule executable: the allowed patches are pinned by list and by
-hash, so adding a compiler patch, or changing an existing one, fails the check.
+hash, so adding a patch, or changing an existing one, fails the check.
 A new patch would need the same full justification as these, not just a new
 entry here.
 
-It also checks that every Dockerfile that rebuilds gcc applies the patches and
-builds cc1/cc1plus with -msse2 -mfpmath=sse, and pins by sha256 the binaries
-the gate and the link were verified with (docker/toolchain/, gitignored, built
-by `make sony-gcc` and `make sony-binutils`): a rebuild that does not produce
-the same compiler and assembler/linker fails here instead of in the gate.
+It also checks that the Dockerfiles apply the patches and that gcc's builds
+cc1/cc1plus with -msse2 -mfpmath=sse, and pins by sha256 the binaries the gate
+and the link were verified with (docker/toolchain/, gitignored, built by
+`make sony-gcc` and `make sony-binutils`): a rebuild that does not produce the
+same compiler and assembler/linker fails here instead of in the gate.
 
 The same for the Small 2.1.0 compiler of the scripts (docker/small/README.md,
 `make small`): one patch, a fix of a write past a buffer, pinned with the
@@ -25,16 +27,27 @@ Usage: python3 tools/check_toolchain.py
 """
 import hashlib
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# our allowed compiler patches: name -> sha256.
-ALLOWED = {
-    'mips-exception-receiver.patch':
-        '260c795988eb6e4065330d2fb54815d5ffa8534b610a234d9ae9c64f65fbc74f',
-    'cp-rtti-nonnull.patch':
-        '178298da8cf1e9ddba38523cd3c393cf5adfc83f26341a7207b90ac10aaf4ebe',
+# our allowed patches, by the Dockerfile that applies them: path -> sha256.
+PATCHES = {
+    'docker/Dockerfile.sonygcc': {
+        'docker/patches/mips-exception-receiver.patch':
+            '260c795988eb6e4065330d2fb54815d5ffa8534b610a234d9ae9c64f65fbc74f',
+        'docker/patches/cp-rtti-nonnull.patch':
+            '178298da8cf1e9ddba38523cd3c393cf5adfc83f26341a7207b90ac10aaf4ebe',
+    },
+    'docker/Dockerfile.sonybinutils': {
+        'docker/patches/ld-undefweak-func-stub.patch':
+            'ca29913ec4e33bea9df2448d059e832f9f9fa9057a86cadbf4d9b65a1a310dfb',
+    },
+    'docker/Dockerfile.small': {
+        'docker/small/small-2.1.0-operatoradjust.patch':
+            'a4c4e67eb053e9ed91e0001371e74003639515631bda573f4909164559029577',
+    },
 }
 # the toolchain binaries the gate and the link (SHA1 identical to the original)
 # were verified with: path -> sha256. cc1/cc1plus built with -msse2 -mfpmath=sse.
@@ -52,81 +65,50 @@ BINARIES = {
     'docker/toolchain/sonybinutils/mipsEEel-linux-as':
         '03c7cfa969b35e11680a880de6c31eb3ff9cb738d95000ed5875e6532f247bb3',
     'docker/toolchain/sonybinutils/mipsEEel-linux-ld':
-        '3c0c4b2baa63bd385e25a2385752913ecc92ea003abf93a995d60203fa87df42',
+        '62a43237fe51eeb1d48d25b95076454bd57b460c7adb7f9b18c6667b6dcfd320',
+    'docker/toolchain/small/sc':
+        '2f1a4b0d47b905c6590f8b84b2f90deca1076dd9077145502ca0d4b6c686e7a4',
 }
-# the Small compiler of the scripts: its one patch and the binary the scripts were verified with
-SMALL_PATCH = ('docker/small/small-2.1.0-operatoradjust.patch',
-               'a4c4e67eb053e9ed91e0001371e74003639515631bda573f4909164559029577')
-SMALL_DOCKERFILE = 'docker/Dockerfile.small'
-BINARIES['docker/toolchain/small/sc'] = \
-    '2f1a4b0d47b905c6590f8b84b2f90deca1076dd9077145502ca0d4b6c686e7a4'
 # compatibility patches for modern hosts; they do not touch codegen
-NEUTRAL = {'obstack-2.95.2.h.patch'}
+NEUTRAL = {'docker/patches/obstack-2.95.2.h.patch'}
 
 
 def main():
-    d = os.path.join(ROOT, 'docker/patches')
-    present = {f for f in os.listdir(d) if f.endswith('.patch')} - NEUTRAL
     bad = 0
-
-    extra = present - set(ALLOWED)
-    if extra:
+    allowed = {rel for patches in PATCHES.values() for rel in patches}
+    present = {f'{d}/{f}' for d in ('docker/patches', 'docker/small')
+               for f in os.listdir(os.path.join(ROOT, d)) if f.endswith('.patch')}
+    for rel in sorted(present - allowed - NEUTRAL):
         bad = 1
-        for f in sorted(extra):
-            print(f'toolchain  error: compiler patch not allowed: docker/patches/{f}'
-                  ' (see docs/compiler.md for the allowed ones)')
+        print(f'toolchain  error: patch not allowed: {rel}'
+              ' (see docs/compiler.md for the allowed ones)')
 
-    for f, want in ALLOWED.items():
-        p = os.path.join(d, f)
-        if not os.path.exists(p):
-            bad = 1
-            print(f'toolchain  error: allowed patch {f} is missing')
-            continue
-        got = hashlib.sha256(open(p, 'rb').read()).hexdigest()
-        if got != want:
-            bad = 1
-            print(f'toolchain  error: {f} modified: sha256 {got}, expected {want}')
-
-    # the Dockerfile that rebuilds gcc must apply it, or the toolchain lacks it
-    for dockerfile in ('docker/Dockerfile.sonygcc',):
-        path = os.path.join(ROOT, dockerfile)
-        if not os.path.exists(path):
-            continue
-        dk = open(path).read()
-        for f in ALLOWED:
-            if f not in dk:
+    # each patch is the pinned one, and the Dockerfile applies it, or the toolchain lacks it
+    for dockerfile, patches in PATCHES.items():
+        dk = open(os.path.join(ROOT, dockerfile)).read()
+        for rel, want in patches.items():
+            if rel not in present:
                 bad = 1
-                print(f'toolchain  error: {f} is not applied by {dockerfile}')
+                print(f'toolchain  error: allowed patch {rel} is missing')
+                continue
+            got = hashlib.sha256(open(os.path.join(ROOT, rel), 'rb').read()).hexdigest()
+            if got != want:
+                bad = 1
+                print(f'toolchain  error: {rel} modified: sha256 {got}, expected {want}')
+            if not re.search(rf'patch -p1 < \S*/{re.escape(os.path.basename(rel))}', dk):
+                bad = 1
+                print(f'toolchain  error: {rel} is not applied by {dockerfile}')
 
     # precision of gcc's internal `double`s: IEEE 53 bit like the original.
     # With the 80-bit x87 of -m32, allocno_compare breaks ties the other way
     # (static_006D8938).
-    for dockerfile in ('docker/Dockerfile.sonygcc',):
-        path = os.path.join(ROOT, dockerfile)
-        if not os.path.exists(path):
-            continue
-        for line in open(path):
-            if line.startswith('RUN make -C') and 'CFLAGS=' in line \
-                    and '-mfpmath=sse' not in line:
-                bad = 1
-                print(f'toolchain  error: {dockerfile} builds without'
-                      f' -msse2 -mfpmath=sse: {line.strip()}')
-    # the Small compiler: no patch other than the pinned one, and its Dockerfile applies it
-    small = sorted(f for f in os.listdir(os.path.join(ROOT, 'docker/small'))
-                   if f.endswith('.patch'))
-    rel, want = SMALL_PATCH
-    if small != [os.path.basename(rel)]:
-        bad = 1
-        print(f'toolchain  error: docker/small has patches {small},'
-              f' expected only {os.path.basename(rel)}')
-    if os.path.exists(os.path.join(ROOT, rel)):
-        got = hashlib.sha256(open(os.path.join(ROOT, rel), 'rb').read()).hexdigest()
-        if got != want:
+    dockerfile = 'docker/Dockerfile.sonygcc'
+    for line in open(os.path.join(ROOT, dockerfile)):
+        if line.startswith('RUN make -C') and 'CFLAGS=' in line \
+                and '-mfpmath=sse' not in line:
             bad = 1
-            print(f'toolchain  error: {rel} modified: sha256 {got}, expected {want}')
-    if os.path.basename(rel) not in open(os.path.join(ROOT, SMALL_DOCKERFILE)).read():
-        bad = 1
-        print(f'toolchain  error: {os.path.basename(rel)} is not applied by {SMALL_DOCKERFILE}')
+            print(f'toolchain  error: {dockerfile} builds without'
+                  f' -msse2 -mfpmath=sse: {line.strip()}')
     # the built binaries: the ones the gate and the link were verified with
     for rel, want in BINARIES.items():
         p = os.path.join(ROOT, rel)
@@ -142,9 +124,7 @@ def main():
                   f' sha256 {got}, expected {want}')
     if bad:
         return 1
-    print(f'toolchain  ok ({len(ALLOWED)} allowed compiler patches:'
-          f' exception_receiver, rtti nonnull; the Small operatoradjust fix;'
-          f' {len(BINARIES)} binaries pinned)')
+    print(f'toolchain  ok ({len(allowed)} allowed patches, {len(BINARIES)} binaries pinned)')
     return 0
 
 

@@ -45,6 +45,11 @@ RUN echo "e07c3a4602f51e75a321f83963ce302d624c0b43  /build/mipsEEel-linux-as" | 
 # e07c3a46...), while the as in use is the one built with focal's flex.
 RUN apt-get update && apt-get install -y flex-old && flex --version
 
+# the one patch of ld that is not Sony's (docs/compiler.md). It is applied after gas is
+# built, so that the assembler does not depend on it.
+COPY patches/ld-undefweak-func-stub.patch ../
+RUN patch -p1 < ../ld-undefweak-func-stub.patch
+
 # linker and binutils, same configure and same flags as gas. configure runs before
 # flex-old, when there is no libfl ("checking for yywrap in -lfl... no"): LEXLIB stays
 # empty and arlex.l, syslex.l, deflex.l, rclex.l define yywrap themselves. If a
@@ -60,7 +65,7 @@ RUN cp /work/build/ld/ld-new /build/mipsEEel-linux-ld && \
     for t in objdump readelf objcopy nm-new:nm ar size strings strip-new:strip; do \
         src=${t%%:*}; dst=${t##*:}; cp /work/build/binutils/$src /build/mipsEEel-linux-$dst; done
 RUN /build/mipsEEel-linux-ld --version | head -2 && /build/mipsEEel-linux-ld -V | tail -5
-RUN echo "e0f4e91764344fce367471084b27371468136d8a  /build/mipsEEel-linux-ld" | sha1sum -c
+RUN echo "221d74b6d13bd37afc63269265058c2a13373c25  /build/mipsEEel-linux-ld" | sha1sum -c
 
 FROM scratch AS export
 COPY --from=build /build/* .

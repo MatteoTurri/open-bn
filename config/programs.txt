@@ -3,4 +3,6 @@
 #
 # name | member of psbbn-definitive-patch-v4.1.0.tar.gz, or <archive>:<member> | sha1 | size
 pfsd | ./__linux.4/bn/pfsd/pfsd | c11544a4f83346814e2e47d670cd957ff21133a2 | 113180
+ps2cpnc | ./__linux.4/bn/netconf/ps2cpnc | 2eea5aa49d49aabda838313ec8c65db212d7e736 | 72304
+ps2netcfg | ./__linux.4/bn/netconf/ps2netcfg | a06bafd4bbd6d7ff501a38004a22b71e43d8b2ad | 64160
 pop3check | ./__linux.4/bn/tools/pop3check | 4456c3396d72f881944143462714e51e83d9d223 | 34340

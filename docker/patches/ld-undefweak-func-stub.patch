@@ -1,0 +1,43 @@
+Reserve a lazy stub for an undefined weak function.
+
+Inferred from the binaries of PSBBN, not a backport: no source with this change
+was found. The text is ours.
+
+elf_adjust_dynamic_symbol skips an undefined weak symbol without a PLT flag, so
+ld reserves nothing for it. Here such a function goes on to
+mips_elf_adjust_dynamic_symbol, which reserves the slot; the second hunk lets
+its assertion accept the new case. If no regular object refers to the symbol, it
+has no index in .dynsym, and elf_link_output_extsym does not pass it to
+mips_elf_finish_dynamic_symbol, which writes the stubs: the slot stays empty.
+
+docker/Dockerfile.sonybinutils applies it to ld, after the assembler is built.
+Evidence and limits: docs/compiler.md. tools/check_toolchain.py pins it by
+sha256.
+
+--- a/bfd/elflink.h
++++ b/bfd/elflink.h
+@@ -3157,8 +3157,11 @@
+      even if no regular object refers to it, if we decided to add it
+      to the dynamic symbol table.  FIXME: Do we normally need to worry
+      about symbols which are defined by one dynamic object and
+-     referenced by another one?  */
+-  if ((h->elf_link_hash_flags & ELF_LINK_HASH_NEEDS_PLT) == 0
++     referenced by another one?  An undefined weak function goes to the
++     backend too.  */
++  if (! (h->root.type == bfd_link_hash_undefweak
++	 && h->type == STT_FUNC)
++      && (h->elf_link_hash_flags & ELF_LINK_HASH_NEEDS_PLT) == 0
+       && ((h->elf_link_hash_flags & ELF_LINK_HASH_DEF_REGULAR) != 0
+ 	  || (h->elf_link_hash_flags & ELF_LINK_HASH_DEF_DYNAMIC) == 0
+ 	  || ((h->elf_link_hash_flags & ELF_LINK_HASH_REF_REGULAR) == 0
+--- a/bfd/elf32-mips.c
++++ b/bfd/elf32-mips.c
+@@ -6987,6 +6987,8 @@
+   BFD_ASSERT (dynobj != NULL
+ 	      && ((h->elf_link_hash_flags & ELF_LINK_HASH_NEEDS_PLT)
+ 		  || h->weakdef != NULL
++		  || (h->root.type == bfd_link_hash_undefweak
++		      && h->type == STT_FUNC)
+ 		  || ((h->elf_link_hash_flags
+ 		       & ELF_LINK_HASH_DEF_DYNAMIC) != 0
+ 		      && (h->elf_link_hash_flags
