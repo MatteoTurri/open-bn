@@ -301,6 +301,9 @@ What decides the shape of those headers:
   sees (section 4). `src/app/bnexec.cpp` includes `thread/thposixthread.h` near the end of the file,
   right before the native table; compiled before `n_err10030`, its inline constructor changes the
   register allocation of that function (`docs/open-questions.md`).
+- **Variables of a header**: `src/programs/ps2netcfg/init.c` takes `BLKFLSBUF` from `<linux/fs.h>`, not from
+  `<sys/mount.h>`, which has it too: `<asm/bitops.h>` comes with it and defines `__asm_bitops_lock`, which takes
+  its place in `.sbss`.
 
 ### Prototypes declared by hand
 

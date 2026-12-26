@@ -14,6 +14,7 @@ All the functions of the programs match and the linked files have the original S
 |---|---:|---|
 | `pfsd` | 309 | `c11544a4f83346814e2e47d670cd957ff21133a2` |
 | `ps2cpnc` | 185 | `2eea5aa49d49aabda838313ec8c65db212d7e736` |
+| `ps2netcfg` | 101 | `a06bafd4bbd6d7ff501a38004a22b71e43d8b2ad` |
 | `pop3check` | 64 | `4456c3396d72f881944143462714e51e83d9d223` |
 
 In the tables of the options an empty cell means that no program is known to run it.
@@ -67,6 +68,43 @@ files: the calls from `main.c` to `from_pfs.c`, from `to_pfs.c` to `iop.c` and f
 through global GOT entries, and `to_pfs.c` starts where strings such as `pfs0:` and the static functions of
 `pfs_crypt.h` come again. Nothing proves the borders between `iop.c` and `password.c`, `config.c` and `crypt.c`,
 `crypt.c` and `errcode.c`: no call crosses them.
+
+## `ps2netcfg`
+
+Sets the network of the console up and down, `__linux.4/bn/netconf/ps2netcfg` in the PSBBN Definitive Patch
+(the file of Sony's discs 0.30 and 0.31, byte for byte). It writes the configuration files of Linux from the settings
+that `ps2cpnc` copies from the disk, and starts and stops the connection. The module `netconf` runs it, and so do the
+scripts that start and stop the system (`/etc/rc.d`).
+
+| option | what it does | who runs it |
+|---|---|---|
+| `-i` | makes the RAM disk that holds the settings | `netconf` |
+| `-t` | removes the RAM disk | `netconf` |
+| `-r <name>` | writes the files of Linux for the type of connection of a settings file | `netconf` |
+| `-c <device>`, `-c <device> mc` | starts the connection of a device (`eth0`, `pppoe`, `ppp`) or, with `default`, of the settings in use; with `mc`, only if this console can read them | `netconf` and `/sbin/networkup` (`-c default`), `rc.sysinit` at boot (`-c default mc`) |
+| `-d <device>` | stops it | `netconf`, `rc.0`, `rc.6`, `S01bn` and `halt` at shutdown (`-d default`) |
+| `-C <name>` | checks the fixed address of a settings file | |
+| `-f <name>` | removes the RAM disk and the lock; the name is not used | |
+| `-u` | whether the program can be used: always yes | |
+
+| source | what |
+|---|---|
+| [`main.c`](../src/programs/ps2netcfg/main.c), [`ps2netcfg.h`](../src/programs/ps2netcfg/ps2netcfg.h) | the options; the functions the files share |
+| [`init.c`](../src/programs/ps2netcfg/init.c), [`copy.c`](../src/programs/ps2netcfg/copy.c) | the RAM disk and the lock; the copies through `ps2cpnc`, which nothing calls |
+| [`config.c`](../src/programs/ps2netcfg/config.c), [`config.h`](../src/programs/ps2netcfg/config.h) | settings files: lines of columns |
+| [`settings.c`](../src/programs/ps2netcfg/settings.c) | from a settings file to the files of Linux, by type of connection |
+| [`eth.c`](../src/programs/ps2netcfg/eth.c), [`pppoe.c`](../src/programs/ps2netcfg/pppoe.c), [`narrow.c`](../src/programs/ps2netcfg/narrow.c) | the files of Linux for Ethernet, PPPoE and modem |
+| [`connect.c`](../src/programs/ps2netcfg/connect.c) | runs the programs that start and stop the connection |
+| [`keyfile.c`](../src/programs/ps2netcfg/keyfile.c) | files of `KEY=value` lines |
+
+It is the only target that links libc without libpthread, and the one that shows the linker patch
+([`compiler.md`](compiler.md)): four empty slots among the stubs.
+
+The names in `.dynsym` are Sony's; the names of the files and of the static functions are ours. What proves the borders
+of the files: a call to a global function goes through a global GOT entry only when the function is in another file, and
+such calls join every two neighbors except three pairs. Between `copy.c` and `settings.c`, and between `narrow.c` and
+`keyfile.c`, the strings have the gap that only the start of a file leaves; `connect.c` and `config.c` both hold the
+string `r`, which one file would hold once.
 
 ## `pop3check`
 
