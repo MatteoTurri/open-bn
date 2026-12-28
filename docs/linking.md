@@ -66,7 +66,7 @@ library Sony linked against.
 | `libpthread.so.0` | the kit's (glibc 2.2.2) | 64/64 sizes equal; PSBBN's differs on `pthread_join`/`exit`/`detach` |
 | `libm`, `libdl`, `libcrypt` | the kit's (glibc 2.2.2) | the glibc 2.2.2 build of libpthread |
 | `libstdc++-libc6.2-2.so.3` | PSBBN's (`__linux.1/usr/lib`) | 36/36 sizes equal (the kit's: 29/36) |
-| `libocm.so` | OpenMG, Definitive Patch `__linux.4/bn/openmg/libocm.so.1.3` | needed only as `DT_NEEDED`; it has no `DT_SONAME`, so it must be copied as `libs/libocm.so` and the name comes from `-locm` |
+| `libocm.so` | OpenMG, Definitive Patch `__linux.4/bn/openmg/libocm.so.1.3` | needed only as `DT_NEEDED` (its source is the target `libocm`, [`modules.md`](modules.md)); it has no `DT_SONAME`, so it must be copied as `libs/libocm.so` and the name comes from `-locm` |
 | `libfreetype.so.6` | a stub generated from the original | the Definitive Patch build has 4/10 sizes equal: Sony used another build of FreeType 2 |
 
 `malloc`, `free`, `realloc` and `calloc` have size 0 in libc (weak aliases); the sizes in the original

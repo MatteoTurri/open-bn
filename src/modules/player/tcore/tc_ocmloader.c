@@ -1,6 +1,6 @@
 /*
- * Loading of the OCMs. All of them are built into the module except the one of the first initialization, which
- * is read from the OCM directory.
+ * Loading of the OCMs. All of them are built into libocm.so except the one of the first initialization, which is
+ * read from the OCM directory.
  */
 #include <sys/types.h>
 #include <string.h>
@@ -10,7 +10,7 @@
 #include "tc_dataloader.h"
 #include "tc_ocmloader.h"
 
-/* The directory the OCMs that are not built into the module are read from. */
+/* The directory the OCMs that are not in libocm.so are read from. */
 #define OCM_DIR "/opt1/MusicCh/openmg/ocm/"
 
 /* The size of the buffer the path of an OCM file is made in. */
@@ -77,8 +77,8 @@ tc_result_t load_ocm(char *ocm_name, u_char **ocm_p, size_t *ocm_size_p)
 		}
 	} else {
 		/*
-		 * The OCM is built into the module: get_ocm_info() gives its address and size, and returns 1 if it has
-		 * the OCM ocm_id. The buffer is part of the module, not allocated, so init_ocm_buf_p is left alone and
+		 * The OCM is built into libocm.so: get_ocm_info() gives its address and size, and returns 1 if it has
+		 * the OCM ocm_id. The buffer is part of the library, not allocated, so init_ocm_buf_p is left alone and
 		 * free_ocm() does not release it.
 		 */
 		if (get_ocm_info(ocm_id, ocm_p, ocm_size_p) != 1) {

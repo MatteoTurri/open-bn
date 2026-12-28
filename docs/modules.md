@@ -3,9 +3,11 @@
 `bn` loads part of its features at run time from shared objects in `/opt0/bn/modules/`:
 it `dlopen`s `<name>.so`, calls its `Init` and registers its `FuncTable`, a table of
 Small (Pawn) natives that the XML pages of the interface call. Its input method also
-`dlopen`s the two libraries of the ATOK engine (`src/ime/atok.c`). Each module is a
-decompilation target of its own, built with the same toolchain as `bn` (g++ 2.95.2 Sony,
-MIPS r5900, `-mabicalls`: the ELF flags are `0x20920003` for `bn` and for every module).
+`dlopen`s the two libraries of the ATOK engine (`src/ime/atok.c`). `libocm.so`, the OpenMG
+library the music player takes its encrypted code from, is treated as a module too,
+although `bn` links it. Each module is a decompilation target of its own, built with the
+same toolchain as `bn` (g++ 2.95.2 Sony, MIPS r5900, `-mabicalls`: the ELF flags are
+`0x20920003` for `bn` and for every module).
 
 ## Where the originals come from
 
@@ -16,7 +18,8 @@ libraries, except `player.so`: the language packs of the same item carry it, eac
 of the Japanese pack, is the original; it comes from the pack `orig/bn-jpn.elf` comes from.
 `make modules` (`tools/fetch_modules.py`) extracts them into `orig/modules/<name>.so` and
 checks each sha1 against `config/modules.txt`, the registry of the modules. They are the
-files as shipped: Sony's, and JustSystems' for the ATOK engine.
+files as shipped: Sony's, and JustSystems' for the ATOK engine. `libocm.so` is in the same
+archive, as `openmg/libocm.so.1.3`.
 
 | module | size | notes |
 |---|---:|---|
@@ -33,11 +36,12 @@ files as shipped: Sony's, and JustSystems' for the ATOK engine.
 | `player` | 2,423,304 | the music player: one variadic native, `playerExecCommand`; not stripped |
 | `atokcodeconv` | 216,744 | ATOK engine (JustSystems): conversion between UCS-2 and EUC-JP or Shift JIS; no `FuncTable` |
 | `atok12engine` | 2,514,788 | ATOK engine (JustSystems): the conversion engine; no `FuncTable` |
+| `libocm` | 378,901 | the encrypted OpenMG modules that `player` runs; not stripped |
 
 ### Builds with symbols: BB Navigator 0.10
 
-The modules above are stripped, except `player`. The prerelease *PlayStation BB Navigator Version 0.10
-(Japan)* ships four modules that are not: their `.symtab` names the static functions, and
+The modules above are stripped, except `player` and `libocm`. The prerelease *PlayStation BB Navigator
+Version 0.10 (Japan)* ships four modules that are not: their `.symtab` names the static functions, and
 those statics are C++ functions, so their mangled names also give their parameter types.
 They are a different build from the Definitive Patch modules (other addresses, other code),
 so they give names, signatures and types, never bytes to compare.
@@ -147,7 +151,8 @@ and do not fail the gate (for bn, whose universe is complete, they do). The iden
 checks (GOT symbols, local GOT data, LO16 targets) run as for bn, with the module's own
 `$gp` (`.got` + 0x7ff0, 0x600370F0 for `top`) and debt files in `config/modules/<name>/`.
 A module's bytes that no compiler produced are in `config/modules/<name>/assets.txt`
-(`docs/original-bytes.md`; `player`, `ispconf`, `edclient`, `mailer`, `atokcodeconv` and `atok12engine` have some).
+(`docs/original-bytes.md`; `player`, `ispconf`, `edclient`, `mailer`, `atokcodeconv`, `atok12engine` and `libocm`
+have some).
 One thing of bn is off for modules: the orphan linkonce copies, which depend on bn's linkonce
 region after `crtstuff_end`. A module with DNAS regions of its own (`edclient`) has their list in
 `config/modules/<name>/dnas2_regions.txt`: its functions are compared with the decrypted image, as for bn
@@ -172,14 +177,14 @@ fields and the `cpt.offset` of `.compact_rel` are copied from the original with
 `tools/relink/compact_rel.py`, for the same reason as for bn (`docs/original-bytes.md`).
 A module linked differently has `config/modules/<name>/link.txt` (`soname`, `version-script`,
 `crt no`, `strip no`, `blob`: the keys are described in `tools/relink/link_module.sh`); `player`, `edclient`,
-`atokcodeconv` and `atok12engine` have one.
+`atokcodeconv`, `atok12engine` and `libocm` have one.
 In a module with DNAS regions the link encrypts them after the strip (`tools/relink/dnas_protect.py`).
 
 ## State
 
 `top`, `photo`, `moviedata`, `netconf`, `ispconf`, `edclient`, `download`, `player`, `movie`, `dbconvert`,
-`mailer`, `atokcodeconv` and `atok12engine`, all the modules, are decompiled. The scripts already name the natives
-of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
+`mailer`, `atokcodeconv`, `atok12engine` and `libocm`, all the modules, are decompiled. The scripts already name the
+natives of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts.md`).
 
 | module | named | unnamed | universe | matched | skipped | anomalies |
 |---|---:|---:|---:|---:|---:|---|
@@ -196,6 +201,7 @@ of each library after its module (`src/bnx/include/<library>.inc`, `docs/scripts
 | `mailer` | 1,001 | 262 (113,736 B) | 1,263 functions, 374,836 B | 1,263 (374,836 B) | 0 | 1,952 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
 | `atokcodeconv` | 13 | 0 | 13 functions, 7,080 B | 13 (7,080 B) | 0 | |
 | `atok12engine` | 3,568 | 60 (22,732 B) | 3,628 functions, 1,612,428 B | 3,628 (1,612,428 B) | 0 | 688 B of linker lazy-binding stubs between the last unit (`crtstuff_end`) and the linkonce copies |
+| `libocm` | 1 | 0 | 1 function, 184 B | 1 (184 B) | 0 | |
 
 `top`: data 41 blocks equal (`.rodata` 836, `.data` 560, `.ctors` 12, `.dtors` 12 B) plus the
 `.bss`/`.sbss` sizes, `.eh_frame` 6 and `.gcc_except_table` 2 blocks equal, and the linked
@@ -471,9 +477,25 @@ Where to begin:
 | `gakumain.cpp`, `cdecisionhistory.cpp` | what is learnt, and the history of the decided texts |
 | `dicset.cpp`, `dicmanager.cpp`, `dicfile.cpp` | the dictionaries: a set of them, the manager, a file |
 
+### `libocm`
+
+The OCMs are the encrypted code modules of the OpenMG DRM. `player` gets them with `get_ocm_info`, the only function
+of the library, and runs them in its SAL. `bn` links `libocm.so` without using it, so that `player.so`, which has no
+`DT_NEEDED`, finds the symbol. The original was not stripped, so the names are Sony's. A seventh OCM, `LG_init.ocm`,
+is loaded from a file.
+
+| OCM | use in `player` |
+|---|---|
+| `drm` | content keys and usage status |
+| `drm_reg` | none |
+| `pdlcm` | check-out and check-in to portable devices |
+| `renderer` | decrypting and decoding a track |
+| `ripper` | encoding and encrypting a track |
+| `drm_icv` | integrity check values |
+
 ### `player`
 
-`player.so` is the only module that was not stripped: it keeps `.symtab` (every static named) and `.mdebug`,
+`player.so` was not stripped: it keeps `.symtab` (every static named) and `.mdebug`,
 whose file descriptors give the source file, and so the unit, of every address range. Its `.text`: the Sony
 player (`player.cpp`, `PlayControl.cpp`, the CD player `cdp_*.c`, the HDD player `hdp_*.c`, ripping, portable
 devices), the OpenMG core (`tcore/`, `prod_tcore_1.3.1_020816`) with its `mqt` container library, Net MD and

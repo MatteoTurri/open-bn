@@ -1,6 +1,6 @@
 /*
  * The ICV SAL: the integrity check values of the files of the ICV manager, made and verified by the ICV program of
- * the OCM built into the module.
+ * the OCM built into libocm.so.
  */
 #include <setjmp.h>
 #include <string.h>

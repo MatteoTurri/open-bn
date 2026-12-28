@@ -1,0 +1,9 @@
+# Assets of libocm.so (tools/extract_assets.py, docs/original-bytes.md), same format as config/assets.txt:
+#   name | address | bytes | sha1 (prefix) | file (under assets/modules/libocm/)
+# The encrypted code modules of the OpenMG DRM (src/modules/libocm/tsalwrap_ocm.c).
+drm_ocm_img | 0x60020680 | 162191 | b9c479765171f065 | drm_ocm_img.inc
+drm_reg_ocm_img | 0x60048080 | 61388 | ce2470a1e4c8e893 | drm_reg_ocm_img.inc
+pdlcm_ocm_img | 0x60057080 | 118829 | 66e5bee50ade7ef4 | pdlcm_ocm_img.inc
+renderer_ocm_img | 0x60074100 | 9978 | e66aaf32c6f43fe5 | renderer_ocm_img.inc
+ripper_ocm_img | 0x60076800 | 10381 | b19e596bfbeea4ba | ripper_ocm_img.inc
+drm_icv_ocm_img | 0x60079100 | 10881 | b2571a2a88f77264 | drm_icv_ocm_img.inc

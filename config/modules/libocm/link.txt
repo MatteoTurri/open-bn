@@ -1,0 +1,6 @@
+# What the link of libocm.so (tools/relink/link_module.sh, docs/modules.md) has less than that of every
+# module: one `key value` per line. It is `ld -shared` on the one object, not `g++ -shared`.
+soname no
+crt no
+# The original was not stripped: it keeps .mdebug, .symtab and .strtab.
+strip no

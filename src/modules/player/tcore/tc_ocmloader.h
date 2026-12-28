@@ -21,7 +21,7 @@
 tc_result_t load_ocm(char *ocm_name, u_char **ocm_p, size_t *ocm_size_p);
 void free_ocm(u_char *ocm);
 
-/* The OCMs built into the module, as get_ocm_info() numbers them; OCM_ID_FILE is read from the OCM directory. */
+/* The OCMs built into libocm.so, as get_ocm_info() numbers them; OCM_ID_FILE is read from the OCM directory. */
 #define OCM_ID_DRM 0
 #define OCM_ID_DRM_REG 1
 #define OCM_ID_PDLCM 2
@@ -30,7 +30,7 @@ void free_ocm(u_char *ocm);
 #define OCM_ID_DRM_ICV 5
 #define OCM_ID_FILE -1
 
-/* Defined with the OCMs built into the module. */
+/* Defined in libocm.so (modules/libocm/tsalwrap_ocm.c). */
 int get_ocm_info(int ocm_id, u_char **ocm_p, size_t *ocm_size_p);
 
 #endif /* TC_OCMLOADER_H */
