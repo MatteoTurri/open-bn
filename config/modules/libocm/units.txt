@@ -1,0 +1,3 @@
+# Compilation units of libocm.so (BN_TARGET=libocm), same format as config/units.txt:
+#   source | cflags | asflags | skip
+src/modules/libocm/tsalwrap_ocm.c | -O0 |  | 

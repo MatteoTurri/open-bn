@@ -17,9 +17,9 @@ no compiler produced are extracted from it at build time.
 - `bn` is a dynamically linked C++ executable for PS2 Linux (MIPS R5900), not a
   native PS2 program. It loads further modules from `bn/modules/` (the Top
   Menu, movies, photos, mail, network settings, ...); each module is a target
-  of its own, `top.so` the first one (see [`docs/modules.md`](docs/modules.md)). The
-  other executables of PSBBN are targets too, `pfsd` so far (see
-  [`docs/programs.md`](docs/programs.md)).
+  of its own, `top.so` the first one (see [`docs/modules.md`](docs/modules.md)). Other
+  executables of PSBBN are targets too: `pfsd`, `ps2cpnc`, `ps2netcfg` and `pop3check`
+  (see [`docs/programs.md`](docs/programs.md)).
 - Compiler: Sony gcc 2.95.2 (`mipsEEel-linux`, 2.95.2-3a); assembler and linker:
   Sony binutils 2.9EE. Both are rebuilt from the PS2 Linux Kit sources.
 - Linked libraries (SSLeay, SQLite, zlib, libpng, libjpeg, libtiff, libmng,
@@ -89,7 +89,7 @@ After a pull that changes `docker/patches/`, rebuild the tool it patches: `make 
 | `config/units.txt` | the list of compilation units with their compiler flags |
 | `config/` | other inputs of the build and of the checks (symbols, asset list, data regions) |
 | `src/bnx/`, `config/scripts.txt` | the Small scripts of the interface (`/opt0/bn/script/*.bnx`), as sources that rebuild the original modules (see [`docs/scripts.md`](docs/scripts.md)) |
-| `config/modules.txt`, `*/modules/<name>/` | the modules `bn` loads with `dlopen` (`top.so`, ...), each a target of its own with the same layout under `modules/<name>` (see [`docs/modules.md`](docs/modules.md)) |
+| `config/modules.txt`, `*/modules/<name>/` | the modules `bn` loads with `dlopen` (`top.so`, ...) and `libocm.so`, each a target of its own with the same layout under `modules/<name>` (see [`docs/modules.md`](docs/modules.md)) |
 | `config/programs.txt`, `*/programs/<name>/` | the other executables of PSBBN (`pfsd`, `ps2cpnc`, `ps2netcfg`, `pop3check`), targets with the same layout under `programs/<name>` (see [`docs/programs.md`](docs/programs.md)) |
 | `docker/` | Dockerfiles and patches that rebuild the Sony toolchain and the Small compiler |
 | `tools/` | the checks (`tools/check.py`, `tools/datacheck.py`), the linker pipeline (`tools/relink/`), `tools/match` and a few diagnostics |

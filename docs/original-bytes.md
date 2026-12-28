@@ -79,7 +79,8 @@ key, the two check values and the hash salt of the encryption of the saved ID. `
 mark that shows whether a password was decrypted well and the two tables between JIS X 0208 and UCS-2.
 `atokcodeconv` has 25 (206,908 B): its conversion tables between UCS-2 and EUC-JP or Shift JIS. `atok12engine` has
 30 (130,425 B): words and endings of the ATOK dictionary, the kanji of each radical, the tables of the keys and the
-one of the romaji, and what a new dictionary begins with.
+one of the romaji, and what a new dictionary begins with. `libocm` has six (373,648 B): the encrypted code modules of
+the OpenMG DRM.
 
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into

@@ -1,0 +1,4 @@
+# The path the original build of libocm.so gave the compiler, for the name in its .mdebug (the file was not
+# stripped), same format as config/modules/player/unit_paths.txt:
+#   unit | original path | original working directory (units with stabs) | renames: ours=original ...
+src/modules/libocm/tsalwrap_ocm.c | tsalwrap_ocm.c |  |
