@@ -62,7 +62,7 @@ public focused;                 /* the object to frame, 0 for none */
 public class;                   /* "LABL" to frame the text of a label */
 public Float:zoffs; /* depth offset of the frame from the object */
 public Float:sharpness = 0.5;   /* margin of the corners of the frame */
-public Float:offs_width = 60.0; /* added to the size of the object */
+public Float:offs_width = 60.0; /* added to the width of the object */
 public Float:offs_height = 60.0; /* added to the height of the object */
 new Float:g_shrink_time = 85.0; /* first half of a move, in ms */
 new Float:g_grow_time = 85.0;   /* second half of a move, in ms */

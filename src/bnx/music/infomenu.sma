@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/music/infomenu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The information page of an album or a track of the music pages: a general_menu of the TEXT elements of a group of
- * the page (name, artist, length, size, format, ...), filled from the values the music pages left in the aval file.
+ * the page (name, artist, length, size, format, ...), filled from the aval variables the music pages set.
  * The name items open the software keyboard to rename the song, the album or the artist.
  */
 
@@ -70,16 +70,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -95,16 +93,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -168,7 +164,7 @@ public info_menu_core()
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size6(screen_w, screen_h);
-    new title_label;
+    new title_label; /* always 0: no title is created */
     new menu;
     new scroll_bar;
     new manager;
@@ -451,7 +447,10 @@ get_return_title(group[], id[], title[])
     }
 }
 
-/* Sets title, group and id of the menu that result leads to from item index; INFOMENU_ERROR if there is none. */
+/*
+ * Sets title, group and id of the menu that result leads to from item index; an INFOMENU_BACK without one becomes
+ * INFOMENU_ERROR.
+ */
 apply_result(&result, index, title[], group[], id[])
 {
     if (result == INFOMENU_RETITLE)
@@ -504,7 +503,7 @@ apply_result(&result, index, title[], group[], id[])
     }
 }
 
-/* Creates an info_item for label (with an edit field if edit is set), in a shadowed label, 320 pixels wide. */
+/* Creates the info_item of label; edit is its edit mode ("string", ...), any other word for none. */
 create_info_item(parent, label[], edit[])
 {
     new args[128];
@@ -516,12 +515,12 @@ create_info_item(parent, label[], edit[])
 }
 
 /* Same as run_edit_dialog of text.inc, with bg_bytes split in two arrays. */
-run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog2(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -599,7 +598,7 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -610,54 +609,54 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -697,7 +696,7 @@ new g_info_groups[6][] = {
     "album_info", "track_info", "album_info_noedit", "track_info_noedit", "album_info_editalbum",
     "track_info_editalbum"
 };
-public focus; /* the focus of the message dialog */
+public focus; /* the focus of the message dialog, never set: the dialog has none */
 public focus_glowfly; /* the focus object */
 public select = -1; /* unused, but part of the layout */
 public thumb; /* the icon of the album or the track, an info_thumb plane */
@@ -754,8 +753,8 @@ get_aval_int(name[])
 }
 
 /*
- * Arguments: editmode (see g_info_groups), media_watcher (1: watch the disc, for an audio CD), select. Leaves
- * MusicInfoEdit 1 in the aval file when a name was changed.
+ * Arguments: editmode (see g_info_groups), media_watcher (1: watch the disc, for an audio CD); album_mode and select
+ * are read but not used. Leaves MusicInfoEdit 1 in the aval variables when a name was changed.
  */
 public main()
 {
@@ -828,10 +827,10 @@ get_disc_type()
     return CDVD_ILLEGAL;
 }
 
-/* Sets MusicMediaChanged in the aval file when the disc in the drive changes. */
+/* Sets MusicMediaChanged in the aval variables when the disc in the drive changes. */
 public media_watcher_main()
 {
-    new owner;
+    new owner; /* unused, but part of the layout */
     new arg[64];
     if (GetArg("owner", arg, 64))
     {
@@ -860,13 +859,13 @@ new g_quality_names[3][] = {
 new g_bitrate_names[3][5] = {"msgmusic_tinfo_132k", "msgmusic_tinfo_105k", "msgmusic_tinfo_66k"};
 
 /*
- * Sends "INFO" to item with the value its id names, from the aval file: the names, the length (without the hours
+ * Sends "INFO" to item with the value its id names, from the aval variables: the names, the length (without the hours
  * when they are 00), the size (also of the compressed copy of a track), the format, the quality and the number of
  * check-outs; "-" for what the album does not have.
  */
 fill_info_item(manager, item, side, mode, index, group[], text[])
 {
-    if (0 != mode)
+    if (INFOMENU_MODE_GROUP != mode)
     {
         return;
     }
@@ -1127,7 +1126,7 @@ copy_chars(dest[], src[], first, last)
 
 /*
  * Handles a push of item index: the circle on a name item asks for a new name with the software keyboard until one
- * is entered or the edit is cancelled, and keeps it in the aval file; the cross closes the menu, with
+ * is entered or the edit is cancelled, and keeps it in the aval variables; the cross closes the menu, with
  * INFOMENU_RENAMED after a rename.
  */
 handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
@@ -1156,7 +1155,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
                 }
                 else
                 {
-                    if (1 != g_renamed)
+                    if (1 != g_renamed) /* redundant as written */
                     {
                         g_renamed = 0;
                     }
@@ -1182,7 +1181,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
                 }
                 else
                 {
-                    if (1 != g_renamed)
+                    if (1 != g_renamed) /* redundant as written */
                     {
                         g_renamed = 0;
                     }
@@ -1208,7 +1207,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
                 }
                 else
                 {
-                    if (1 != g_renamed)
+                    if (1 != g_renamed) /* redundant as written */
                     {
                         g_renamed = 0;
                     }

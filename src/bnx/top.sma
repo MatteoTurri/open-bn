@@ -43,16 +43,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -68,16 +66,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -138,7 +134,7 @@ main()
     info[0] = 1;
     while (0 != info[0])
     {
-        soundGetInfo(5, info, 256);
+        soundGetInfo(SNDINFO_BGM_STATE, info, 256);
         printf("info = %d\n", info);
         sleep;
         frames++;
@@ -233,7 +229,7 @@ main()
     wait_forever();
 }
 
-/* Reads the disc type through the detection mode; returns the MEDIA_* bits of what changed. */
+/* Reads the disc type through the detection mode; returns MEDIA_CDVD if it changed, 0 as the navigation menu opens. */
 detect_new_media()
 {
     new old_cdvd = cdvd_media_status;

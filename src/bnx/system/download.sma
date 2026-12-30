@@ -59,8 +59,8 @@ const UNIT_MB = 1;
 #pragma library "download"
 native downloadStart(const url[], const title[], const album[]);
 /*
- * Returns SYNC_RUNNING while the download runs, SYNC_FINISHED once it has finished and SYNC_ERROR on an error
- * (downloadGetError); space_ok is 0 when the hard disk has no room for the file and 256 MB more.
+ * Returns SYNC_RUNNING while the download runs, SYNC_FINISHED only once when it has finished and SYNC_ERROR on an
+ * error (downloadGetError) or after that; space_ok is 0 when the hard disk has no room for the file and 256 MB more.
  */
 native downloadSync(&phase, &received, &total, &space_ok);
 native downloadGetError();
@@ -68,7 +68,7 @@ native downloadGetError();
 native downloadSuspend(suspend);
 native downloadAbort();
 native downloadGetData(what, const buf[], maxlength);
-/* Sets the title (what 1) of a download that waits for it (phase 2). */
+/* Sets the title (DL_TITLE) of a download that waits for it (PHASE_WAIT_TITLE). */
 native downloadSetData(what, const value[]);
 #pragma library
 
@@ -119,16 +119,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -144,16 +142,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -762,6 +758,7 @@ main()
                 }
                 else
                 {
+                    /* NOTE: bug: the download is done, but the next downloadSync fails and error 200 is shown */
                 }
             }
             if (dl_received != progress_received)
@@ -917,14 +914,14 @@ main()
     }
 }
 
-new g_no_post[1];
+new g_no_name[1];
 new g_no_args[1];
 
 /* Leaves the page for nextref. */
 go_to_next()
 {
     hisClear();
-    xmlLoadStart(g_nextref, g_no_post, g_no_args, XMLLOAD_MAIN);
+    xmlLoadStart(g_nextref, g_no_name, g_no_args, XMLLOAD_MAIN);
     wait_xml_load();
 }
 
@@ -1017,7 +1014,7 @@ show_error(msg[], code)
     SetSystemParamStr(SYS_STR_PADHELP_RD, g_quit_label);
 }
 
-/* The script of the thumbnail: decodes the image of IMG (url) into its texture, then ends. */
+/* The script of the thumbnail: decodes the image of "IMG" (url) into its texture, then ends. */
 public decode()
 {
     for (; ; )

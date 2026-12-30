@@ -30,4 +30,3 @@ stock wait_forever()
         sleep;
     }
 }
-

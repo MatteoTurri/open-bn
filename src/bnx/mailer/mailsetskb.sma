@@ -47,7 +47,7 @@ new Float:g_flTextRed = 0.7843;
 new Float:g_flTextGreen = 0.7843;
 new Float:g_flTextBlue = 0.7843;
 new Float:g_flFadeTime = 300.0;
-new g_szAddrForbidden[3] = {'<', '>'}; /* the characters the keyboard refuses in an address */
+new g_szForbidden[3] = {'<', '>'}; /* the characters the keyboard refuses with "ucs4" */
 new g_iItemCount;
 new g_szItemId[64];
 
@@ -276,7 +276,7 @@ RunKeyboard(text[], kind, input_mode, flags, length_unit, max_length, title[], p
     new skb;
     if (ucs4)
     {
-        skb = skbStart(edit, kind, input_mode, flags, length_unit, max_length, g_szAddrForbidden, 0);
+        skb = skbStart(edit, kind, input_mode, flags, length_unit, max_length, g_szForbidden, 0);
     }
     else
     {

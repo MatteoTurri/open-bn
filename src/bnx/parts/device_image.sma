@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/device_image.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The picture of a device: the image of the url sent with "IMAG", at the 2D position sent with POS; a new image
- * fades in brightly, then settles at a dimmer alpha.
+ * The picture of a device: the image of the url sent with "IMAG", at the 2D position sent with "POS"; a new
+ * image fades in brightly, then settles at a dimmer alpha.
  */
 
 #include <core>
@@ -64,7 +64,7 @@ main()
                 }
             }
         }
-        /* "POS" (x, y), "FADE" (alpha, duration) */
+        /* "POS" (x, y), "FADE" (alpha, duration). */
         while (RecvMessage(msg, a, b))
         {
             if (msg == TAG("POS"))

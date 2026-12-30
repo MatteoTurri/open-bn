@@ -95,7 +95,8 @@ public sql_process()
     new a;
     new title[256];
     new status;
-    status = datOpen(99, "", DAT_ORDER_MTIME_DESC); /* a database type of its own, with no name */
+    /* Type 99 works as DAT_DATABASE; without a name it opens none of the databases of the disk. */
+    status = datOpen(99, "", DAT_ORDER_MTIME_DESC);
     if (0 != status)
     {
         return -1;
@@ -143,8 +144,8 @@ public sql_process()
 }
 
 /*
- * Copies the files, showing a progress_window; returns 0, or a negative step: -1 to -5 the database (-5: nothing to
- * copy), -6 the copy refused, -7 the copies did not all complete, -8 a copy reported an error.
+ * Copies the files, showing a progress_window; returns 0, or a negative step: -1 to -5 the search of the files (-5: no
+ * file found), -6 the copy refused, -7 the copies did not all complete, -8 the last copy reported an error.
  */
 public import_process()
 {
@@ -239,10 +240,11 @@ public import_process()
                 {
                     goto finish;
                 }
-                if (0 != copy_status)
+                if (0 != copy_status) /* NOTE: bug: set only with FILESYNC_DONE: a file not copied gets its row too */
                 {
                     goto finish;
                 }
+                /* NOTE: bug: "/ 10" is right for ten files only: with more the bar goes back at each new file */
                 SetPubVar(progress_window, "progress", i * 100 / count + percent / 10);
                 sleep;
             }
@@ -261,7 +263,7 @@ public import_process()
         sprintf(text, "WARNING:No data on DataBase!");
         get_tag_attr2("TEXT", "msgmusic_hddimport_copy_fail", "value", text, 256);
     }
-    /* NOTE: bug: the else below overwrites the failure message of a failed copy with the completion one. */
+    /* NOTE: bug: the else below overwrites the failure message of a failed copy with the completion one */
     if (copy_status < 0)
     {
         sprintf(text, "WARNING:No data on DataBase!");

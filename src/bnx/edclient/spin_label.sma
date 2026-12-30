@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/spin_label.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A choice of an edclient form shown one at a time, from the "data" children of its parts element: circle starts
+ * A choice of an edclient form shown one at a time, from the data children of its parts element: circle starts
  * the choice, up and down scroll the texts, circle confirms it ("CHNG" to the manager) and cross gives it up.
  */
 
@@ -33,7 +33,7 @@ enum
 const ARROW_UP = 0;   /* above the choice */
 const ARROW_DOWN = 1; /* below the choice */
 
-/* Values of g_iArrowBlinks: an arrow blinks when the choice moves away from its end. */
+/* Values of g_iArrowBlinks: an arrow blinks when the choice moves its way without reaching the end. */
 enum
 {
     BLINK_NONE,
@@ -56,7 +56,7 @@ new g_any_next3[1]; /* empty: any element */
 
 public g_objManager; /* the page: gets "CHNG" with the choice, "PUSH" for cross, "FOCS" when the focus leaves */
 public g_objFocus; /* the focus object, moved onto the choice */
-public g_tagParts; /* the element of the choice: a "data" child with a "text_id" for each choice */
+public g_tagParts; /* the element of the choice: a data child with a "text_id" for each choice */
 public g_iCurrent; /* the choice selected first */
 public g_iPadHelp = PADHELP_CIRCLE | PADHELP_CROSS; /* the SYS_PADHELP buttons while the choice has the focus */
 new g_bActive; /* the choice has the focus and takes the pad */
@@ -67,7 +67,7 @@ new Float:g_flSpeed = 200.0; /* the time of a fade and of the slowest scroll, in
 new g_iSelected;
 new g_iCount;
 new g_objLabel; /* the choice confirmed; the list holds the texts while choosing */
-new g_tagData; /* the "data" element of g_iSelected */
+new g_tagData; /* the data element of g_iSelected */
 new g_iScrollTick; /* the tickcount of the last scroll: a scroll lasts the time since the one before */
 new g_iPrevTick;
 new g_iMaxTime;
@@ -94,8 +94,7 @@ Init()
     new text[64];
     new node;
     SystemCommand(SYSCMD_WIPE_ON_FREE);
-    node = domFirstChild(g_tagParts, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(g_tagParts, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, text, 64);
         if (0 != strcmp("data", text))
@@ -148,7 +147,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the choice the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the choice the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -255,7 +254,7 @@ UpdateNavigate()
     }
 }
 
-/* Circle confirms the choice, cross gives it up; up and down scroll to the next text. */
+/* Circle confirms the choice, cross gives it up; up and down scroll to the previous or the next text. */
 UpdateChoose()
 {
     if (g_iPressed & PAD_CIRCLE)
@@ -294,7 +293,7 @@ UpdateChoose()
             g_iArrowBlinks[i] = BLINK_NONE;
             AnimColor(g_objArrows[i], 1.0, 1.0, 1.0, 0.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
-        play_se(ED_SE_CANCEL);
+        play_se(ED_SE_CANCEL); /* NOTE: bug: g_iSelected stays on the choice given up, where the next circle starts */
     }
     else if (g_iRepeated & PAD_RIGHT)
     {

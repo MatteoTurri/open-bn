@@ -7,6 +7,7 @@
 native movieListClear();
 native movieListAdd(const path[]);
 native movieListNum();
+/* Plays entry index of the play list on the full screen until it ends or is stopped; returns its error, 0 if none. */
 native moviePlay(index);
 /* Starts reading the length of a movie, for movieGetTimeSync. */
 native movieGetTimeStart(const path[]);

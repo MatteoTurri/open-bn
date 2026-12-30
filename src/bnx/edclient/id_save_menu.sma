@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/edclient/id_save_menu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The menu of the saved ID and password: save a new one, change it or delete it. Each opens its page with the
- * member arguments; cross goes back to the top page.
+ * member arguments; cross goes back to the member menu.
  */
 
 #include <core>
@@ -49,16 +49,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -74,16 +72,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -350,6 +346,7 @@ main()
     }
 }
 
+/* Shows the title and the choices, with the focus on the one of argument "id_save_focus". */
 init_menu()
 {
     new i;
@@ -373,8 +370,7 @@ init_menu()
     color[1] = 0.708;
     color[2] = 0.999;
     color[3] = 1.0;
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         len = get_tag_attr("TEXT", g_title_ids[i], "value", text, 64);
         if (0 == len)

@@ -123,6 +123,7 @@ main()
         new notice_args[256];
         sprintf(notice_args, "image = %s", image);
         AttachScript(notice, "notice", "notice", notice_args);
+        /* NOTE: bug: endless when the image cannot be decoded: notice ends without setting fadein_finished */
         while (!GetPubVar(notice, "fadein_finished"))
         {
             sleep;

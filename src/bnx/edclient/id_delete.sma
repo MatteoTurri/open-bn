@@ -15,7 +15,7 @@
 const STATE_SELECT = 0;
 const STATE_CONFIRM = 1;
 const STATE_COMPLETE = 2;
-const STATE_NONE = 3; /* before the first page */
+const STATE_NONE = 3; /* no page: the next one opens even if it is the same */
 
 #include "edclient.inc"
 
@@ -73,16 +73,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -98,16 +96,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -410,7 +406,7 @@ load_page(link_id[], args[], direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[])
@@ -441,8 +437,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[])
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -565,8 +561,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -628,7 +623,7 @@ load_image_resources2()
 
 #include "background.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 
@@ -652,7 +647,7 @@ get_client_version(version[], maxlen)
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -720,8 +715,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -744,8 +738,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -768,8 +761,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -861,8 +853,7 @@ build_device_menu(&menu)
     }
     menu = domAddTag(domRoot(), "menu");
     domSetData(menu, "id", "menu_device");
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -898,8 +889,7 @@ get_ready_devices()
     {
         sleep;
     }
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -962,10 +952,10 @@ new g_password[8];
 new g_device; /* the device chosen (EDS_DEVICE_*) */
 new g_device_cursor; /* the item chosen in the menu of the devices */
 new g_device_menu; /* the menu element of the devices */
-new g_no_id_args = 1; /* opened without the arguments psbbid and password: it goes back to the top page */
+new g_no_id_args = 1; /* 0 when the page was opened with an ID (psbbid or password) */
 new g_has_devices;
 new g_text[12288];
-new g_ready_devices; /* get_ready_devices when the menu of the devices was built */
+new g_ready_devices; /* get_ready_devices when the select page opened */
 
 main()
 {
@@ -977,6 +967,7 @@ main()
     }
 }
 
+/* Reads the PSBB ID and the password from the arguments, if the page was opened with them. */
 init_page()
 {
     SystemCommand(SYSCMD_WIPE_ON_FREE);
@@ -1088,8 +1079,8 @@ set_next_state(state)
 }
 
 /*
- * Closes the client and leaves the page: for the top page, or where "retflag" says, or for the member menu when the
- * page was opened with an ID.
+ * Closes the client and leaves the page: for the menu of the saved IDs, or where "retflag" says, or for the member
+ * menu when the page was opened with an ID.
  */
 quit_page()
 {
@@ -1113,7 +1104,7 @@ quit_page()
     load_page(link_id, g_text, direct);
 }
 
-/* Returns 1 when the ID loaded is the one of the arguments, ignoring the case. */
+/* Returns 1 when the ID and the password loaded are those of the arguments, whatever the case. */
 is_same_id()
 {
     new i;
@@ -1121,13 +1112,11 @@ is_same_id()
     new given[64];
     copy_string(loaded, g_loaded_id, 64);
     copy_string(given, g_psbb_id, 64);
-    i = 0;
-    for (; loaded{i}; i++)
+    for (i = 0; loaded{i}; i++)
     {
         loaded{i} = toupper(loaded{i});
     }
-    i = 0;
-    for (; given{i}; i++)
+    for (i = 0; given{i}; i++)
     {
         given{i} = toupper(given{i});
     }
@@ -1137,13 +1126,11 @@ is_same_id()
     }
     copy_string(loaded, g_loaded_password, 64);
     copy_string(given, g_password, 64);
-    i = 0;
-    for (; loaded{i}; i++)
+    for (i = 0; loaded{i}; i++)
     {
         loaded{i} = toupper(loaded{i});
     }
-    i = 0;
-    for (; given{i}; i++)
+    for (i = 0; given{i}; i++)
     {
         given{i} = toupper(given{i});
     }
@@ -1189,7 +1176,7 @@ update_select_page()
         }
         return;
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -1325,7 +1312,7 @@ update_confirm_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1429,7 +1416,7 @@ update_complete_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1545,8 +1532,8 @@ load_card_id(device)
 }
 
 /*
- * Deletes the ID saved on the memory card device and leaves the page; returns 1 when deleted. When the card is missing
- * or was changed, it says so and the page stays.
+ * Deletes the ID saved on the memory card device and leaves the page, also on an error; when the card is missing or was
+ * changed, it says so and returns 0.
  */
 remove_bad_card_id(device)
 {
@@ -1647,7 +1634,7 @@ load_hdd_id(device)
     return loaded;
 }
 
-/* Deletes the ID saved on the hard disk device and leaves the page; returns 1 when deleted. */
+/* Deletes the ID saved on the hard disk device and leaves the page, also on an error. */
 remove_bad_hdd_id(device)
 {
     new status;

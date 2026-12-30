@@ -14,8 +14,8 @@ const ISPCONF_DNAS_ABORTED = -20601; /* the DNAS authentication was aborted; a D
  */
 native ispConfSync(&progress);
 /*
- * Starts the installation of the ISP settings: reads the file path, authenticates with DNAS, downloads the
- * settings from the server the file names and deletes path. Returns 0, or -1 while another one runs.
+ * Starts the installation of the ISP settings: with the DNAS slots of the file path downloads the file of the ISP, then
+ * the settings from the server that file names, and deletes path. Returns 0, or -1 while another one runs.
  */
 native ispConfInstall(const path[]);
 /* Asks the installation that runs to stop; returns 0. */

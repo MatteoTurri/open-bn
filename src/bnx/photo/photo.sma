@@ -43,7 +43,7 @@ const PAGE_TO_PHOTOS = 3;
 const PAGE_TO_ALBUMS = 4;
 const PAGE_QUIT = 5;
 
-/* Results of handle_menu_push besides MENU_*: what an option of the menu changed. */
+/* Results of handle_menu_push besides those of stdmenu.inc: what an option of the menu changed. */
 const MENU_STAY = 0;     /* the menu stays open */
 const MENU_USB_LOST = 6; /* the USB device is no longer valid */
 const MENU_CHANGED = 8;  /* the photos and the albums */
@@ -159,16 +159,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -184,16 +182,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -536,7 +532,7 @@ get_scroll_bar_pos(side, count, has_title, &Float:x, &Float:y)
     }
 }
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -856,8 +852,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -871,8 +866,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -1003,7 +998,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -1216,7 +1211,10 @@ pop_std_menu(prefix[], group[], flags, selection)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -1445,11 +1443,9 @@ create_captions(shadow)
         g_caption_x = 0.546875 * screen_w;
         g_caption_y = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -1519,7 +1515,7 @@ set_caption_pos(Float:x, Float:y)
 /* Returns the ALBUM_* of radio button button: the library and the USB device, or the favorite albums alone. */
 get_button_mode(button, start_mode)
 {
-    if (0 == start_mode)
+    if (ALBUM_LIBRARY == start_mode)
     {
         switch (button)
         {
@@ -1704,9 +1700,12 @@ ask_yes_no(msg_id[], const msg_id2[] = "", const msg_id3[] = "", yes_first)
     return answer;
 }
 
-/* Opens a progress_window with the TEXTs msg_id, msg_id2, msg_id3, cancel_id and breakflag_id; returns it. */
+/*
+ * Opens a progress_window with the TEXT of msg_id, msg_id2 and msg_id3; with cancel_id the cross button closes it, with
+ * breakflag too it also sets ProgressCancelFlag; returns its object.
+ */
 open_progress_window(msg_id[], const msg_id2[] = "", const msg_id3[] = "", const cancel_id[] = "",
-        const breakflag_id[] = "")
+        const breakflag[] = "")
 {
     new window = CreateNull(Disp2D(0));
     {
@@ -1733,10 +1732,9 @@ open_progress_window(msg_id[], const msg_id2[] = "", const msg_id3[] = "", const
             sprintf(arg, "cancel=%s;", text);
             append_string(args, arg, 256);
         }
-        if (strlen(breakflag_id) > 0)
+        if (strlen(breakflag) > 0)
         {
-            /* NOTE: bug: the text is read from cancel_id, not breakflag_id */
-            get_tag_attr("TEXT", cancel_id, "value", text, 64);
+            get_tag_attr("TEXT", cancel_id, "value", text, 64); /* any text: the window only tests that there is one */
             sprintf(arg, "breakflag=%s;", text);
             append_string(args, arg, 256);
         }
@@ -1797,8 +1795,7 @@ copy_tail(dest[], src[], start, maxlen)
     new max_chars;
     new count = strlen(src) - start;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = src{i + start};
     }
@@ -1811,11 +1808,10 @@ get_extension(dest[], path[], maxlen)
     new count;
     new i;
     new max_chars;
-    new dot = find_last_nocase(path, ".");
+    new dot = find_last_nocase(path, "."); /* NOTE: bug: -1 without a dot: copies from the byte before path */
     count = strlen(path) - dot;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = path{i + dot};
     }
@@ -1859,8 +1855,7 @@ make_file_name(dest[], src[], maxlen)
     new out;
     new i;
     new ret;
-    i = 0;
-    for (; i < len && out < max_chars; i++)
+    for (i = 0; i < len && out < max_chars; i++)
     {
         if ((src{i} >= 0x81 && src{i} <= 0x9F) || (src{i} >= 0xE0 && src{i} <= 0xEF))
         {
@@ -1868,6 +1863,7 @@ make_file_name(dest[], src[], maxlen)
             {
                 if (src{i} == 0x83)
                 {
+                    /* NOTE: bug: 0xBF is the half-width SO, right for 0x835C, but 0x837C is PO */
                     dest{out++} = 0xBF;
                     i++;
                 }
@@ -2020,11 +2016,11 @@ select_albums(kind)
 open_photo_db(db_mode)
 {
     new ret;
-    if (0 == db_mode || db_mode == 1)
+    if (ALBUM_LIBRARY == db_mode || db_mode == ALBUM_FAVORITE)
     {
         ret = datOpen(DAT_DATABASE, g_photo_db_name, DAT_ORDER_MTIME_DESC);
     }
-    else if (db_mode == 3)
+    else if (db_mode == ALBUM_USB)
     {
         ret = datOpen(DAT_FILE_LIST, "", DAT_ORDER_NAME_ASC);
     }
@@ -2320,7 +2316,7 @@ get_photo_field(index, field, text[], album_kind, server, maxlen)
     {
         ret = datGetData(index, column, text, maxlen);
     }
-    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME)
+    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME) /* redundant as written */
     {
     }
     if (field == FIELD_DATE)
@@ -2485,7 +2481,7 @@ clear_photo_tmp(progress_win, from, to)
         new error;
         if (wait_file_op(ret, error, progress_win, from, to) < 0)
         {
-            if (ret < 0)
+            if (ret < 0) /* NOTE: bug: ret is 1 when the deletion fails, and 0 is returned */
             {
                 return -2;
             }
@@ -2537,7 +2533,7 @@ move_to_photo_tmp(dest[], src[], missing_ok, ignored, progress_win, from, to)
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the move are ignored */
         {
             return -4;
         }
@@ -2574,7 +2570,7 @@ move_dir_to_photo_tmp(dir[], missing_ok)
     new error;
     if (wait_file_op(ret, error, 0, 0, 100) < 0)
     {
-        if (ret < 0)
+        if (ret < 0) /* NOTE: bug: ret is 1 when the move fails, and 0 is returned */
         {
             return -2;
         }
@@ -2645,7 +2641,7 @@ collect_photo_albums(content_uri[], kind)
     }
     if (count < 0)
     {
-        if (count < 0)
+        if (count < 0) /* redundant as written */
         {
             return -1;
         }
@@ -2653,8 +2649,7 @@ collect_photo_albums(content_uri[], kind)
     new i;
     new rows = count;
     new album_uri[64];
-    i = 0;
-    for (; i < rows; i++)
+    for (i = 0; i < rows; i++)
     {
         get_photo_field(i, 1, album_uri, -1, 0, 64);
         add_album_id(album_uri);
@@ -2709,12 +2704,12 @@ update_album_covers(kind)
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -2791,7 +2786,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -2802,54 +2797,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -2924,8 +2919,8 @@ restore_pad_help()
 }
 
 /*
- * Makes name the first of name1 to name999 that no album of mode has; returns 1, 0 if no album name starts with name,
- * -1 on an error.
+ * Makes name the first of name1 to name999 that no album of mode has; returns 1, 0 (name unchanged) if no album name
+ * sorts at or after name, -1 on an error.
  */
 make_unique_album_name(name[], mode, maxlen)
 {
@@ -2976,7 +2971,7 @@ make_unique_album_name(name[], mode, maxlen)
         {
             avalAdd("photo_album_name", album_name);
         }
-        if (0 == i / 100)
+        if (0 == i / 100) /* NOTE: bug: "/" for "%": it sleeps at each of the first 100, then never */
         {
             sleep;
         }
@@ -2987,8 +2982,7 @@ make_unique_album_name(name[], mode, maxlen)
         new candidate[64];
         sprintf(candidate, "%s%d", name, n);
         printf("check name %s\n", candidate);
-        i = 0;
-        for (; i < count; i++)
+        for (i = 0; i < count; i++)
         {
             avalGetValue("photo_album_name", i, album_name, 64);
             if (!strcmp(album_name, candidate))
@@ -3003,7 +2997,7 @@ make_unique_album_name(name[], mode, maxlen)
             avalDelete("photo_album_name");
             return 1;
         }
-        if (0 == n / 100)
+        if (0 == n / 100) /* NOTE: bug: "/" for "%", as above */
         {
             sleep;
         }
@@ -3032,7 +3026,7 @@ make_album(focus_obj, item)
             return -1;
         }
     }
-    item = item * 0;
+    item = item * 0; /* redundant as written */
     new ret;
     focus = focus_obj;
     new progress_win;
@@ -3048,7 +3042,7 @@ make_album(focus_obj, item)
         ret = -1;
         goto done;
     }
-    ret = check_album_count(0, 1);
+    ret = check_album_count(ALBUM_LIBRARY, 1);
     if (ret < 0)
     {
         goto done;
@@ -3214,7 +3208,7 @@ delete_album(focus_obj, item)
             return -1;
         }
     }
-    item = item * 0;
+    item = item * 0; /* redundant as written */
     new ret;
     focus = focus_obj;
     {
@@ -3304,7 +3298,7 @@ delete_album(focus_obj, item)
             goto done;
         }
         new album_count;
-        /* NOTE: bug: mode is a PHOTOS_* kind here, so the numbers of albums are never decremented */
+        /* Never true: mode is a PHOTOS_* kind here. load_album counts the albums again. */
         if (ALBUM_LIBRARY == mode)
         {
             if (!get_wnd_var_int("PhotoLibraryNum", album_count))
@@ -3324,7 +3318,7 @@ delete_album(focus_obj, item)
             set_wnd_var_int("PhotoFavoriteNum", album_count);
         }
         add_album_id("pfs:/__contents/contents/photo/favorite1/");
-        ret = update_album_covers(0);
+        ret = update_album_covers(ALBUM_LIBRARY);
         if (ret < 0)
         {
             ret = -1;
@@ -3340,7 +3334,7 @@ delete_album(focus_obj, item)
                 goto done;
             }
         }
-        progress = 100;
+        progress = 100; /* redundant as written */
         ret = 0;
     }
     done:
@@ -3651,10 +3645,7 @@ delete_usb_photo(focus_obj, item)
     return ret;
 }
 
-/*
- * Asks, copies photo item into the photo folder of the USB storage (made where missing), named after its title, and
- * shows the result; returns 0 or a negative error.
- */
+/* Same as export_photo_to_usb of photousb.inc. */
 export_photo_to_usb(focus_obj, item)
 {
     focus = focus_obj;
@@ -3692,7 +3683,7 @@ export_photo_to_usb(focus_obj, item)
     }
     progress_win = open_progress_window("msgphoto_pict_checkin", "msgphoto_warn_external_device_eject",
             "msgphoto_warn_console_power");
-    new db = open_album_db(4, 0);
+    new db = open_album_db(PHOTOS_LIBRARY, 0);
     printf("new db opened %d\n", db);
     if (db < 0)
     {
@@ -3968,8 +3959,8 @@ new Float:g_screen_h;
 new g_usb_checker; /* runs usb_media_check of usb_process */
 new g_album_mode = ALBUM_FAVORITE; /* ALBUM_*: the albums shown */
 new g_start_mode; /* the albums the page was opened on: ALBUM_FAVORITE keeps the page on the favorite albums */
-new g_usb_changed; /* the navigator menu opened on the USB albums: reload them */
-new g_next_link[128]; /* the page to leave for: a "LINK" id or "top" */
+new g_usb_changed; /* the navigation menu opened on the USB device: reload its albums */
+new g_next_link[128]; /* the page to leave for: a LINK id or "top" */
 new g_next_args[128];
 
 /* Builds the page: the background, the camera, the USB checker, the focus, the box and the captions. */
@@ -3997,7 +3988,7 @@ init_page()
     create_captions(0);
 }
 
-/* Leaves for the page of g_next_link ("top": the built-in top menu) with g_next_args. */
+/* Leaves for the page of g_next_link, or for the built-in top menu ("top") with g_next_args. */
 load_next_page()
 {
     fade_background(0, 0, 600.0);
@@ -4015,7 +4006,7 @@ load_next_page()
     wait_xml_load();
 }
 
-public camera_focus; /* the object the camera looks at */
+public camera_focus; /* the point the camera looks at */
 
 /* Points the camera at a new camera_focus and attaches camera_main, which keeps it there. */
 create_camera()
@@ -4029,15 +4020,15 @@ create_camera()
     SetPubVar(Camera(0), "camera_focus", camera_focus);
 }
 
-/* Moves the camera to the left (dir 0) or to the right for a menu. */
+/* Moves the camera to the left or to the right (dir: MENU_SIDE_*) for a menu. */
 slide_camera(dir)
 {
-    if (0 == dir)
+    if (MENU_SIDE_LEFT == dir)
     {
         AnimMoveHermite(Camera(0), -280.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, -280.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
     }
-    else if (dir == 1)
+    else if (dir == MENU_SIDE_RIGHT)
     {
         AnimMoveHermite(Camera(0), 300.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, 300.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
@@ -4045,6 +4036,7 @@ slide_camera(dir)
     wait_ms(floatround(750.0, 0));
 }
 
+/* Moves the camera back to the center. */
 center_camera()
 {
     AnimMoveHermite(Camera(0), 0.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
@@ -4060,7 +4052,7 @@ count_extra_items(side, &result, &mode, title[], group[], id[], &selected)
 {
     new count;
     new buffer[64];
-    count = side;
+    count = side; /* takes the parameters the function does not use */
     count = result;
     count = mode;
     count = selected;
@@ -4343,7 +4335,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                 {
                     new ret = export_photo_to_usb(focus_obj, item);
                     mode = LIST_GROUP;
-                    if (ret >= 0)
+                    if (ret >= 0) /* redundant as written */
                     {
                         result = MENU_STAY;
                     }
@@ -4481,7 +4473,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                     }
                     Destroy(proc);
                     mode = LIST_GROUP;
-                    if (menu_ret_val >= 0)
+                    if (menu_ret_val >= 0) /* redundant as written */
                     {
                         result = MENU_RETURN;
                     }
@@ -4541,7 +4533,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                     {
                         result = MENU_CHANGED;
                     }
-                    else if (0 == menu_ret_val)
+                    else if (0 == menu_ret_val) /* redundant as written */
                     {
                         result = MENU_RETURN;
                     }
@@ -4566,7 +4558,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                     }
                     Destroy(proc);
                     mode = LIST_GROUP;
-                    if (menu_ret_val >= 0)
+                    if (menu_ret_val >= 0) /* redundant as written */
                     {
                         result = MENU_RETURN;
                     }
@@ -4672,7 +4664,7 @@ close_albums()
 {
 }
 
-/* Steps the album view in: VIEW_ENTER hides the radio buttons, VIEW_SHOW reloads the album. */
+/* Steps the album view in: VIEW_ENTER fades in the radio buttons, dimmed, VIEW_SHOW reloads the album. */
 enter_albums()
 {
     switch (g_albums_state)
@@ -4696,7 +4688,7 @@ enter_albums()
     }
 }
 
-/* Steps the album view out: VIEW_HIDE fades it out, VIEW_CLOSE destroys the album. */
+/* Steps the album view out: VIEW_HIDE fades out the radio buttons, VIEW_CLOSE fades out and destroys the album. */
 leave_albums()
 {
     switch (g_albums_state)
@@ -4863,10 +4855,7 @@ on_buttons_message(msg, a, b)
     }
 }
 
-/*
- * Shows album mode, loading it if it is another one or if its rows are not selected; with enter the focus goes into
- * it.
- */
+/* Shows album mode, loading it unless it is the one shown and DB_READY; with enter the focus goes into it. */
 change_album(mode, with_se, enter, se_if_found)
 {
     if (with_se)
@@ -5018,6 +5007,7 @@ leave_album()
     g_enter_album = 0;
 }
 
+/* Opens the option menu of album index on the right. */
 open_album_menu(index)
 {
     run_option_menu(index, MENU_SIDE_RIGHT, g_album_mode);
@@ -5140,9 +5130,14 @@ run_option_menu(index, side, mode)
         change_album(reload_mode, 0, 1, 0);
     }
     SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
+    /* NOTE: bug: 0 for 1: the alert of an illegal disc stays off after the menu */
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
 }
 
+/*
+ * When the album stops, shows the name and the number of the selected album in the box; the focus goes to the album if
+ * g_enter_album is set.
+ */
 update_album_info()
 {
     if (g_album_count <= 0 || !g_album)
@@ -5238,6 +5233,7 @@ enter_album(mode, index, item, album)
     }
 }
 
+/* Creates the radio buttons of the albums: the library and the camera, or the favorite albums alone. */
 create_mode_buttons()
 {
     new args[256];
@@ -5272,9 +5268,9 @@ create_mode_buttons()
     SetPubVar(buttons, "se_decide", -1);
     if (g_start_mode == ALBUM_FAVORITE)
     {
-        SendMessage(buttons, TAG("MASK"), 0, 3, 0, 0);
+        SendMessage(buttons, TAG("MASK"), 0, PADHELP_CIRCLE | PADHELP_CROSS, 0, 0);
     }
-    SendMessage(buttons, TAG("MASK"), 1, 3, 0, 0);
+    SendMessage(buttons, TAG("MASK"), 1, PADHELP_CIRCLE | PADHELP_CROSS, 0, 0);
     sleep;
     SendMessage(buttons, TAG("FADE"), 0, 0, 0, 0);
     return buttons;
@@ -5482,11 +5478,11 @@ Float:get_node_x(node)
 /* Returns the y of node of the album curve: 0. */
 Float:get_node_y(node)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     return 0.0 * n;
 }
 
-/* Returns the z of node of the album curve: -400 per node, -380 per node before the selected one. */
+/* Returns the z of node of the album curve: -400 for each node after the selected one, 380 for each before it. */
 Float:get_node_z(node)
 {
     new Float:n = float(node);
@@ -5573,7 +5569,7 @@ new g_slideshow_url[64];
 new g_photo_mode = -1; /* PHOTOS_*: the photos shown */
 new g_photo_select = -1; /* the photo under the cursor */
 new g_photos_state = VIEW_OFF; /* VIEW_* of the photo view */
-new g_photos_pad_help; /* the PADHELP_* shown; -1 while an option runs */
+new g_photos_pad_help; /* the PADHELP_* shown; -1 while an option runs or the toolbar has the pad */
 new Float:g_grid_x; /* the rest position of the grid */
 new Float:g_grid_y;
 new Float:g_grid_z;
@@ -5610,7 +5606,7 @@ close_photos()
     }
 }
 
-/* Steps the photo view in: VIEW_ENTER loads the photos of the album, VIEW_SHOW shows them. */
+/* Steps the photo view in: VIEW_ENTER loads and shows the photos of the album, VIEW_SHOW fades in the toolbar. */
 enter_photos()
 {
     switch (g_photos_state)
@@ -5619,9 +5615,9 @@ enter_photos()
         {
             g_photo_select = 0;
             g_photos_pad_help = 0;
-            if (g_photo_mode != g_album_mode + 4)
+            if (g_photo_mode != g_album_mode + PHOTOS_LIBRARY)
             {
-                g_photo_mode = g_album_mode + 4;
+                g_photo_mode = g_album_mode + PHOTOS_LIBRARY;
                 g_thumb_db_state = DB_CLOSED;
             }
             else
@@ -5990,7 +5986,7 @@ on_grid_message(msg, a, b, c)
                 SendMessage(g_grid, TAG("FADE"), 0, 400.0, 0, 0);
             }
             fade_toolbar(0.0, 400.0);
-            slide_camera(1);
+            slide_camera(MENU_SIDE_RIGHT);
             new group[64];
             if (g_photo_mode == PHOTOS_LIBRARY)
             {

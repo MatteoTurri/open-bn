@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/period_set.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A month and a year of an edclient form ("YYYYMM"), within the "min" and "max" of the "param" children of its
+ * A month and a year of an edclient form ("YYYYMM"), within the "min" and "max" of the param children of its
  * parts element: circle starts the edit, left and right choose the field, up and down change it.
  */
 
@@ -32,7 +32,7 @@ enum
 const ARROW_UP = 0;   /* above the field */
 const ARROW_DOWN = 1; /* below the field */
 
-/* Values of g_iArrowBlinks: an arrow blinks when the field moves away from its end. */
+/* Values of g_iArrowBlinks: an arrow blinks when the field moves its way without reaching the end. */
 enum
 {
     BLINK_NONE,
@@ -85,7 +85,7 @@ send_focus2(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Fl
 
 public g_objManager; /* the page: gets "CHNG", "PUSH" for cross, "FOCS" when the focus leaves, the date for "GTXT" */
 public g_objFocus; /* the focus object, moved onto the date or the field */
-public g_tagParts; /* the element of the date: "w", "h", and a "param" child for the month and one for the year */
+public g_tagParts; /* the element of the date: "w", "h", and a param child for the month and one for the year */
 public g_iPadHelp = PADHELP_CIRCLE | PADHELP_CROSS; /* the SYS_PADHELP buttons while the date has the focus */
 new g_bActive; /* the date has the focus and takes the pad */
 new g_iMode;
@@ -117,8 +117,8 @@ main()
 }
 
 /*
- * Splits the date of argument "text" into its fields, reads their place and range from the "param" children and creates
- * them.
+ * Splits the date of argument "text" into its fields, reads their place and range from the param children and creates
+ * them and the arrows.
  */
 Init()
 {
@@ -243,7 +243,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the date the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the date the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -393,6 +393,7 @@ UpdateEdit()
     {
         if (g_iField < FIELD_YEAR)
         {
+            /* NOTE: bug: an arrow that is blinking comes back even if the new field is at its end */
             g_iField++;
             send_label_focus2(g_objFocus, g_objFields[g_iField], 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
             new Float:x;

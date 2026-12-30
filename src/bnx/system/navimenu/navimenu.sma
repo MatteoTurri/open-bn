@@ -37,16 +37,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -62,16 +60,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -234,7 +230,10 @@ main()
         new a;
         new b;
         new c;
-        /* "PUSH" (item, button) from the list; button: "RRGT" circle, "RUP" triangle, "RDWN" cross or "SLCT" */
+        /*
+         * From the list: "PUSH" (index, button), with "RRGT" circle, "RUP" triangle, "RDWN" cross or "SLCT"; "FOCS":
+         * the cursor left it, and goes back as there is no other part.
+         */
         while (RecvMessage(msg, a, b, c))
         {
             if (active == list)
@@ -287,7 +286,7 @@ main()
                             close_menu(focus, list, defocus, earth, title);
                             new url[256];
                             get_tag_attr("LINK", "mailer", "href", url, 256);
-                            xmlLoadSetOptionI(10100, 1);
+                            xmlLoadSetOptionI(XMLOPT_HIDE_BG, 1);
                             xmlLoadStart(url, _, _, XMLLOAD_MODAL);
                             wait_xml_load();
                             Destroy(Scene(0));
@@ -352,16 +351,16 @@ main()
                                     get_tag_attr("TEXT", "megcom_common_no", "value", no, 10);
                                     replace_all(text, question, "\\n", "\n", 256);
                                     question = text;
-                                    confirmed = show_msgbox(2, question, yes, no, 0) == 1;
+                                    confirmed = show_msgbox(MSGBOX_YESNO, question, yes, no, 0) == 1;
                                 }
                                 if (confirmed)
                                 {
                                     {
-                                        new key[256];
                                         new url[256];
-                                        shortcutGet(0, a - get_first_shortcut(), 1, key, 256);
-                                        shortcutGet(0, a - get_first_shortcut(), 2, url, 256);
-                                        shortcutDel(0, key, url);
+                                        new args[256];
+                                        shortcutGet(0, a - get_first_shortcut(), 1, url, 256);
+                                        shortcutGet(0, a - get_first_shortcut(), 2, args, 256);
+                                        shortcutDel(0, url, args);
                                     }
                                     Destroy(list);
                                     list = 0;
@@ -409,8 +408,7 @@ create_menu_list(defocus, focus)
         new i;
         new node = domFindTag(domRoot(), "LIST", "navi_menu", 0);
         node = domFirstChild(node);
-        i = 0;
-        for (; i < 2; i++)
+        for (i = 0; i < 2; i++)
         {
             new arg[64];
             new label[64];
@@ -460,11 +458,12 @@ create_menu_list(defocus, focus)
         {
             SendMessage(list, TAG("ENBL"), i, 0, 0, 0);
         }
-        SendMessage(list, TAG("ENBL"), get_about_item(), 0, 0, 0);
+        SendMessage(list, TAG("ENBL"), get_about_item(), 0, 0, 0); /* redundant as written */
     }
     return list;
 }
 
+/* Decodes the image url; returns its texture, 0 on an error. */
 decode_texture(url[])
 {
     imgDecStart(url, 0, 0, -1, 100, 0);
@@ -560,7 +559,10 @@ run_option_menu(defocus, focus, label[])
         new a;
         new b;
         new c;
-        /* "PUSH" (item, button) from the list; button: "RRGT" circle, "RUP" triangle, "RDWN" cross or "SLCT" */
+        /*
+         * From the list: "PUSH" (_, button, 0), with "RRGT" circle, "RUP" triangle, "RDWN" cross or "SLCT"; "FOCS": the
+         * cursor left it, and goes back as there is no other part.
+         */
         while (RecvMessage(msg, a, b, c))
         {
             if (active == list)

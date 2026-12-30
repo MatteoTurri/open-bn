@@ -42,7 +42,7 @@ new Float:g_label_red = 0.215; /* the color of the labels, set by "FCOL" */
 new Float:g_label_green = 0.708;
 new Float:g_label_blue = 0.999;
 public disable_selected = 1; /* 0: the circle on the selected button sends "CHNG" again */
-public se_decide = SE_DECIDE; /* sound effects */
+public se_decide = SE_DECIDE; /* sound effect of the circle */
 public se_focusin = SE_CURSOR; /* sound effect when the focus arrives */
 /* The pad buttons each button takes, in the bits of PADHELP_*. */
 new g_button_masks[10] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -70,6 +70,7 @@ main()
             imgDecStringStart(text, font_size, 64, 64, 0);
             if (IMG_DONE != wait_image_decode())
             {
+                /* NOTE: bug: the label keeps its index but is not counted: the last button is left out */
                 continue;
             }
             new Float:tex_w = float(imgTexWidth());
@@ -191,7 +192,8 @@ main()
         }
         /*
          * A direction past the ends asks the manager to move the focus ("FOCS"); the circle on an enabled button
-         * selects it ("CHNG" select), another button the button takes is a press ("PUSH" select, button).
+         * selects it and sends "CHNG" (select); another button the button takes is a press and sends "PUSH" (select,
+         * button).
          */
         if (active && !pushed && !changed)
         {
@@ -390,7 +392,7 @@ receive_focus(direction)
     show_pad_help();
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the focus; the colors stay the same. */
 lose_focus()
 {
     active = 0;

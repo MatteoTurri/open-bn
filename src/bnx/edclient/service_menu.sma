@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/edclient/service_menu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The menu of the paid services: buy, cancel, check the use and list the services. Each opens its page with the
- * member arguments; cross goes back to the top page.
+ * The menu of the paid services: buy, cancel, purchase history and list of the services. Each opens its page with the
+ * member arguments; cross leaves for the top page, or where "retflag" says.
  */
 
 #include <core>
@@ -53,16 +53,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -78,16 +76,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -339,7 +335,7 @@ load_se(index)
 
 #include "background.inc"
 
-/* Plays the BGM element bgm_<index> from the start, loading it unless the player has the same files. */
+/* Loads the BGM element bgm_<index> and plays it from the start, unless the player already plays the same files. */
 play_bgm(index)
 {
     printf("MIDI No. = %d\n", index);
@@ -355,21 +351,21 @@ play_bgm(index)
     xmlMakeFullPath(hd, 256);
     xmlMakeFullPath(sq, 256);
     new info[256];
-    soundGetInfo(5, info, 256); /* empty when no BGM is loaded; 0 to 2 are its bd, hd and sq files */
+    soundGetInfo(SNDINFO_BGM_STATE, info, 256);
     if (0 != info[0])
     {
         new changed;
-        soundGetInfo(0, info, 256);
+        soundGetInfo(SNDINFO_BGM_BD, info, 256);
         if (strcmp(info, bd))
         {
             changed = 1;
         }
-        soundGetInfo(1, info, 256);
+        soundGetInfo(SNDINFO_BGM_HD, info, 256);
         if (strcmp(info, hd))
         {
             changed = 1;
         }
-        soundGetInfo(2, info, 256);
+        soundGetInfo(SNDINFO_BGM_SQ, info, 256);
         if (strcmp(info, sq))
         {
             changed = 1;
@@ -393,7 +389,7 @@ play_bgm(index)
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], extra[])
@@ -461,8 +457,7 @@ pop_dialog(focus_obj, dialog_id[], extra[])
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels2(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -485,8 +480,7 @@ pop_dialog(focus_obj, dialog_id[], extra[])
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -509,8 +503,7 @@ pop_dialog(focus_obj, dialog_id[], extra[])
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -631,6 +624,7 @@ main()
     }
 }
 
+/* Shows the title and the choices, with the focus on the one of argument "service_focus". */
 init_menu()
 {
     new i;
@@ -662,8 +656,7 @@ init_menu()
     color[1] = 0.708;
     color[2] = 0.999;
     color[3] = 1.0;
-    i = 0;
-    for (; i < 4; i++)
+    for (i = 0; i < 4; i++)
     {
         len = get_tag_attr("TEXT", g_title_ids[i], "value", text, 64);
         if (0 == len)

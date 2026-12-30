@@ -129,7 +129,7 @@ FindItemIndex(node, id[])
 }
 
 public g_manager; /* gets "FNIS" with the edited text, or "FNIB" when the keyboard is cancelled */
-public g_manager2; /* the mailer page, asked with "DLG" "WEXT" whether to go on writing the body */
+public g_manager2; /* the mailer page, asked with "DLG" ("WEXT") whether to drop the body edited */
 
 main()
 {
@@ -312,6 +312,7 @@ RunLineKeyboard(text[], kind, input_mode, flags, length_unit, max_length, line)
         return 0;
     }
     new ok;
+    /* NOTE: bug: called before wait_skb, so it gets the text of the previous keyboard, and a long one overruns text */
     skbGetString(text, 131072);
     if (wait_skb() == 1)
     {
@@ -366,11 +367,11 @@ EditBody(kind, input_mode, flags, length_unit, max_length)
     }
 }
 
-public g_bdwrite; /* the ANSWER_* of the page to "DLG" "WEXT": other than ANSWER_YES goes back to the keyboard */
+public g_bdwrite; /* the ANSWER_* of the page to "DLG" ("WEXT"): other than ANSWER_YES goes back to the keyboard */
 
 /*
  * Edits the body with the software keyboard in the multi-line editor; when it is cancelled the page asks whether to
- * go on writing. Returns 1 on OK.
+ * drop the text. Returns 1 on OK.
  */
 RunBodyKeyboard(text[], kind, input_mode, flags, length_unit, max_length)
 {
@@ -440,7 +441,7 @@ RunBodyKeyboard(text[], kind, input_mode, flags, length_unit, max_length)
         return 0;
     }
     new ok;
-    skbGetString(text, 131072);
+    skbGetString(text, 131072); /* redundant as written */
     if (wait_skb() == 1)
     {
         ok = 1;

@@ -85,16 +85,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -110,16 +108,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -257,7 +253,7 @@ get_list_title_pos(side, count, has_title, &Float:x, &Float:y)
     return 0;
 }
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -347,8 +343,7 @@ get_value_text(group, sub, item, value, text[], maxlen)
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     if (node)
     {
-        node = domFirstChild(node, "item");
-        for (; node && value; node = domNext(node, "item"), value--)
+        for (node = domFirstChild(node, "item"); node && value; node = domNext(node, "item"), value--)
         {
         }
         domGetData(node, "value", text, maxlen);
@@ -833,8 +828,7 @@ find_menu_item(menu_id[], index)
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     if (node)
     {
-        node = domFirstChild(node, "item");
-        for (; node && index; node = domNext(node, "item"), index--)
+        for (node = domFirstChild(node, "item"); node && index; node = domNext(node, "item"), index--)
         {
         }
     }
@@ -896,8 +890,7 @@ hide_versions()
     if (g_versions_shown)
     {
         new i;
-        i = 0;
-        for (; i < 3; i++)
+        for (i = 0; i < 3; i++)
         {
             if (g_version_labels[i])
             {
@@ -905,8 +898,7 @@ hide_versions()
             }
         }
         wait_ms(250);
-        i = 0;
-        for (; i < 3; i++)
+        for (i = 0; i < 3; i++)
         {
             if (g_version_labels[i])
             {
@@ -1028,7 +1020,7 @@ main()
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1298,7 +1290,7 @@ run_group(group, scroll_bar, focus, window)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1600,7 +1592,7 @@ run_subgroup(group, sub, scroll_bar, focus, window)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1749,7 +1741,7 @@ run_value_menu(group, item, scroll_bar, focus, title)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1841,7 +1833,7 @@ run_sub_value_menu(group, sub, item, scroll_bar, focus, title)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1888,7 +1880,7 @@ run_sub_value_menu(group, sub, item, scroll_bar, focus, title)
     Destroy(menu);
 }
 
-/* Same as run_value_menu for the time zone, with the list of the cities. */
+/* Same as run_value_menu for the time zone, with the list of the cities; the values are their ids. */
 run_timezone_menu(group, item, scroll_bar, focus, title)
 {
     new scroll_pos = -1;
@@ -1907,7 +1899,7 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
     {
         new pos = GetPubVar(menu, "scroll_pos");
         SetPubVar(scroll_bar, "top", float(pos) / count);
-        SetPubVar(scroll_bar, "length", float(7) / count); /* NOTE: bug: the time zone menu shows 8 rows */
+        SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count); /* NOTE: bug: the menu shows 8 rows */
         SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
     }
     new active = menu;
@@ -1920,14 +1912,14 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
             {
                 scroll_pos = pos;
                 SetPubVar(scroll_bar, "top", float(pos) / count);
-                SetPubVar(scroll_bar, "length", float(7) / count);
+                SetPubVar(scroll_bar, "length", float(VALUE_MENU_ROWS) / count);
             }
         }
         new msg;
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (id of the city, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -1974,7 +1966,7 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
     Destroy(menu);
 }
 
-/* Lets the user set the date and the time with clock_set, and writes them. */
+/* Lets the user set the date and the time with clock_set, and writes them unless it is cancelled (year is -1). */
 run_clock_set(group, item, scroll_bar, focus, title)
 {
     new year;
@@ -2040,8 +2032,7 @@ create_main_menu(parent, focus)
     copy_string(args, "interval=28.0;fontsize=15;visible=5;", 128);
     new node = domFindTag(domRoot(), "menu", "sysconf_menu", 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         new button[64];
@@ -2058,7 +2049,10 @@ create_main_menu(parent, focus)
     return menu;
 }
 
-/* Creates the menu of the items of a group with their values (list2); count gets the number of items. */
+/*
+ * Creates the menu of the items of a group with their values (list2); count gets the number of items before an empty
+ * one, and does not change without one.
+ */
 create_group_menu(group, parent, focus, &count)
 {
     new menu = CreateNull(parent);
@@ -2070,8 +2064,7 @@ create_group_menu(group, parent, focus, &count)
     sprintf(menu_id, "sysconf_menu_%d", group);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         if (!strlen(labels[i]))
@@ -2114,7 +2107,10 @@ create_group_menu(group, parent, focus, &count)
     return menu;
 }
 
-/* Creates the menu of the values of an item (list), on the current one; count gets the number of values. */
+/*
+ * Creates the menu of the values of an item (list), on the current one; count gets the number of values before an empty
+ * one, and does not change without one.
+ */
 create_value_menu(group, item, parent, focus, &count)
 {
     new menu = CreateNull(parent);
@@ -2126,8 +2122,7 @@ create_value_menu(group, item, parent, focus, &count)
     sprintf(menu_id, "sysconf_value_%d_%d", group, item);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         if (!strlen(labels[i]))
@@ -2162,8 +2157,7 @@ create_sub_value_menu(group, sub, item, parent, focus, &count)
     sprintf(menu_id, "sysconf_value_%d_%d_%d", group, sub, item);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         if (!strlen(labels[i]))
@@ -2213,8 +2207,7 @@ create_subgroup_menu(group, sub, parent, focus, &count)
     sprintf(menu_id, "sysconf_menu_%d_%d", group, sub);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         if (!strlen(labels[i]))

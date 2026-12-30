@@ -95,7 +95,7 @@ main()
         new msg;
         new Float:alpha;
         new Float:duration;
-        /* "FADE" (alpha, time): fades the planes to alpha times their own alpha */
+        /* "FADE" (alpha, duration): fades the planes to alpha times their own alpha. */
         while (RecvMessage(msg, alpha, duration))
         {
             if (msg == TAG("FADE"))

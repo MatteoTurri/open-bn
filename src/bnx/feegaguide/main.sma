@@ -48,16 +48,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -73,16 +71,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -193,9 +189,9 @@ new Float:g_update_color[4] = {0.7843, 0.7843, 0.7843, 0.8};
 new g_update_font_size = 15;
 new Float:g_update_gap = 16.0;
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -206,7 +202,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -371,7 +367,7 @@ new g_focused;
 new g_items[5]; /* the title, then the four items */
 new g_update_labels[4];
 new g_args[256];
-new g_first_item = 1; /* the item of the argument "LnkNum", when coming back from it */
+new g_first_item = ITEM_WHATSNEW; /* the item of the argument "LnkNum", when coming back from it */
 new g_cursor = ITEM_WHATSNEW;
 new g_member_args[256]; /* the member arguments, added to the arguments of the next page */
 
@@ -537,14 +533,13 @@ create_menu()
     new item;
     get_group_tag_attr2("TEXT", "menu_item", item, "value", text, 256);
     g_items[0] = create_text_plane(text, g_title_font_size, g_title_pos[0], g_title_pos[1], g_title_pos[2]);
-    item = 1;
-    for (; item < 5; item++)
+    for (item = 1; item < 5; item++)
     {
         get_group_tag_attr2("TEXT", "menu_item", item, "value", text, 256);
         g_items[item] = create_text_plane(text, g_item_font_size, g_item_pos[0],
                 g_item_pos[1] + (28.0 + 16) * (item - 1), g_item_pos[2]);
     }
-    /* NOTE: bug: the loop above already made item 4; that plane stays, transparent */
+    /* The loop above already made item 4; that plane stays, transparent. */
     get_group_tag_attr2("TEXT", "menu_item", 4, "value", text, 256);
     g_items[4] = create_text_plane(text, g_last_font_size, g_item_pos[0],
             g_item_pos[1] + 3 * (28.0 + 16) + (g_item_font_size - g_last_font_size) / 2, g_item_pos[2]);

@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/help/help.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The manual viewer: loads the manual document of its argument url into the page, then shows its menus
- * (MENUGROUP, with "ITEM" entries that open a subgroup or pages) and its pages (PAGEGROUP, one image each).
+ * (MENUGROUP, with ITEM entries that open a subgroup or pages) and its pages (PAGEGROUP, one image each).
  * Errors in the document are reported with a code.
  */
 
@@ -31,19 +31,28 @@ const KIND_PAGES = 1; /* the pages of an item */
 /* domMoveTag: the node becomes the next sibling of ref. */
 const DOM_AFTER = 3;
 
+/* The side of the screen the menu opens on (flags & 0x3 of run_menu); 2 is the left side too. */
+const MENU_SIDE_LEFT = 0;
+const MENU_SIDE_RIGHT = 1;
+
 /* The shade behind a menu, in the flags of run_menu. */
 const SHADE_MASK = 0x300;
 const SHADE_FADING_EDGE = 0x200; /* with the fading edge ("FDEG") */
 
+/* How a page of help_page comes and goes as the pages turn ("prepare" and "suicide"). */
+const SLIDE_NONE = 1;
+const SLIDE_RIGHT = 2;
+const SLIDE_LEFT = 3;
+
 /* The errors in the manual document, reported with their code. */
-const ERR_NO_ITEMS = -10001;     /* a menu group has no "ITEM" */
-const ERR_NO_RETURN = -10002;    /* there is no menu to go back to */
-const ERR_NO_TARGET = -10003;    /* an "ITEM" leads to no subgroup or page, or a PAGE has no src */
+const ERR_NO_ITEMS = -10001;     /* a menu group has no ITEM */
+const ERR_NO_RETURN = -10002;    /* a group has no title, and no item to return to whose label it could take */
+const ERR_NO_TARGET = -10003;    /* an ITEM leads to no subgroup or page, or a PAGE has no src */
 const ERR_NO_GROUP = -10004;     /* a MENUGROUP is not in the document */
-const ERR_NO_ITEM = -10005;      /* an "ITEM" is not in its group */
-const ERR_NO_ATTRIBUTE = -10006; /* an "ITEM" has no id or label, or a PAGE no retitem */
-const ERR_NO_ID = -10007;        /* an "ITEM" or the first MENUGROUP has no id */
-const ERR_NO_PAGES = -10008;     /* there is no PAGEGROUP, or no PAGE in it */
+const ERR_NO_ITEM = -10005;      /* an ITEM is not in its group */
+const ERR_NO_ATTRIBUTE = -10006; /* an ITEM has no id or label, or a PAGE no retitem or retgroup */
+const ERR_NO_ID = -10007;        /* an ITEM or the first MENUGROUP has no id */
+const ERR_NO_PAGES = -10008;     /* there is no PAGEGROUP, no PAGE in it, or not the PAGE of the item */
 const ERR_NO_IMAGE_SRC = -10009; /* an IMG has no src */
 const ERR_IMAGE = -10010;        /* an image cannot be decoded */
 const ERR_TITLE = -10020;        /* the title of a menu cannot be drawn */
@@ -84,16 +93,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -109,16 +116,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -277,13 +282,13 @@ get_screen_size6(&Float:screen_w, &Float:screen_h)
 
 #include "focus.inc"
 
-/* Opens the dialog script with its arguments args at the center of the screen and returns its object. */
+/* Same as open_dialog of string.inc. */
 open_dialog(args[])
 {
     new screen_w;
     new screen_h;
     new screen_d;
-    wndGetScreen(0, screen_w, screen_h, screen_d);
+    wndGetScreen(WND_SELF, screen_w, screen_h, screen_d);
     new dialog = CreateNull(Disp2D(0));
     SetPos(dialog, 0.5 * float(screen_w), 0.5 * float(screen_h), 0.0, 0);
     AttachScript(dialog, _, "dialog", args);
@@ -406,8 +411,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -525,12 +529,12 @@ public std_menu_core()
         SetOptionI(title_plane, TAG("ZSRT"), ZSORT_OVERLAY);
         imgDecStringStart(title, 17, 64, 64, floatround(0.3844 * screen_w / 0.6, 0));
         new status;
-        while (0 == status)
+        while (IMG_BUSY == status)
         {
             sleep;
             status = imgDecSync();
         }
-        if (status == -1)
+        if (status == IMG_FAILED)
         {
             error = ERR_TITLE;
             goto done;
@@ -565,7 +569,7 @@ public std_menu_core()
         SendMessage(list, TAG("DIST"), 0, 0.0583 * screen_h, 0, 0);
         SendMessage(list, TAG("MGIN"), 2, 2, 0, 0);
         SendMessage(list, TAG("MODE"), MENU_TYPE_POPUP, SCROLL_LINE, 0, 0);
-        SendMessage(list, TAG("ANIM"), 200.0, 0, 6, 0);
+        SendMessage(list, TAG("ANIM"), 200.0, 0, ANIM_FUNC_EXPONENT, 0);
         SendMessage(list, TAG("OFFA"), -1.0, 0, 0, 0);
         SendMessage(list, TAG("IDLA"), 1.0, 0, 0, 0);
         SendMessage(list, TAG("REPT"), 100.0, 100.0, 0, 0);
@@ -580,9 +584,9 @@ public std_menu_core()
         new Float:y;
         new Float:list_x;
         new bar_side;
-        if (side == 1)
+        if (side == MENU_SIDE_RIGHT)
         {
-            bar_side = 1;
+            bar_side = MENU_SIDE_RIGHT;
         }
         get_list_pos(bar_side, count, 1, list_x, y);
         get_scroll_bar_pos(bar_side, count, 1, bar_x, y);
@@ -602,7 +606,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (list, parent, index): the list asks for the item object; "PUSH" (index, button) */
+        /* "ITEM" (list, parent, index): the list asks for the item object; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -731,18 +735,18 @@ run_menu(id[], group[], flags, index)
     new Float:screen_h;
     get_screen_size6(screen_w, screen_h);
     new menu = CreateNull(Disp2D(0));
-    if (0 == side || side == 2)
+    if (MENU_SIDE_LEFT == side || side == 2)
     {
         new Float:x;
         new Float:y;
-        get_list_pos(0, 5, 1, x, y);
+        get_list_pos(MENU_SIDE_LEFT, 5, 1, x, y);
         SetPos(menu, screen_w * x, 0.0, 0.0, 0);
     }
-    else if (side == 1)
+    else if (side == MENU_SIDE_RIGHT)
     {
         new Float:x;
         new Float:y;
-        get_list_pos(1, 5, 1, x, y);
+        get_list_pos(MENU_SIDE_RIGHT, 5, 1, x, y);
         SetPos(menu, screen_w * x, 0.0, 0.0, 0);
     }
     new shade;
@@ -750,11 +754,11 @@ run_menu(id[], group[], flags, index)
     if (0 != shade_mode)
     {
         shade = CreatePlane(Disp2D(0));
-        if (0 == side)
+        if (MENU_SIDE_LEFT == side)
         {
             SetPos(shade, 0.25 * screen_w, 0.5 * screen_h, 0.0, 0);
         }
-        else if (side == 1)
+        else if (side == MENU_SIDE_RIGHT)
         {
             SetPos(shade, 0.75 * screen_w, 0.5 * screen_h, 0.0, 0);
         }
@@ -910,7 +914,7 @@ create_item_label(parent, label[])
     return item;
 }
 
-public camera_focus; /* the point camera_main keeps the camera on */
+public camera_focus; /* the point the camera looks at */
 public focus_glowfly; /* the focus plane of the menus */
 new g_bg_halves[2];
 new g_black;
@@ -925,7 +929,7 @@ main()
 {
     start_top_page(0);
     new result = load_manual();
-    SystemCommand(SYSCMD_HIDE_WINDOW, 1);
+    SystemCommand(SYSCMD_HIDE_BG, 1);
     new obj = Self();
     new camera = Camera(0);
     camera_focus = CreateNull(obj);
@@ -969,7 +973,7 @@ main()
     new index;
     for (; ; )
     {
-        result = run_menu(g_item, g_group, 0, index);
+        result = run_menu(g_item, g_group, MENU_SIDE_LEFT, index);
         if (result == ACTION_EXIT || result < 0)
         {
             break;
@@ -1246,8 +1250,7 @@ get_page_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(g_page_group, "PAGE");
-    for (; node && i < index; node = domNext(node, "PAGE"))
+    for (node = domFirstChild(g_page_group, "PAGE"); node && i < index; node = domNext(node, "PAGE"))
     {
         i++;
     }
@@ -1268,7 +1271,7 @@ run_pages(page_id[], group[], item[])
     new index;
     new page;
     new old_page;
-    new slide = 1;
+    new slide = SLIDE_NONE;
     new result;
     g_page_count = count_pages();
     if (g_page_count <= 0)
@@ -1290,6 +1293,7 @@ run_pages(page_id[], group[], item[])
         set_pad_help_button(TAG("RL"), 1);
         if (0 == index)
         {
+            /* NOTE: bug: with a single page the help of R1 is shown too */
             btnhelp_lr_enable(TAG("L1"), 0);
             btnhelp_lr_enable(TAG("R1"), 1);
         }
@@ -1363,7 +1367,7 @@ run_pages(page_id[], group[], item[])
             {
                 sndSePlay(SE_OPEN);
                 index++;
-                slide = 3;
+                slide = SLIDE_LEFT;
                 SetPubVar(page, "suicide", slide);
                 old_page = page;
                 page = 0;
@@ -1373,7 +1377,7 @@ run_pages(page_id[], group[], item[])
             {
                 sndSePlay(SE_OPEN);
                 index--;
-                slide = 2;
+                slide = SLIDE_RIGHT;
                 SetPubVar(page, "suicide", slide);
                 old_page = page;
                 page = 0;
@@ -1385,7 +1389,7 @@ run_pages(page_id[], group[], item[])
                 {
                     sndSePlay(SE_CANCEL);
                     SetPubVar(page, "arrowStatus", 1);
-                    SetPubVar(page, "suicide", 1);
+                    SetPubVar(page, "suicide", SLIDE_NONE);
                     goto done;
                 }
                 if (pressed & PAD_SQUARE)
@@ -1459,7 +1463,7 @@ load_manual()
             copy_substring(base, 0, url, 0, slash + 1, 64);
         }
     }
-    xmlLoadSetOptionI(200, 1);
+    xmlLoadSetOptionI(XMLOPT_DOCUMENT_ONLY, 1);
     xmlLoadStart(url, "", "", XMLLOAD_MAIN);
     wait_xml_load();
     new info[4];

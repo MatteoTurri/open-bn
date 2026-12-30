@@ -2,7 +2,7 @@
  * /opt0/bn/script/utility/netconf_list.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The list of the current settings on the network settings pages, six rows at a time with a scroll bar: each
  * "ITEM" (text) adds a row, the name before the first newline and the value after it. Up and down move the focus
- * along the rows, scrolling them; the other buttons go to the manager.
+ * along the rows, scrolling them, and the other buttons go to the manager; but netconf_page never gives it the focus.
  */
 
 #include <core>
@@ -62,8 +62,7 @@ create_item(text[])
     new i;
     new j;
     new line[128];
-    j = 0;
-    for (; text{i}; i++, j++)
+    for (j = 0; text{i}; i++, j++)
     {
         if (text{i} == '\n')
         {
@@ -83,8 +82,7 @@ create_item(text[])
     SetOptionI(item, TAG("FSIZ"), 15);
     SetOptionI(item, TAG("ZSRT"), ZSORT_OVERLAY);
     SetPos(item, -8.0, 24.0 * listSize() - 58.0, 0.0, 0);
-    j = 0;
-    for (; text{i}; i++, j++)
+    for (j = 0; text{i}; i++, j++)
     {
         line{j} = text{i};
     }

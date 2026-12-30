@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/edclient/menu_item2.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A vertical menu of an edclient page: the "item" children of the menu element of argument "menu_id", each a text
- * (dimmed with enable="false") and the images of its "plane" children. Circle marks the item and tells the
+ * A vertical menu of an edclient page: the item children of the menu element of argument "menu_id", each a text
+ * (dimmed with enable="false") and the images of its plane children. Circle marks the item and tells the
  * manager; triangle only on an item with pad_ru="enable".
  */
 
@@ -112,7 +112,7 @@ new g_iPressed;
 new g_objLabels[11]; /* the texts of the rows shown, 0 in a free slot */
 new g_iLabelColors[11]; /* the packed color of each text */
 new g_objPlanes[33]; /* the images of the rows shown, 0 in a free slot */
-new g_tagTopItem; /* the "item" elements of the first and the last row shown */
+new g_tagTopItem; /* the item elements of the first and the last row shown */
 new g_tagBottomItem;
 new g_iPicked = -1; /* the item marked with circle, -1 for none */
 new g_objMark; /* the plane that marks g_iPicked */
@@ -127,7 +127,7 @@ main()
     }
 }
 
-/* Counts the items of the menu of argument "menu_id" and creates the g_iVisible rows around g_iCurrent. */
+/* Counts the items of the menu of argument "menu_id" and creates g_iVisible rows from g_iCurrent, or the last ones. */
 Init()
 {
     new i;
@@ -136,8 +136,7 @@ Init()
     GetArg("menu_id", text, 64);
     g_tagMenu = domFindTag(domRoot(), "menu", text, 0);
     g_iCount = 0;
-    node = domFirstChild(g_tagMenu, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(g_tagMenu, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, text, 64);
         if (0 != strcmp("item", text))
@@ -152,8 +151,7 @@ Init()
     g_iCursor = g_iSelected > g_iCount - g_iVisible ? g_iSelected - (g_iCount - g_iVisible) : 0;
     new first = g_iSelected - g_iCursor;
     new Float:y;
-    i = 0;
-    for (; i < g_iVisible; i++)
+    for (i = 0; i < g_iVisible; i++)
     {
         new row;
         row = CreateNull(Self());
@@ -273,8 +271,7 @@ Update()
                 SetPos(row, 0.0, y, 0.0, 0);
                 listInsert(0, row);
                 y = 0.0;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + g_flInterval;
@@ -324,8 +321,7 @@ Update()
                 SetPos(row, 0.0, y, 0.0, 0);
                 listAddLast(row);
                 y = -1.0 * g_flInterval;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + g_flInterval;
@@ -366,7 +362,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the menu the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the menu the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -604,8 +600,7 @@ PurgeLabels()
 FadeLabels(Float:alpha, Float:duration, row)
 {
     new i;
-    i = 0;
-    for (; i < 11; i++)
+    for (i = 0; i < 11; i++)
     {
         if (0 == g_objLabels[i])
         {
@@ -624,15 +619,14 @@ FadeLabels(Float:alpha, Float:duration, row)
     }
 }
 
-/* Creates in row the images of the "plane" children of item (an IMG_RESOURCE and a position each). */
+/* Creates in row the images of the plane children of item (an IMG_RESOURCE and a position each). */
 AddRowPlanes(row, item, Float:duration)
 {
     new buf[64];
     new node;
     new res;
     new found;
-    node = domFirstChild(item, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(item, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("plane", buf))
@@ -722,8 +716,7 @@ PurgePlanes()
 FadePlanes(Float:alpha, Float:duration, row)
 {
     new i;
-    i = 0;
-    for (; i < 33; i++)
+    for (i = 0; i < 33; i++)
     {
         if (0 == g_objPlanes[i])
         {
@@ -762,7 +755,7 @@ GetRowLabel(row)
     return 0;
 }
 
-/* Creates the plane that marks row, as large as its text once laid out. */
+/* Creates the plane that marks row, a little larger than its text, once that is laid out. */
 CreateMark(row)
 {
     new Float:x;
@@ -791,7 +784,7 @@ CreateMark(row)
     return mark;
 }
 
-/* After a scroll: the mark follows g_iPicked into row, or fades when the row of g_iPicked scrolls out. */
+/* When a scroll starts: the mark follows g_iPicked into row, or fades when the row of g_iPicked scrolls out. */
 UpdateMark(Float:duration, row)
 {
     if (g_iPicked == -1)

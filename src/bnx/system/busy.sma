@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/system/busy.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The busy indicator: two planes run through the 30 frames of texture/busy.png half a cycle apart,
- * while the system is busy and for a second after.
+ * while the system is busy and for about three seconds after.
  */
 
 #include <core>
@@ -38,7 +38,7 @@ main()
     new height = imgHeight();
     new frame_height = height / 30;
     new frame[2] = {0, 15};
-    new remain_ms;
+    new remain_ms; /* time left to run; a pass takes three frames or more but counts as one */
     SetLocalScale(planes[0], float(width), float(frame_height), 1.0);
     SetLocalScale(planes[1], float(width), float(frame_height), 1.0);
     new busy;

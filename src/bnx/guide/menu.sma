@@ -14,8 +14,8 @@
  * and from the closing quote of a value to the next one.
  */
 const MARKUP_IMAGE = 9;     /* IMG src=" */
-const MARKUP_COLOR = 8;     /* from F to the value of red */
-const MARKUP_ACTION = 15;   /* from A to the action number */
+const MARKUP_COLOR = 8;     /* FONT r=" */
+const MARKUP_ACTION = 15;   /* ACTION number=" */
 const MARKUP_NEXT_VALUE = 5; /* " x=" */
 
 forward Float:get_line_y(obj);
@@ -85,9 +85,9 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 #include "string.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -98,7 +98,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -139,7 +139,7 @@ public TerminateThread()
     Abort(Scene(0));
 }
 
-new g_guide_links2[54][64]; /* by link number, from 1; 0 is not used */
+new g_guide_links2[54][64]; /* unused, but part of the layout */
 
 /* Same as init_guide_links of string.inc, with an array of its own. */
 init_guide_links2()
@@ -254,16 +254,14 @@ create_page_title(parent)
 }
 
 /*
- * The text area, run by TextAreaScript on an object of its own: the children of the TEXTAREA element "id",
- * one line each, of which only the lines in view and one more have objects. With line_focus a cursor moves
- * on the lines; without it the text scrolls and the focus stops on the action lines. Circle sends "DECP" and
- * cross "RETP" (cursor, top line, index entry) to the manager.
+ * The text area, run by TextAreaScript: a line for each child of the TEXTAREA "id", with a cursor on the lines
+ * (line_focus) or scrolled, the focus on an action line or on an entry of the index.
  */
-public manager; /* told "DECP" and "RETP" */
+public manager; /* told "DECP" (circle) and "RETP" (cross) with the cursor, the top line and the index entry */
 public focus;   /* the focus object */
 public padhelp; /* unused, but part of the layout */
 public active; /* 1 once the cursor of line_focus is on the lines */
-public cursor;      /* line of the cursor */
+public cursor;      /* line of the cursor; without line_focus, the index entry or action line to start from */
 public where;       /* without line_focus, the line to keep in view */
 new g_line_count;   /* lines of the text */
 public visible = 8; /* lines shown */
@@ -287,11 +285,11 @@ new g_scroll_bar;
 new g_moved_up; /* the last scroll without line_focus went up: where is the top line in view */
 new g_moved_down = 1; /* it went down: where is the bottom line in view */
 new g_page_line; /* unused, but part of the layout */
-new g_at_top = 1;
+new g_at_top = 1; /* the text has not scrolled down yet: it cannot go up */
 new g_images[4];      /* the images of the lines, by slot */
 new g_image_lines[4]; /* line of each image, -1 for a free slot */
-new Float:g_image_x[4];
-new Float:g_image_y[4];
+new Float:g_image_x[4]; /* unused, but part of the layout */
+new Float:g_image_y[4]; /* unused, but part of the layout */
 new Float:g_image_h[4];
 new Float:g_image_shown_h[4];
 new Float:g_image_trim_y[4];
@@ -319,20 +317,17 @@ new Float:g_scroll_lag; /* distance the list scrolls in this frame */
 init_text_area()
 {
     new i;
-    i = 0;
-    for (; i < 4; i++)
+    for (i = 0; i < 4; i++)
     {
         g_images[i] = 0;
         g_image_lines[i] = -1;
     }
-    i = 0;
-    for (; i < 32; i++)
+    for (i = 0; i < 32; i++)
     {
         g_known_image_h[i] = 0.0;
         g_known_image_lines[i] = -1;
     }
-    i = 0;
-    for (; i < 32; i++)
+    for (i = 0; i < 32; i++)
     {
         g_action_lines[i] = -1;
         g_action_ids[i] = 0;
@@ -340,14 +335,12 @@ init_text_area()
     g_action_count = 0;
     g_action = -1;
     action_id = -1;
-    i = 0;
-    for (; i < 256; i++)
+    for (i = 0; i < 256; i++)
     {
         g_line_read[i] = 0;
     }
     voffset = float(fontsize) / 2.0;
-    i = 0;
-    for (; i < 128; i++)
+    for (i = 0; i < 128; i++)
     {
         g_index_steps[i] = 1;
     }
@@ -400,6 +393,7 @@ read_text_area_args()
     }
 }
 
+/* With sb 1, creates the scroll bar on the left of the text, its thumb as long as the part shown. */
 create_scroll_bar()
 {
     if (sb == 1)
@@ -446,8 +440,7 @@ read_lines()
     visible = clamp(visible, 0, g_line_count);
     if (get_tag_attr("TEXTAREA", g_text_id, "value", value, 64))
     {
-        i = 0;
-        for (; 0 != value{i}; i++)
+        for (i = 0; 0 != value{i}; i++)
         {
             g_index_steps[intIndexNum] = 0;
             while (';' != value{i})
@@ -458,8 +451,7 @@ read_lines()
             intIndexNum++;
         }
         g_top_line = 0;
-        i = 0;
-        for (; i < cursor; i++)
+        for (i = 0; i < cursor; i++)
         {
             g_top_line = g_top_line + g_index_steps[i];
             intIndexPointer++;
@@ -487,8 +479,7 @@ create_lines()
 {
     new i;
     SetPos(g_list_root, 0.0, -float(g_top_line) * interval, 0.0, 0);
-    i = 0;
-    for (; i < visible + 1; i++)
+    for (i = 0; i < visible + 1; i++)
     {
         new line = i + g_list_top;
         if (g_line_count <= line)
@@ -507,8 +498,7 @@ wait_lines_ready()
     for (new i; ; )
     {
         new busy;
-        i = 0;
-        for (; i < listSize(); i++)
+        for (i = 0; i < listSize(); i++)
         {
             new line_obj = listGetAt(i);
             if (SCRIPT_NONE != ScriptState(line_obj))
@@ -817,13 +807,17 @@ public TextAreaScript()
         {
             can_step = enable_pad;
         }
+        /*
+         * A held button steps once, then repeats after 200 ms, every get_step_delay() ms; each scroll lasts
+         * get_scroll_accel() ms less, 40 at least.
+         */
         if (held & PAD_UP && holding_up == held_long && can_step)
         {
             can_step = 0;
             step_tick = now;
             if (held_long && holding_up && 40 < step_time)
             {
-                if (40 < step_time)
+                if (40 < step_time) /* redundant as written */
                 {
                     step_time = step_time - get_scroll_accel();
                     if (step_time <= 39)
@@ -844,7 +838,7 @@ public TextAreaScript()
             step_tick = now;
             if (held_long && holding_down && 40 < step_time)
             {
-                if (40 < step_time)
+                if (40 < step_time) /* redundant as written */
                 {
                     step_time = step_time - get_scroll_accel();
                     if (step_time <= 39)
@@ -974,8 +968,8 @@ focus_cursor_line()
 }
 
 /*
- * Fades each line object by its place: out above and below the area, in inside it; without animate or
- * fade the colors are set at once.
+ * Fades each line object by its place: out above and below the area, in inside it. Without fade the colors are set at
+ * once; without animate only those of the lines outside.
  */
 update_line_alpha(animate, fade)
 {
@@ -992,7 +986,7 @@ update_line_alpha(animate, fade)
         {
             if (line_focus)
             {
-                if (cursor == line)
+                if (cursor == line) /* redundant as written */
                 {
                     alpha = 1.0;
                 }
@@ -1006,7 +1000,7 @@ update_line_alpha(animate, fade)
                 alpha = 0.8;
             }
         }
-        else if (line_focus)
+        else if (line_focus) /* redundant as written */
         {
             alpha = 1.0;
         }
@@ -1056,14 +1050,13 @@ update_line_alpha(animate, fade)
 }
 
 /*
- * Creates the object of line, which renders text. A text "@@<commands>@@<text>" adds commands to the line,
- * each read at fixed offsets from its letter: I an image (src, x, y, w, h: IMG src="a" x="0" ...), F a color
- * (r, g, b, a from 0 to 255) and A an action number.
+ * Creates the object of line, which renders text. Before the text there may be commands between two "@@", known by
+ * their first letter: IMG src="" x="" y="" w="" h="", FONT r="" g="" b="" (0 to 255) a="" (ignored), ACTION number="".
  */
 create_line(line, text[], how[])
 {
     new plane = CreatePlane(g_list_root);
-    if (0 == strcmp(how, "INIT"))
+    if (0 == strcmp(how, "INIT")) /* redundant as written */
     {
         if (line_focus)
         {
@@ -1204,8 +1197,7 @@ create_line(line, text[], how[])
                 h = atof(h_str);
                 new i;
                 new slot = -1;
-                i = 0;
-                for (; i < 4; i++)
+                for (i = 0; i < 4; i++)
                 {
                     if (g_image_lines[i] == line)
                     {
@@ -1228,7 +1220,7 @@ create_line(line, text[], how[])
                     SetPubVar(g_images[slot], "iTexHeight", floatround(h, 0));
                     SetPubVar(g_images[slot], "iTrimW", floatround(w, 0));
                     SetPubVar(g_images[slot], "iTrimH", floatround(h, 0));
-                    SetPubVar(g_images[slot], "iHAlign", 0);
+                    SetPubVar(g_images[slot], "iHAlign", ALIGN_LEFT);
                     SetPubVar(g_images[slot], "iVAlign", 0);
                     SetPubVar(g_images[slot], "iZType", ZSORT_OVERLAY);
                     g_image_h[slot] = h;
@@ -1236,8 +1228,7 @@ create_line(line, text[], how[])
                     g_image_trim_y[slot] = 0.0;
                     g_image_x[slot] = x;
                     g_image_y[slot] = y;
-                    i = 0;
-                    for (; i < 32; i++)
+                    for (i = 0; i < 32; i++)
                     {
                         if (g_known_image_lines[i] < 0 && g_known_image_lines[i] != line)
                         {
@@ -1266,7 +1257,7 @@ create_line(line, text[], how[])
                 }
                 red = atoi(red_str);
                 r = float(red) / 255.0;
-                clamp(r, 0, 1.0); /* NOTE: bug: the result of clamp is not used */
+                clamp(r, 0, 1.0); /* the result of clamp is not used */
                 len = 0;
                 pos = pos + MARKUP_NEXT_VALUE;
                 ch{0} = text{pos};
@@ -1303,7 +1294,7 @@ create_line(line, text[], how[])
                     pos++;
                     ch{0} = text{pos};
                 }
-                /* NOTE: bug: the fourth value was read into alpha_str, but alpha is never set from it */
+                /* The alpha of the command, read into alpha_str, is never used. */
                 clamp(alpha, 0, 1.0);
                 SetColor(plane, r, g, b, 0.0);
             }
@@ -1321,8 +1312,7 @@ create_line(line, text[], how[])
                 }
                 SetColor(plane, 0.2156, 0.7058, 1.0, 0.0);
                 new i;
-                i = 0;
-                for (; i < 32; i++)
+                for (i = 0; i < 32; i++)
                 {
                     if (g_action_lines[i] < 0 && g_action_lines[i] != line)
                     {
@@ -1347,7 +1337,7 @@ create_line(line, text[], how[])
                 break;
             }
         }
-        if (0 == stop)
+        if (0 == stop) /* redundant as written */
         {
             pos = pos + 2;
         }
@@ -1355,8 +1345,7 @@ create_line(line, text[], how[])
         {
             stop = 1;
         }
-        ch{0} = text{pos};
-        for (; 0 != strncmp(ch, "", 1); pos++, body_len++, ch{0} = text{pos})
+        for (ch{0} = text{pos}; 0 != strncmp(ch, "", 1); pos++, body_len++, ch{0} = text{pos})
         {
             body{body_len} = text{pos};
         }
@@ -1438,8 +1427,7 @@ destroy_image(slot)
 destroy_hidden_images()
 {
     new slot;
-    slot = 0;
-    for (; slot < 4; slot++)
+    for (slot = 0; slot < 4; slot++)
     {
         if (0 <= g_image_lines[slot])
         {
@@ -1533,7 +1521,7 @@ update_scroll_bar()
         if (SCRIPT_FINISHED != ScriptState(g_scroll_bar))
         {
             new Float:top;
-            if (line_focus)
+            if (line_focus) /* redundant as written */
             {
                 top = float(g_top_line) / float(g_line_count);
             }
@@ -1550,8 +1538,7 @@ update_scroll_bar()
 trim_images()
 {
     new slot;
-    slot = 0;
-    for (; slot < 4; slot++)
+    for (slot = 0; slot < 4; slot++)
     {
         if (g_image_lines[slot] >= 0)
         {
@@ -1577,8 +1564,7 @@ trim_images()
 show_images_over(line)
 {
     new i;
-    i = 0;
-    for (; i < 32; i++)
+    for (i = 0; i < 32; i++)
     {
         if (g_known_image_lines[i] < 0)
         {
@@ -1621,8 +1607,7 @@ update_action_focus(dir[])
     new found;
     if (g_action < 0)
     {
-        i = 0;
-        for (; i < g_action_count; i++)
+        for (i = 0; i < g_action_count; i++)
         {
             if (g_top_line <= g_action_lines[i] && g_action_lines[i] <= g_top_line + visible - 1)
             {
@@ -1635,8 +1620,7 @@ update_action_focus(dir[])
     }
     else if (!strcmp(dir, "UP"))
     {
-        i = g_action_count - 1;
-        for (; 0 <= i; i--)
+        for (i = g_action_count - 1; 0 <= i; i--)
         {
             if (g_top_line <= g_action_lines[i] && g_action_lines[i] < g_action_lines[g_action])
             {
@@ -1660,8 +1644,7 @@ update_action_focus(dir[])
     }
     else if (!strcmp(dir, "DOWN"))
     {
-        i = 0;
-        for (; i < g_action_count; i++)
+        for (i = 0; i < g_action_count; i++)
         {
             if (g_action_lines[g_action] < g_action_lines[i] && g_action_lines[i] <= g_top_line + visible - 1)
             {
@@ -1755,7 +1738,7 @@ main()
         new entry;
         while (RecvMessage(msg, line, top, entry))
         {
-            /* "DECP" (line, top line, entry): open the link ln_<line + 1>; "RETP": go back to ln_back. */
+            /* "DECP" (line): open the link ln_<line + 1>; "RETP": go back to ln_back. */
             if (msg == TAG("DECP"))
             {
                 SetPubVar(g_text_area, "enable_pad", 0);

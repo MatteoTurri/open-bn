@@ -62,16 +62,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -87,16 +85,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -518,16 +514,14 @@ main()
                 }
             }
             /*
-             * "FOCS" (direction): the control with the focus leaves it (up and down move between the controls,
-             * left and right go to the manager), or the manager gives it back; "CHNG": a control has a new value,
-             * sent to the manager with the id of the setting as the message; "PUSH" (index, button): a press,
-             * which goes to the manager only for the buttons of the window; "ENBL" (index, enabled): for the
-             * menu; "FADE" (alpha, duration): the page goes away.
+             * "FOCS" (direction), "CHNG" (value), "PUSH" (index, button), "ENBL" (index, enabled); "FADE" (alpha,
+             * duration) ends the page.
              */
             if (RecvMessage(msg, a, b))
             {
                 if (msg == TAG("FOCS"))
                 {
+                    /* Up and down go to another control, left and right to the manager, which gives the focus back. */
                     if (focus_left)
                     {
                         SendMessage(g_focused, TAG("FOCS"), a, 0, 0, 0);
@@ -579,6 +573,7 @@ main()
                 }
                 else if (msg == TAG("CHNG"))
                 {
+                    /* The new value goes to the manager with the id of the setting as the message. */
                     if (active)
                     {
                         new node = find_focused_node(items);
@@ -613,6 +608,7 @@ main()
                 }
                 else if (msg == TAG("PUSH"))
                 {
+                    /* Only the buttons of the window (g_padhelp) go to the manager. */
                     if (pushed)
                     {
                         pushed = 0;
@@ -676,7 +672,10 @@ main()
                     opening = 0;
                 }
             }
-            /* "PROG" (progress), "FADE" (alpha, duration); "FOCS" and "PUSH": the manager has handled them. */
+            /*
+             * "PROG" (progress); "FADE" (alpha, duration) ends the page; "FOCS" and "PUSH": the manager has handled
+             * them.
+             */
             if (RecvMessage(msg, a, b))
             {
                 if (msg == TAG("PROG"))
@@ -744,8 +743,7 @@ fade_page(Float:alpha, Float:duration)
     g_padhelp = 0;
     show_pad_help();
     new i;
-    i = 0;
-    for (; i < g_control_count; i++)
+    for (i = 0; i < g_control_count; i++)
     {
         SendMessage(listGetAt(i), TAG("FADE"), alpha, duration, 0, 0);
     }
@@ -768,6 +766,7 @@ fade_page(Float:alpha, Float:duration)
     wait_ms(floatround(duration, 0));
 }
 
+/* Shows the pad help of g_padhelp. */
 show_pad_help()
 {
     SetSystemParam(SYS_PADHELP, g_padhelp);

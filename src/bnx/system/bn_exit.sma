@@ -61,7 +61,7 @@ open_message_dialog(focus, msg_id[], pad_help)
 new g_focus;
 
 /*
- * Reboots into the browser: download slot 0 gets the new boot DES keys, slot 1 the encrypted
+ * Reboots into the browser: boot argument 0 gets the new boot DES keys, argument 1 the encrypted
  * "BootBrowser" (both in Base64, the second also in ROT13).
  */
 reboot_to_browser()
@@ -76,8 +76,7 @@ reboot_to_browser()
     err10020();
     new count = 2;
     plain[1] = "BootBrowser";
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);

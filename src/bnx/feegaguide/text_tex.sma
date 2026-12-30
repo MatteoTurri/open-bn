@@ -93,10 +93,10 @@ new g_menu_labels[3];
 new g_root;
 new g_text_areas[2];
 new g_ring_id;
-new g_color[4];
+new g_color[4]; /* unused, but part of the layout */
 new Float:g_menu_pos[4];
 new Float:g_ring_rot[3];
-new g_scale[4];
+new g_scale[4]; /* unused, but part of the layout */
 new g_arg[64];
 new Float:g_rot;
 new g_visible;
@@ -190,8 +190,7 @@ main()
                 scroll_tick = tickcount();
             }
             SendMessage(g_text_area, TAG("NMES"), g_skip_lines, TAG("NOSD"), 0, 0);
-            i = 0;
-            for (; i < g_skip_lines; i++)
+            for (i = 0; i < g_skip_lines; i++)
             {
                 SendMessage(g_text_area, TAG("FOCS"), TAG("LDWN"), 0, 0, 0);
             }
@@ -206,8 +205,7 @@ main()
                 scroll_tick = tickcount();
             }
             SendMessage(g_text_area, TAG("NMES"), g_skip_lines, TAG("NOSD"), 0, 0);
-            i = 0;
-            for (; i < g_skip_lines; i++)
+            for (i = 0; i < g_skip_lines; i++)
             {
                 SendMessage(g_text_area, TAG("FOCS"), TAG("LUP"), 0, 0, 0);
             }
@@ -299,7 +297,7 @@ init_layout()
     }
 }
 
-/* Creates the three labels of the menu (the "menu_item" texts) on the right. */
+/* Creates the three labels of the menu (the "menu_item" texts), aligned to the right. */
 create_menu_labels()
 {
     new parent = CreateNull(Disp2D(0));
@@ -310,6 +308,7 @@ create_menu_labels()
         {
             g_menu_labels[i] = CreateLabel(parent);
             get_group_tag_attr2("TEXT", "menu_item", i, "value", text, 256);
+            /* The labels are above the screen: their y is negative. */
             SetPos(g_menu_labels[i], 70.0 + g_menu_pos[0], -(g_menu_pos[1] + (25.0 + 17) * (i - 1)), g_menu_pos[2], 0);
             SetScale(g_menu_labels[i], 1.0, 1.0, 1.0);
             SetColor(g_menu_labels[i], 0.9019, 0.9019, 0.2156, 1.0);
@@ -333,8 +332,7 @@ create_text_areas(ids[][], count)
     new value[20];
     new Float:width;
     new i;
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         get_tag_attr("TEXTAREA", ids[i], "skipline", value, 20);
         g_skip_lines = atoi(value);

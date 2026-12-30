@@ -68,7 +68,7 @@ public item_main()
         new Float:delay;
         new curve;
         new str[128];
-        /* "FADE" alpha, duration, delay, curve (0: linear) fades the icon once it is shown. */
+        /* "FADE" (alpha, duration, delay, curve; 0 is linear) fades the icon once it is shown. */
         while (RecvMessage(msg, alpha, duration, delay, curve))
         {
             if (msg == TAG("FADE"))
@@ -95,7 +95,7 @@ public item_main()
             {
             }
         }
-        /* "DCDE" url decodes the icon; "FLWR" is ignored. */
+        /* "DCDE" (url) decodes the icon; "FLWR" is ignored. */
         while (RecvMessageStr(msg, str, 128))
         {
             if (msg == TAG("DCDE"))

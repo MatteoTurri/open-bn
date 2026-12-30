@@ -379,6 +379,7 @@ get_group_tag_attr(tag[], group[], index, attr[], value[], maxlen)
     return 0;
 }
 
+/* Same as set_wnd_var_str of wndvar.inc. */
 set_wnd_var_str(name[], value[])
 {
     new vars = domFindTag(domRoot(), "__wndvar__", _, 0);
@@ -620,7 +621,7 @@ get_scroll_bar_pos(side, count, has_title, &Float:x, &Float:y)
     }
 }
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -837,8 +838,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -851,8 +851,9 @@ get_item_attr(index, attr[], value[], maxlen)
 
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
- * general_menu of the items of the MENUGROUP group, and, when a push leads to another menu, sends "TITL", "GRUP",
- * "IDTY" and "FNSH" (result, mode, selected index) to the manager.
+ * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -981,7 +982,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -1194,7 +1195,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -1365,7 +1369,7 @@ set_box_title(text[])
     set_box_header(0, text);
 }
 
-/* Shows text, the position of the save in the album, in the footer of the box. */
+/* Shows text, the position of the selected item in the album, in the footer of the box. */
 set_box_counter(text[])
 {
     set_box_footer(text);
@@ -1428,12 +1432,12 @@ fade_device_image(Float:alpha, Float:duration)
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -1510,7 +1514,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -1521,54 +1525,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -1610,7 +1614,7 @@ const ENTRY_VMC1 = 3;
 const ENTRY_VMC2 = 4;
 new g_cards[4][67]; /* the items of the memory card album: ENTRY_*, card type, 1, location */
 new g_card_types[4]; /* the type of the card in each port, as last seen */
-public device_mode; /* DEVMODE_* */
+public device_mode; /* nothing sets it: always DEVMODE_HDD */
 public mc_port; /* unused, but part of the layout */
 public mc_slot; /* unused, but part of the layout */
 
@@ -1750,7 +1754,7 @@ get_card_info(port, slot, &type, &free_blocks, &formatted, &status)
 }
 
 /*
- * Lists the items of the album of mode: the folders of the hard disk (DEVMODE_HDD, from database 0) or the memory
+ * Lists the items of the album of mode: the folders of the hard disk (DEVMODE_HDD, with DAT_FILE_LIST) or the memory
  * cards in the ports (DEVMODE_MC, into g_cards, refreshed first if refresh); returns their number, negative on an
  * error.
  */
@@ -1911,7 +1915,7 @@ get_card_location(type, port, text[], maxlen)
 }
 
 public camera_focus; /* the point the camera looks at */
-public camera_uptgt; /* unused, but part of the layout */
+public camera_uptgt; /* an object above the center; nothing looks at it */
 public focus_glowfly; /* the focus object */
 public device_menu;   /* the radio buttons of the devices */
 new g_message_shadow[4] = {0x5F000000, 0x5F000000, 0x5F000000, 0x5F000000}; /* the "SCL4" of the message labels */
@@ -1933,9 +1937,9 @@ wait_ms_float(Float:ms)
 }
 
 /*
- * Mode 0 is the hard disk, 1 the memory cards (album variable BrowserAlbumMode, kept from the thumb page with the
- * selected item, BrowserAlbumNo). Opening an item leaves its name, mode and number in the album variables for the
- * thumb page. The memory cards are checked every 30 frames, and the album is rebuilt when one changes.
+ * Opening an item leaves its name, the mode (DEVMODE_*) and its number (in DEVMODE_MC its ENTRY_*) in the aval
+ * variables BrowserAlbumName, BrowserAlbumMode and BrowserAlbumNo for the thumb page; the last two are read on the
+ * return. In DEVMODE_MC a change of a memory card, checked every 32 frames, rebuilds the album.
  */
 main()
 {
@@ -1944,7 +1948,7 @@ main()
     set_background_poor(600.0, 0);
     set_bg_cloud_size(0);
     new self = Self();
-    new camera = Camera(0);
+    new camera = Camera(0); /* unused, but part of the layout */
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size(screen_w, screen_h);
@@ -2002,7 +2006,7 @@ main()
     {
         if (DEVMODE_HDD == mode)
         {
-            if (count == -5)
+            if (count == SVDAT_EIO)
             {
                 show_disk_error();
             }
@@ -2046,8 +2050,8 @@ main()
         new b;
         new c;
         /*
-         * From the device buttons: "FOCS", "CHNG" (button: 0 memory cards, 1 hard disk), "PUSH" (index, button, item);
-         * from the album: "PUSH", "FOCS" and "ITEM" (menu, path, index).
+         * From the device buttons: "FOCS", "CHNG" (button: 0 memory cards, 1 hard disk), "PUSH" (_, button); from
+         * the album: "PUSH" (index, button), "FOCS" and "ITEM" (menu, path, index).
          */
         while (RecvMessage(msg, a, b, c))
         {
@@ -2087,7 +2091,7 @@ main()
                     {
                         if (0 == count)
                         {
-                            new text[64];
+                            new text[64]; /* unused, but part of the layout */
                             show_empty_message(message_labels, mode, 1.0, 500.0);
                             active = device_menu;
                             SendMessage(device_menu, TAG("FOCS"), TAG("RTRN"), 0, 0, 0);
@@ -2137,7 +2141,7 @@ main()
                         AnimMoveHermite(camera_focus, 300.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
                         wait_ms_float(750.0);
                         SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
-                        new result = pop_std_menu("menutitle", "channel_menu", 1, 0);
+                        new result = pop_std_menu("menutitle", "channel_menu", MENU_SIDE_RIGHT, 0);
                         SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
                         switch (result)
                         {
@@ -2153,7 +2157,7 @@ main()
                         SendMessage(device_menu, TAG("FADE"), 1.0, 400.0, 0, 0);
                         if (0 == count)
                         {
-                            new text[64];
+                            new text[64]; /* unused, but part of the layout */
                             show_empty_message(message_labels, mode, 1.0, 500.0);
                         }
                         else if (count > 0)
@@ -2236,7 +2240,7 @@ main()
                                 case DEVMODE_HDD:
                                 {
                                     new value[256];
-                                    datGetData(a, SAVE_COMMENT, value, 256);
+                                    datGetData(a, SAVE_URL, value, 256);
                                     avalSet("BrowserHDDURL", value);
                                     datGetData(a, SAVE_NAME, value, 256);
                                     avalSet("BrowserHDDNAME", value);
@@ -2305,7 +2309,7 @@ main()
                             fade_device_image(0.0, 400.0);
                             new value[256];
                             new select = GetPubVar(album, "select");
-                            datGetData(select, SAVE_COMMENT, value, 256);
+                            datGetData(select, SAVE_URL, value, 256);
                             set_wnd_var_str("BRSRCURL", value);
                             datGetData(select, SAVE_NAME, value, 256);
                             set_wnd_var_str("BRSRCNAME", value);
@@ -2323,7 +2327,7 @@ main()
                             AnimMoveHermite(camera_focus, 300.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
                             wait_ms_float(750.0);
                             SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
-                            new result = pop_std_menu("menutitle", "option_menu", 1, 0);
+                            new result = pop_std_menu("menutitle", "option_menu", MENU_SIDE_RIGHT, 0);
                             SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
                             switch (result)
                             {
@@ -2419,7 +2423,7 @@ main()
             SendMessage(device_menu, TAG("DSEL"), count <= 0, 0, 0, 0);
             if (0 == count)
             {
-                new text[64];
+                new text[64]; /* unused, but part of the layout */
                 show_empty_message(message_labels, mode, 1.0, 500.0);
                 if (was_album)
                 {
@@ -2549,7 +2553,7 @@ main()
                     SendMessage(device_menu, TAG("DSEL"), count <= 0, 0, 0, 0);
                     if (0 == count)
                     {
-                        new text[64];
+                        new text[64]; /* unused, but part of the layout */
                         show_empty_message(message_labels, mode, 1.0, 500.0);
                         if (was_album)
                         {
@@ -2671,7 +2675,7 @@ create_device_buttons()
     {
         new label0[64];
         new label1[64];
-        new label2[64];
+        new label2[64]; /* unused, but part of the layout */
         new args[256];
         new count = 2;
         get_group_tag_attr("TEXT", "browser_menu", 1, "value", label0, 64);
@@ -2787,7 +2791,7 @@ create_album_item(path, index, count, mode)
     return item;
 }
 
-/* Replaces album with the one of mode; returns its number of items (0 on an error, after the message of a -5). */
+/* Replaces album with the one of mode; returns its number of items, 0 on an error (SVDAT_EIO is shown). */
 load_album(&album, mode, refresh)
 {
     unfocus_box();
@@ -2802,7 +2806,7 @@ load_album(&album, mode, refresh)
     {
         if (DEVMODE_HDD == device_mode)
         {
-            if (count == -5)
+            if (count == SVDAT_EIO)
             {
                 SendMessage(device_menu, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
                 show_disk_error();
@@ -2813,7 +2817,7 @@ load_album(&album, mode, refresh)
     }
     printf("new db opened %d\n", count);
     album = create_album(count);
-    SendMessage(album, TAG("FADE"), 0.4, 1000, 0, 0);
+    SendMessage(album, TAG("FADE"), 0.4, 1000, 0, 0); /* NOTE: bug: 1000 for 1000.0: the album appears at once */
     return count;
 }
 
@@ -2861,7 +2865,7 @@ Float:get_node_x(node)
 /* Returns the y of node of the album curve: 0. */
 Float:get_node_y(node)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     return 0.0 * n;
 }
 
@@ -2933,8 +2937,8 @@ show_message(msg[], ok[])
 }
 
 /*
- * Copies the hard disk folder BRSRCNAME to a name the user enters, offering to overwrite a folder that exists;
- * returns 0, or -1 when it fails or is cancelled.
+ * Copies the hard disk folder BRSRCNAME to a name the user enters, which must be new; returns 0, also with no space or
+ * on DISK_ERROR, or -1 when it fails or is cancelled.
  */
 copy_folder()
 {
@@ -3199,7 +3203,10 @@ copy_folder()
     return 0;
 }
 
-/* Renames the hard disk folder BRSRCNAME to a name the user enters; returns 0, or -1 when it fails or is cancelled. */
+/*
+ * Renames the hard disk folder BRSRCNAME to a name the user enters; returns 0, also on DISK_ERROR, or -1 when it fails
+ * or is cancelled.
+ */
 rename_folder()
 {
     new msg[256];
@@ -3238,7 +3245,7 @@ rename_folder()
             get_tag_attr("TEXT", "msgutil_common_ok", "value", ok, 32);
             show_message(msg, ok);
             send_focus(focus_glowfly, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
-            SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1);
+            SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1); /* NOTE: bug: the alert is on during the edit and the rename */
             continue;
         }
         ret = svdatChkFolderName(name);
@@ -3402,7 +3409,10 @@ rename_folder()
     return 0;
 }
 
-/* Deletes the hard disk folder BRSRCURL after asking; returns 0, or -1 when it fails or is cancelled. */
+/*
+ * Deletes the hard disk folder BRSRCURL after asking; returns 0, also on DISK_ERROR, or -1 when it fails or is
+ * cancelled.
+ */
 delete_folder()
 {
     new msg[256];
@@ -3545,16 +3555,16 @@ delete_folder()
 }
 
 /*
- * Creates a hard disk folder with a name the user enters (up to 256 folders); returns 0, or -1 when it fails or is
- * cancelled.
+ * Creates a hard disk folder with a name the user enters (up to MAX_FOLDERS); returns 0, also with no space or on
+ * DISK_ERROR, or -1 when it fails or is cancelled.
  */
 create_folder()
 {
     new name[256];
     new path[256];
     new msg[256];
-    new yes[32];
-    new no[32];
+    new yes[32]; /* unused, but part of the layout */
+    new no[32]; /* unused, but part of the layout */
     new ok[32];
     new ret;
     new count = count_hdd_folders();
@@ -3806,12 +3816,12 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
         focus_glowfly = GetPubVar(manager, "focus_glowfly");
         switch (mode)
         {
-            case 0:
+            case MENU_MODE_GROUP:
             {
                 if (!strcmp("ccopy", id))
                 {
                     new ret = copy_folder();
-                    mode = 0;
+                    mode = MENU_MODE_GROUP;
                     if (ret >= 0)
                     {
                         result = MENU_ITEM;
@@ -3824,7 +3834,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                 else if (!strcmp("crename", id))
                 {
                     new ret = rename_folder();
-                    mode = 0;
+                    mode = MENU_MODE_GROUP;
                     if (ret >= 0)
                     {
                         result = MENU_ITEM;
@@ -3837,7 +3847,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                 else if (!strcmp("cdelete", id))
                 {
                     new ret = delete_folder();
-                    mode = 0;
+                    mode = MENU_MODE_GROUP;
                     if (ret >= 0)
                     {
                         result = MENU_ITEM;
@@ -3850,7 +3860,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
                 else if (!strcmp("gnewfolder", id))
                 {
                     new ret = create_folder();
-                    mode = 0;
+                    mode = MENU_MODE_GROUP;
                     if (ret >= 0)
                     {
                         result = MENU_ITEM;
@@ -3871,10 +3881,10 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
     {
         switch (mode)
         {
-            case 0:
+            case MENU_MODE_GROUP:
             {
                 printf("stdmenu btn RDWN\n");
-                mode = 0;
+                mode = MENU_MODE_GROUP;
                 result = MENU_BACK;
             }
         }
@@ -3900,8 +3910,7 @@ make_copy_name(prefix[], name[], dest[])
     {
         return 0;
     }
-    i = 1;
-    for (; i <= 257; i++)
+    for (i = 1; i <= 257; i++)
     {
         sprintf(dest, "%s%d%s", prefix, i, name);
         svdatStringCutByte(250, dest, dest, 0);
@@ -3925,8 +3934,7 @@ make_folder_name(format[], dest[])
     new path[256];
     new st_mode;
     new file_size;
-    i = 1;
-    for (; i <= 257; i++)
+    for (i = 1; i <= 257; i++)
     {
         sprintf(dest, format, i);
         sprintf(path, "pfs:/__common/%s", dest);

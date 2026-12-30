@@ -41,8 +41,10 @@ const PS_PROTOCOL = 4; /* the server answered with an error */
 const PS_IOERR = 6;    /* file I/O */
 const PS_LOCKBUSY = 9; /* the mailbox is locked */
 
-/* The screens of the mailer, as bits of the history that main keeps and passes to the pages ("hist"): the ones
- * opened on the way from the list. */
+/*
+ * The screens of the mailer; main keeps those opened on the way from the list as bits (ScreenBit) and passes one of
+ * these numbers to mailopt ("hist").
+ */
 enum
 {
     SCREEN_LIST = 1,
@@ -125,7 +127,7 @@ native mlModuleCall(...);
 native mx_Init(...);
 /* (index, text[], maxlen): the address book entry index as "name <address>"; maxlen does not limit the text. */
 native mx_GetAddr2(...);
-/* (index, name[], maxlen) */
+/* (index, name[], maxlen). */
 native mx_GetAddrName(...);
 /* (index, addr[], maxlen); these three return 1, or 0 if an argument is missing. */
 native mx_GetAddrAddr(...);
@@ -141,7 +143,7 @@ native mx_SetAddr(...);
  * written, 0 if an argument is missing.
  */
 native mx_SetAddr2(...);
-/* (index) */
+/* (index). */
 native mx_RemoveAddr(...);
 native mx_CountAddr(...);
 /* (text[]): the text that the mx_GetMsgBody and mx_GetMsgQBody natives read with folder or index -1. */
@@ -164,9 +166,9 @@ native mx_SetMsgBlock(...);
  * and error gets the errno of a failure.
  */
 native mx_SetMsgStart(...);
-/* (folder, &count) */
+/* (folder, &count). */
 native mx_CountMsg(...);
-/* (folder, &count) */
+/* (folder, &count). */
 native mx_CountUnread(...);
 /* (folder, index): mx_RemoveMsgStart done at once; returns 0, ERR_NOSPACE or 1 on another error. */
 native mx_RemoveMsgBlock(...);
@@ -217,7 +219,7 @@ native mx_SortMsgBlock(...);
  * index after. The result is that of mx_SortMsgBlock.
  */
 native mx_SortMsgStart(...);
-/* (folder, &key, &order) */
+/* (folder, &key, &order). */
 native mx_GetMsgOrder(...);
 /* Saves the preferences and, if the account or the check of new mail changed, restarts the check. */
 native mx_Restart(...);
@@ -247,7 +249,7 @@ native mx_GetMsgCcName(...);
 native mx_GetMsgBcc(...);
 native mx_GetMsgBccAddr(...);
 native mx_GetMsgBccName(...);
-/* (folder, index, text[], maxlen) */
+/* (folder, index, text[], maxlen). */
 native mx_GetMsgXMailer(...);
 /* (folder, index, text[], maxlen, strip = 0): strip 1 removes a leading "Re:", 2 "Fw:" or "Fwd:". */
 native mx_GetMsgSubject(...);

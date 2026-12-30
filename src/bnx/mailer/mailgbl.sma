@@ -147,7 +147,7 @@ FindItemIndex(node, id[])
 
 public g_manager; /* the mailer page: holds the background texture and gets "SHWT" when the menu is ready */
 public g_focus; /* the focus object, moved onto the selected item */
-public g_active; /* 1 while the list has the focus and takes the pad */
+public g_active; /* 1 while the menu has the focus and takes the pad */
 public g_iGblMenu; /* the selected item */
 new g_objBackdrop;
 new g_objBg;
@@ -242,7 +242,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -273,7 +273,7 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT. */
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT). */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

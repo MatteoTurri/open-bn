@@ -1,8 +1,8 @@
 /*
  * /opt0/bn/script/mailer/mailradiobutton.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A choice of the mailer settings: a list of up to ten choices (arguments "btn0" to "btn9") under a
- * title ("label"), "sel" selected first; with "flg", the triangle button on the choice "next" edits the
- * signature text with mailsetskb.
+ * title ("label"), "sel" selected first. The triangle button on the choice "next" edits the signature text
+ * with mailsetskb, or without "flg" is left to the mailer page.
  */
 
 #include <core>
@@ -142,7 +142,7 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready */
+public g_manager; /* the mailer page: gets "SHWT" when the list is ready */
 public g_focus; /* the focus object, moved onto the selected choice */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_select; /* the selected choice */
@@ -150,7 +150,7 @@ new g_objTitle;
 new g_objLabels[10];
 new g_objKeyboard; /* the mailsetskb object of the signature edit */
 new g_iCount;
-new g_bCanEdit; /* argument "flg": the choice "next" can be edited */
+new g_bCanEdit; /* argument "flg": the triangle on the choice "next" edits the signature */
 
 main()
 {
@@ -237,7 +237,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* the focus must move to the selected choice */
+        /* The focus must move to the selected choice. */
         static refocus;
         if (repeated & PAD_UP)
         {
@@ -274,7 +274,7 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM; then "FNIS"/"FNIB" from mailsetskb with the edited signature. */
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM); then "FNIS"/"FNIB" from mailsetskb with the edited signature. */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))
@@ -430,7 +430,7 @@ FinishEdit(text[], ok)
         {
             get_tag_attr("TEXT", "msgmailer_set_item_write_signature_text", "value", shown, 64);
         }
-        SetOptionS(g_objLabels[3], TAG("UTF8"), shown);
+        SetOptionS(g_objLabels[SIGNATURE_TEXT], TAG("UTF8"), shown);
         mx_SetPrefStr("SIG_TEXT", text);
         mx_Restart();
     }

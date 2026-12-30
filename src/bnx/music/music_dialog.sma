@@ -2,7 +2,7 @@
  * /opt0/bn/script/music/music_dialog.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The dialogs of the music pages, each a public function attached to an object of its own: rip the audio CD into a
  * new album, add a track to a favorite album, check tracks in from the portable device or out to it, delete an album
- * or a track. Each leaves in result whether the albums changed.
+ * or a track. Each leaves in result whether the page has to reload its albums; that of checkout_main is not used.
  */
 
 #include <core>
@@ -238,8 +238,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -253,8 +252,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -383,7 +382,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -481,7 +480,7 @@ public std_menu_core()
 /*
  * Shows the option menu of the MENUGROUP group (prefix is not used) with item select selected, on the left of
  * the screen (flags & 0x3 is 0 or 2) or on the right (1), over a dark backdrop if flags & 0x300, and the menus
- * it leads to; returns the result, MENU_CLOSED or MENU_ITEM + the chosen index.
+ * it leads to; returns the result, MENU_CANCEL or MENU_ITEM + the chosen index.
  */
 pop_std_menu(prefix[], group[], flags, select)
 {
@@ -596,7 +595,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return menu_result;
 }
 
-/* Sets the group and id of the menu that menu_result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that menu_result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&menu_result, index, group[], id[])
 {
     if (menu_result == MENU_RETURN)
@@ -667,7 +669,7 @@ set_aval_int(name[], value)
 public idx; /* unused, but part of the layout */
 public focus; /* the focus object of the dialogs */
 public focus_glowfly; /* the focus object of the option menus */
-public result; /* set when the albums changed, read by the page */
+public result; /* not 0 when the page has to reload its albums */
 /* Lines of TEXT elements, joined into g_msg or shown in a progress window. */
 new g_line1[256];
 new g_line2[256];
@@ -764,7 +766,7 @@ public ripping_main()
     get_tag_attr2("TEXT", "msgmusic_warn_console_power", "value", g_msg, 512);
     progress_window = open_progress(g_line1, g_line2, g_msg, g_percent_format, g_cancel);
     new rip_state;
-    new rip_track;
+    new track_percent;
     new percent;
     new rip_error;
     new drive_state;
@@ -823,7 +825,7 @@ public ripping_main()
             playerExecCommand(PLAYER_RIP_CANCEL, 0, 0, 0);
             break;
         }
-        playerExecCommand(PLAYER_RIP_GET_STATE, rip_state, rip_track, percent);
+        playerExecCommand(PLAYER_RIP_GET_STATE, rip_state, track_percent, percent);
         if (rip_state < 0)
         {
             error = RIP_FAILED;
@@ -883,7 +885,7 @@ new g_favorite_results[5][] = {
 };
 
 /*
- * Adds the track of ContentURI in the aval file to the favorite album chosen in a menu of the favorite albums
+ * Adds the track of ContentURI in the aval variables to the favorite album chosen in a menu of the favorite albums
  * (argument album_mode: the album the track is played from).
  */
 public favorite_main()
@@ -916,13 +918,10 @@ public favorite_main()
     new sql[512];
     new status;
     status = datOpen(DAT_DATABASE, g_db_name, DAT_ORDER_MTIME_DESC);
+    for (new i; i <= 30; i++)
     {
-        new i;
-        for (; i <= 30; i++)
-        {
-            SetPubVar(progress_window, "progress", i);
-            sleep;
-        }
+        SetPubVar(progress_window, "progress", i);
+        sleep;
     }
     status = wait_database();
     sprintf(sql, "SELECT entrydate FROM scei_jukebox_favorite_color WHERE favorite = %d", favorite + 1);
@@ -977,13 +976,10 @@ public favorite_main()
         error = FAVORITE_FAILED;
         goto close_db;
     }
+    for (new i = 75; i <= 100; i++)
     {
-        new i = 75;
-        for (; i <= 100; i++)
-        {
-            SetPubVar(progress_window, "progress", i);
-            sleep;
-        }
+        SetPubVar(progress_window, "progress", i);
+        sleep;
     }
     status = wait_database();
     if (status < 0)
@@ -1026,7 +1022,7 @@ new g_checkin_errors[12][] = {
 };
 
 /*
- * Checks in the tracks of CheckoutTrack in the aval file from the portable device, after asking: -n is all the n
+ * Checks in the tracks of CheckoutTrack in the aval variables from the portable device, after asking: -n is all the n
  * tracks of the device, n the track n (argument channel_mode: an album or a track).
  */
 public checkin_main()
@@ -1332,8 +1328,9 @@ new g_checkout_errors[28][] = {
 };
 
 /*
- * Checks out the tracks of CheckoutTrack in the aval file to the portable device, after asking: -n is the tracks 1 to
- * n of the album, n the track n. The cross in the progress window cancels after the current track.
+ * Checks out the tracks of CheckoutTrack in the aval variables to the portable device, after asking: -n is the tracks 1
+ * to n of the album, n the track n. The cross in the progress window cancels the tracks left, the current one too
+ * unless it is all written.
  */
 public checkout_main()
 {
@@ -1717,8 +1714,9 @@ new g_delete_results[8][] = {
 new g_write_disabled[2][6] = {"msgmusic_chkin_wdisable", "msgmusic_chkin_wdisable"};
 
 /*
- * Deletes, after asking, the album or the track (argument channel_mode) of the hard disk, of the favorite album or of
- * the portable device (argument album_mode): the track of CheckoutTrack in the aval file, all of them if below 0.
+ * Deletes, after asking, the album or the track (argument channel_mode) of the hard disk or of the portable device
+ * (argument album_mode): the track of CheckoutTrack in the aval variables, all of them if below 0. Of a favorite album
+ * it removes the track of ContentURI and EntryDate.
  */
 public delete_main()
 {
@@ -1780,8 +1778,7 @@ public delete_main()
         playerExecCommand(PLAYER_HDD_DELETE, 0, track);
         new scale = track < 0 ? 1 : 3;
         new busy = 1;
-        frame = 0;
-        for (; frame < scale * 100; frame++)
+        for (frame = 0; frame < scale * 100; frame++)
         {
             if (poll == 10)
             {
@@ -1812,8 +1809,7 @@ public delete_main()
         status = wait_database();
         sprintf(sql, "DELETE from scei_jukebox_favorite_color WHERE url = '%s' AND entrydate = '%s'", uri, entry_date);
         status = datSQLExec(sql);
-        frame = 0;
-        for (; frame < 300; frame++)
+        for (frame = 0; frame < 300; frame++)
         {
             SetPubVar(progress_window, "progress", frame / 3);
             sleep;
@@ -1844,8 +1840,7 @@ public delete_main()
                 playerExecCommand(PLAYER_PD_DELETE_ALL);
             }
             new busy = 1;
-            frame = 0;
-            for (; frame < 300; frame++)
+            for (frame = 0; frame < 300; frame++)
             {
                 if (poll == 10)
                 {
@@ -2019,7 +2014,7 @@ count_extra_items(side, menu_result, mode, title[], group[], id[], &selected)
 {
     new count;
     new buffer[64];
-    count = side;
+    count = side; /* takes the parameters the function does not use */
     count = menu_result;
     count = mode;
     count = selected;
@@ -2107,7 +2102,7 @@ fill_menu_item(side, mode, index, group[], label[])
     if (index >= 0)
     {
         new status;
-        status = datGetData(index, 1, name, 64);
+        status = datGetData(index, ALBUM_COL_NAME, name, 64);
         if (0 == status)
         {
             copy_string(label, name, 64);

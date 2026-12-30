@@ -11,8 +11,7 @@ stock is_valid_psbb_id(id[])
     }
     new i;
     new c;
-    i = 0;
-    for (; id{i}; i++)
+    for (i = 0; id{i}; i++)
     {
         c = id{i};
         if (c >= '0' && c <= '9')
@@ -87,7 +86,7 @@ stock copy_to_photo_tmp(dest[], src[], missing_ok, ignored, progress_win, from, 
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the copy are ignored */
         {
             return -4;
         }
@@ -127,7 +126,7 @@ stock move_from_photo_tmp(dest[], src[], missing_ok)
     }
     if (wait_file_op(ret, st_mode, 0, 0, 100) < 0)
     {
-        if (ret < 0)
+        if (ret < 0) /* NOTE: bug: ret is 1 when the move fails, and 0 is returned */
         {
             return -2;
         }
@@ -151,4 +150,3 @@ stock is_valid_mail_address(addr[])
     }
     return 0;
 }
-

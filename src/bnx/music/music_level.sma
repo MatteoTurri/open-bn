@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/music/music_level.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A level meter (texture/meter.tm2) that shows the public level, 0 to 100, with a mask that moves with it.
- * "FADE" (alpha, time) fades it; "KILL" (time) fades it out and destroys it.
+ * "FADE" (alpha, duration) fades it; "KILL" (duration) fades it out and destroys it.
  */
 
 #include <core>

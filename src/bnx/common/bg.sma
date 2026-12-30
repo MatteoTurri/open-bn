@@ -121,7 +121,7 @@ main()
         new url[128];
         get_tag_attr("IMG", "space0", "src", url, 128);
         start_image_decode2(url);
-        if (IMG_DONE != finish_image_decode())
+        if (IMG_DONE != finish_image_decode()) /* NOTE: bug: prints "loaded" when the decode fails */
         {
             printf("spaceimage loaded \n");
         }
@@ -129,7 +129,7 @@ main()
         textures[0] = imgTexID();
         get_tag_attr("IMG", "space1", "src", url, 128);
         start_image_decode2(url);
-        if (IMG_DONE != finish_image_decode())
+        if (IMG_DONE != finish_image_decode()) /* NOTE: bug: prints "loaded" when the decode fails */
         {
             printf("spaceimage loaded \n");
         }
@@ -170,9 +170,9 @@ main()
         new Float:b;
         new Float:c;
         /*
-         * "FADE" (alpha0, alpha1, time), "POOR" and "RICH" (fade-in time, fade-out time), "CLDR" (cloud size), "STRT"
-         * (time), "LINK" (camera, position fraction, rotation fraction), "AJST", "CRCT", "RELS" (animated, time),
-         * "CPTN" (pattern).
+         * "FADE" (alpha0, alpha1, duration), "POOR" and "RICH" (fade-in time, fade-out time), "CLDR" (cloud size),
+         * "STRT" (duration), "LINK" (_, position fraction, rotation fraction), "AJST", "CRCT", "RELS" (animate,
+         * duration), "CPTN" (pattern).
          */
         while (RecvMessage(msg, a, b, c))
         {

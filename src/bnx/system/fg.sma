@@ -40,7 +40,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -90,6 +90,7 @@ new g_default_params[4] = {SYS_STR_PADHELP_DEF_RL, SYS_STR_PADHELP_DEF_RD, SYS_S
 new g_button_shown[6];
 new g_mail_shown;
 new g_lock_shown;
+/* The x of the square, the cross and the circle; only the first row is used. */
 new Float:g_button_x[8][3] = {
     {24.0, 236.0, 339.0}, {24.0, 213.0, 335.0}, {24.0, 188.0, 302.0}, {24.0, 197.0, 343.0},
     {24.0, 193.0, 333.0}, {24.0, 233.0, 350.0}, {24.0, 193.0, 362.0}, {24.0, 164.0, 313.0}
@@ -399,7 +400,7 @@ main()
     }
 }
 
-new g_last_bar_alpha; /* NOTE: bug: never set, so update_bars fades the bars again on every call */
+new g_last_bar_alpha; /* NOTE: bug: never set, so update_bars fades the bars again on every call, and never to 0 */
 
 /* Hides obj once it has faded out, and clears shown. */
 hide_if_faded(obj, &shown)
@@ -416,23 +417,23 @@ hide_if_faded(obj, &shown)
 place_buttons()
 {
     new i;
-    i = 2;
+    i = BUTTON_CIRCLE;
     SetPos(g_button_icons[i], -g_center_x + g_button_x[0][i] + g_icon_size / 2.0, -15.0, 0.0, 0);
     SetPos(g_button_labels[i], 14.0 + (-g_center_x + g_button_x[0][i] + g_icon_size / 2.0), -13.0, 0.0, 0);
-    i = 1;
+    i = BUTTON_CROSS;
     SetPos(g_button_icons[i], -g_center_x + g_button_x[0][i] + g_icon_size / 2.0, -15.0, 0.0, 0);
     SetPos(g_button_labels[i], 14.0 + (-g_center_x + g_button_x[0][i] + g_icon_size / 2.0), -13.0, 0.0, 0);
-    i = 3;
-    new Float:x = g_screen_w - g_label_w[3] - 24.0 - 14.0;
+    i = BUTTON_TRIANGLE;
+    new Float:x = g_screen_w - g_label_w[BUTTON_TRIANGLE] - 24.0 - 14.0;
     SetPos(g_button_icons[i], -g_center_x + x, -15.0, 0.0, 0);
     SetPos(g_button_labels[i], 14.0 + (-g_center_x + x), -13.0, 0.0, 0);
-    i = 0;
+    i = BUTTON_SQUARE;
     SetPos(g_button_icons[i], -g_center_x + g_button_x[0][i] + g_icon_size / 2.0, -15.0, 0.0, 0);
     SetPos(g_button_labels[i], 14.0 + (-g_center_x + g_button_x[0][i] + g_icon_size / 2.0), -13.0, 0.0, 0);
-    i = 4;
-    SetPos(g_button_icons[i], -g_center_x + g_lr_x[i - 4], 10.0, 0.0, 0);
-    i = 5;
-    SetPos(g_button_icons[i], -g_center_x + g_lr_x[i - 4], 10.0, 0.0, 0);
+    i = BUTTON_L1;
+    SetPos(g_button_icons[i], -g_center_x + g_lr_x[i - BUTTON_L1], 10.0, 0.0, 0);
+    i = BUTTON_R1;
+    SetPos(g_button_icons[i], -g_center_x + g_lr_x[i - BUTTON_L1], 10.0, 0.0, 0);
 }
 
 /* Makes the buttons that SYS_PADHELP turns on opaque at once, and the others transparent. */

@@ -60,8 +60,7 @@ stock find_child_tag(parent, tag[], attr[], value[])
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(parent, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -123,8 +122,7 @@ stock find_child_tag2(parent, tag[], attr[], value[])
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(parent, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -154,8 +152,7 @@ stock find_nth_child_tag(parent, tag[], index)
     new count;
     new node;
     new name[64];
-    node = domFirstChild(parent, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(parent, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -183,8 +180,7 @@ stock find_nth_child_tag2(parent, tag[], index)
     new count;
     new node;
     new name[64];
-    node = domFirstChild(parent, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(parent, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -213,4 +209,3 @@ stock wait_xml_idle()
         }
     }
 }
-

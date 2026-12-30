@@ -86,9 +86,10 @@ public main()
         {
             new Float:fill_scale[3];
             GetScale(g_fill, fill_scale[0], fill_scale[1], fill_scale[2]);
-            /* a short fill fades with its length and has no highlight */
+            /* A short fill fades with its length. */
             if (fill_scale[0] < 20.0)
             {
+                /* NOTE: bug: nothing fades the highlight in, so it is never seen */
                 AnimColor(g_highlight, 1.0, 1.0, 1.0, 0.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
                 AnimColor(g_fill, 1.0, 1.0, 1.0, fill_scale[0] / 20.0 * meta_alpha, 100.0, 0.0, ANIM_FUNC_LINEAR);
             }

@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/menu_item.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A vertical menu of an edclient page: the "item" children of the menu element of argument "menu_id", of which
+ * A vertical menu of an edclient page: the item children of the menu element of argument "menu_id", of which
  * g_iVisible lines are shown and scrolled with up and down.
  */
 
@@ -61,7 +61,7 @@ main()
     }
 }
 
-/* Counts the items of the menu of argument "menu_id" and creates the g_iVisible lines around g_iCurrent. */
+/* Counts the items of the menu of argument "menu_id" and creates g_iVisible lines from g_iCurrent, or the last ones. */
 Init()
 {
     new i;
@@ -70,8 +70,7 @@ Init()
     GetArg("menu_id", text, 64);
     g_tagMenu = domFindTag(domRoot(), "menu", text, 0);
     g_iCount = 0;
-    node = domFirstChild(g_tagMenu);
-    for (; node; node = domNext(node))
+    for (node = domFirstChild(g_tagMenu); node; node = domNext(node))
     {
         domGetTagName(node, text, 64);
         if (0 != strcmp("item", text))
@@ -86,8 +85,7 @@ Init()
     g_iCursor = g_iSelected > g_iCount - g_iVisible ? g_iSelected - (g_iCount - g_iVisible) : 0;
     new first = g_iSelected - g_iCursor;
     new Float:y;
-    i = 0;
-    for (; i < g_iVisible; i++)
+    for (i = 0; i < g_iVisible; i++)
     {
         new label;
         GetItemText(first + i, text, 64);
@@ -167,8 +165,7 @@ Update()
                 new label = CreateItemLabel(Self(), 0.0, y, text);
                 listInsert(0, label);
                 y = 0.0;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimColor(listGetAt(i), 0.215, 0.708, 0.999, 1.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
@@ -211,8 +208,7 @@ Update()
                 new label = CreateItemLabel(Self(), 0.0, y, text);
                 listAddLast(label);
                 y = -1.0 * g_flInterval;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimColor(listGetAt(i), 0.215, 0.708, 0.999, 1.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
@@ -243,7 +239,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the menu the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the menu the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -379,8 +375,7 @@ GetItemText(index, text[], maxlen)
     new tag_name[64];
     text{0} = 0;
     n = 0;
-    node = domFirstChild(g_tagMenu);
-    for (; node; node = domNext(node))
+    for (node = domFirstChild(g_tagMenu); node; node = domNext(node))
     {
         domGetTagName(node, tag_name, 64);
         if (0 != strcmp("item", tag_name))

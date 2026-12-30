@@ -30,4 +30,3 @@ stock create_button(parent, Float:x, Float:y)
     SetOptionP(button, TAG("MGN"), margins, 4);
     return button;
 }
-

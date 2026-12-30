@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailseditcreate.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The mail creation settings of the mailer (signature, quoting the message in a reply) as a list under a
- * title (argument "top"); the settings page chooses a new value with a list of choices and reattaches
+ * title (argument "top"); the mailer page chooses a new value with a list of choices and reattaches
  * the script with the arguments "edit" (the item) and "parts" (the choice), which are stored here.
  */
 
@@ -166,11 +166,11 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_iSetMenu; /* the selected item */
-public g_chkskb; /* 0: the circle button is left to the settings page */
+public g_chkskb; /* 0: the circle button is left to the mailer page */
 new g_objTitle;
 new g_objLabels[2];
 new g_objValues[2];
@@ -282,7 +282,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -313,7 +313,10 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM; "ACT" "PART" gets "ACWT" with the arguments of the choices of the item. */
+        /*
+         * "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM); "ACT" ("PART") gets "ACWT" with the arguments of the choices of the
+         * item.
+         */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

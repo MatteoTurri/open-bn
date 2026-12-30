@@ -276,7 +276,7 @@ main()
     return;
 }
 
-/* Fades the numbers to the alpha of the focus state and meta_alpha, the dots to half of it. */
+/* Fades the numbers to meta_alpha, to half of it without the focus, and the dots always to half of it. */
 update_color(Float:duration, Float:delay)
 {
     new Float:label_alpha = 0.5;
@@ -545,6 +545,7 @@ blink_arrow(index)
     }
 }
 
+/* Fades a blinking arrow back in when it has faded out. */
 update_arrow_blinks()
 {
     for (new i; i < 2; i++)

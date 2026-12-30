@@ -113,7 +113,7 @@ new g_button_label;
 new g_objPercentLabel;
 new g_bShowPercent = 1;
 new g_bHasCancel = 1;
-public dlg_active = 1; /* not changed here */
+public dlg_active = 1; /* cleared by the manager when the transfer is over */
 public dlg_cancel = 1; /* cleared when the cancel button is pressed */
 public dlg_enable; /* 1 while the dialog is shown and takes the pad */
 
@@ -206,8 +206,8 @@ main()
         new what;
         new Float:duration;
         /*
-         * From the manager: "FADE" IN/OUT with the fade time in ms, "FOCS" IN/OUT, and "FOCS" DIM, which dims the
-         * cancel button and disables it.
+         * From the manager: "FADE" (IN/OUT, duration), "FOCS" (IN), and "FOCS" (OUT or DIM), which disable the
+         * cancel button for good (DIM also dims it).
          */
         while (RecvMessage(msg, what, duration))
         {
@@ -304,7 +304,7 @@ main()
     return;
 }
 
-/* Fades the window, the message, the button and the percentage to alpha over duration ms. */
+/* Fades the window, the message, the percentage and, until it is disabled, the button to alpha over duration ms. */
 FadeWindow(Float:alpha, Float:duration)
 {
     AnimColor(g_objWindow, red, green, blue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
@@ -323,6 +323,7 @@ FadeWindow(Float:alpha, Float:duration)
     }
 }
 
+/* Shows the circle in the pad help. */
 ShowPadHelp()
 {
     SetSystemParam(SYS_PADHELP, PADHELP_CIRCLE);

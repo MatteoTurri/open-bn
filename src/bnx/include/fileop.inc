@@ -17,7 +17,7 @@ stock get_line(dest[], text[], pos, maxlen)
     return eol < 0 ? strlen(text) : eol + 1;
 }
 
-/* Returns the horizontal offset a page slides in from: none with bit 1, else 160, to the left with bit 0. */
+/* Returns how far a page slides sideways: 0 with bit 1, else 160 to the right, or to the left with bit 0. */
 stock Float:get_slide_offset(dir)
 {
     new Float:offset = dir & 2 ? 0.0 : 160.0;
@@ -101,8 +101,8 @@ stock reset_bg_camera()
 }
 
 /*
- * From a date YYYYMM, makes the default card period (January of the next year) and the range of years, from that
- * year to ten years later.
+ * From a date YYYYMM, makes the default card period (January of the next year) and the range of years, from the year of
+ * the date to ten years later.
  */
 stock get_card_period_range(date_text[], period[], min_year[], max_year[])
 {
@@ -118,4 +118,3 @@ stock get_card_period_range(date_text[], period[], min_year[], max_year[])
     sprintf(min_year, "%04d", year_num);
     sprintf(max_year, "%04d", year_num + 10);
 }
-

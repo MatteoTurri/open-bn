@@ -56,16 +56,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -81,16 +79,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -179,8 +175,8 @@ new Float:g_flTitleRed = 0.902;
 new Float:g_flTitleGreen = 0.902;
 new Float:g_flTitleBlue = 0.215;
 new Float:g_flDimAlpha = 0.2;
-new Float:g_flBlinkOutTime = 1200.0;
-new Float:g_flBlinkInTime = 600.0;
+new Float:g_flBlinkTime = 1200.0; /* ms of each step of the blink of the cursor */
+new Float:g_flCursorFadeTime = 600.0;
 new g_iItemCount;
 new g_szItemId[64];
 
@@ -262,12 +258,12 @@ new g_objScrollBar;
 new g_objFolderIcon;
 new g_objCursor;
 new g_objCounters[2]; /* the unread count and the position */
-new g_objScrollTimer;
+new g_objScrollTimer; /* times a scroll, or a fade of the page */
 new g_iScrollDir;
 new g_iScrollCount; /* the lines added by the scroll in progress */
 new g_iFolderTops[4]; /* the top and the line of each folder */
 new g_iFolderLines[4];
-new g_bBlinkOn;
+new g_bBrighten; /* the next step of the blink brightens the cursor */
 new g_iAddrIndex; /* the address book entry found by "ACHK" */
 
 /* Creates a line of the list (mailline) under parent. */
@@ -797,13 +793,13 @@ main()
             if (ANIM_DONE == AnimGetState(g_objCursor, ANIM_COLOR))
             {
                 new Float:alpha = 0.7;
-                if (!g_bBlinkOn)
+                if (!g_bBrighten)
                 {
                     alpha = 0.25;
                 }
                 GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
-                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkOutTime, 0.0, ANIM_FUNC_LINEAR);
-                g_bBlinkOn = g_bBlinkOn ^ 1;
+                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkTime, 0.0, ANIM_FUNC_LINEAR);
+                g_bBrighten = g_bBrighten ^ 1;
             }
         }
         sleep;
@@ -1003,6 +999,7 @@ SlideInFolder(Float:dir, Float:alpha, Float:fade_time, Float:delay)
     FadeLines(alpha, fade_time, delay);
 }
 
+/* Moves the cursor frame onto line. */
 MoveCursor(line)
 {
     if (g_line != line)
@@ -1021,7 +1018,7 @@ SetBlink(on)
     if (on)
     {
         g_blink = 1;
-        g_bBlinkOn = 0;
+        g_bBrighten = 0;
         if (g_count)
         {
             Show(g_objCursor);
@@ -1031,7 +1028,7 @@ SetBlink(on)
             {
                 SetColor(g_objCursor, color[0], color[1], color[2], 0.25);
             }
-            AnimColor(g_objCursor, color[0], color[1], color[2], 0.7, g_flBlinkInTime, 0.0, ANIM_FUNC_SLOWER);
+            AnimColor(g_objCursor, color[0], color[1], color[2], 0.7, g_flCursorFadeTime, 0.0, ANIM_FUNC_SLOWER);
         }
     }
     else
@@ -1040,7 +1037,7 @@ SetBlink(on)
     }
 }
 
-/* Lights line_obj and dims the other lines, in step with a scroll in progress. */
+/* Lights line_obj and gives the other lines the normal color, in the time left of a fade of the page. */
 HighlightLine(line_obj)
 {
     if (g_count)
@@ -1086,7 +1083,7 @@ SetActive(active)
     }
 }
 
-/* Sets the scroll bar to the visible part of the address book. */
+/* Sets the scroll bar to the visible part of the list. */
 UpdateScrollBar()
 {
     if (g_count)
@@ -1206,8 +1203,8 @@ LoadFolder(top, line)
 }
 
 /*
- * Sends to line_obj the subject, the sender (the recipient out of the inbox), the date and the flags of its
- * icon ("R" unread, "L" locked, "C" marked) of mail index of folder; past the end of the folder, an empty line.
+ * Sends to line_obj the subject, the sender (the recipient out of the inbox), the date and the state of mail index of
+ * folder ("R<unread>L<locked>C<partial>T0", unread only in the inbox); past the end, empty texts and no icon ("*").
  */
 SetLine(line_obj, folder, index)
 {
@@ -1326,7 +1323,7 @@ GetMsgPeer(folder, index, peer[])
     }
 }
 
-/* The same, the address only. */
+/* Like GetMsgPeer, the address only. */
 GetMsgPeerAddr(folder, index, addr[])
 {
     if (FOLDER_INBOX == folder)
@@ -1339,7 +1336,7 @@ GetMsgPeerAddr(folder, index, addr[])
     }
 }
 
-/* The same, the name only. */
+/* Like GetMsgPeer, the name only. */
 GetMsgPeerName(folder, index, name[])
 {
     if (FOLDER_INBOX == folder)

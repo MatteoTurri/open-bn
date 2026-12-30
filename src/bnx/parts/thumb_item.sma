@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/thumb_item.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A thumbnail item of a menu laid out along a curve: the image of the url its menu sends with "DCDE", fitted in a
- * 64-pixel square over a grid frame, which rises towards the viewer while the item has the focus.
+ * A thumbnail item of a menu laid out along a curve: the image of the url its menu sends with "DCDE", cropped to a
+ * square of 64 pixels over a grid frame, which rises towards the viewer while the item has the focus.
  */
 
 #include <core>
@@ -111,7 +111,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -242,7 +242,7 @@ handle_messages(index)
 
 #include "misc.inc"
 
-/* Same as send_focus, with a Float z_offset. */
+/* Same as send_focus of dom.inc, with a Float z_offset. */
 send_focus(obj, target, Float:z_offset, Float:sharp, Float:extra_w, Float:extra_h, Float:move_time, smoothing, blinking)
 {
     if (!obj)
@@ -340,7 +340,7 @@ public thumb_item()
                 AnimColor(thumb, 1.0, 1.0, 1.0, g_alpha, g_fade_time, 0.0, g_anim_func);
                 state = THUMB_SHOWN;
             }
-            else if (status == -1)
+            else if (status == IMG_FAILED)
             {
                 state = THUMB_NONE;
             }

@@ -13,10 +13,6 @@
 
 #include "photo.inc"
 
-/*
- * The kinds of album (the window variable "albummode", album_kind of get_photo_field): a list of albums (ALBUM_*) or
- * the photos of an album of that kind (PHOTOS_* = ALBUM_* + PHOTOS_LIBRARY).
- */
 #include "photodb.inc"
 
 /* Same as TAG of tag.inc. */
@@ -91,16 +87,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -116,16 +110,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -310,8 +302,8 @@ show_message(msg[], ok_label[])
 }
 
 /*
- * Opens a progress_window with the TEXT of msg, msg2 and msg3 and, if given, a cancel button labelled with the TEXT
- * of cancel; returns its object.
+ * Opens a progress_window with the TEXT of msg, msg2 and msg3; with cancel the cross button closes it, with breakflag
+ * too it also sets ProgressCancelFlag; returns its object.
  */
 open_progress_window(msg[], const msg2[] = "", const msg3[] = "", const cancel[] = "", const breakflag[] = "")
 {
@@ -342,7 +334,7 @@ open_progress_window(msg[], const msg2[] = "", const msg3[] = "", const cancel[]
         }
         if (strlen(breakflag) > 0)
         {
-            get_tag_attr("TEXT", cancel, "value", text, 64); /* NOTE: bug: the text of cancel, not of breakflag */
+            get_tag_attr("TEXT", cancel, "value", text, 64); /* any text: the window only tests that there is one */
             sprintf(arg, "breakflag=%s;", text);
             append_string(args, arg, 256);
         }
@@ -403,8 +395,7 @@ copy_tail(dest[], src[], start, maxlen)
     new max_chars;
     new count = strlen(src) - start;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = src{i + start};
     }
@@ -417,11 +408,10 @@ get_extension(dest[], path[], maxlen)
     new count;
     new i;
     new max_chars;
-    new dot = find_last_nocase(path, ".");
+    new dot = find_last_nocase(path, "."); /* NOTE: bug: -1 without a dot: copies from the byte before path */
     count = strlen(path) - dot;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = path{i + dot};
     }
@@ -906,7 +896,7 @@ get_photo_field(index, field, text[], album_kind, server, maxlen)
     {
         ret = datGetData(index, column, text, maxlen);
     }
-    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME)
+    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME) /* redundant as written */
     {
     }
     if (field == FIELD_DATE)
@@ -1085,7 +1075,7 @@ clear_photo_tmp(progress_win, from, to)
         new error;
         if (wait_file_op(ret, error, progress_win, from, to) < 0)
         {
-            if (ret < 0)
+            if (ret < 0) /* NOTE: bug: ret is 1 when the deletion fails, and 0 is returned */
             {
                 return -2;
             }
@@ -1137,7 +1127,7 @@ copy_to_photo_tmp(dest[], src[], missing_ok, ignored, progress_win, from, to)
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the copy are ignored */
         {
             return -4;
         }
@@ -1168,7 +1158,7 @@ move_from_photo_tmp(dest[], src[], missing_ok)
     }
     if (wait_file_op(ret, st_mode, 0, 0, 100) < 0)
     {
-        if (ret < 0)
+        if (ret < 0) /* NOTE: bug: ret is 1 when the move fails, and 0 is returned */
         {
             return -2;
         }
@@ -1239,7 +1229,7 @@ collect_photo_albums(content_uri[], kind)
     }
     if (count < 0)
     {
-        if (count < 0)
+        if (count < 0) /* redundant as written */
         {
             return -1;
         }
@@ -1247,8 +1237,7 @@ collect_photo_albums(content_uri[], kind)
     new i;
     new rows = count;
     new album_uri[64];
-    i = 0;
-    for (; i < rows; i++)
+    for (i = 0; i < rows; i++)
     {
         get_photo_field(i, 1, album_uri, -1, 0, 64);
         add_album_id(album_uri);
@@ -1303,8 +1292,8 @@ update_album_covers(kind)
 }
 
 /*
- * Moves photo item of the open album to the album dst_album: the file through the temporary directory, then its
- * row; the covers of both albums are set again.
+ * Moves photo item of the open album to the album dst_album: the file through the temporary directory and its row;
+ * then sets again the covers of dst_album and of the albums that had the photo as cover.
  */
 public content_move_proc()
 {
@@ -1423,7 +1412,7 @@ public content_move_proc()
             new error;
             if (wait_file_op(ret, error, progress_win, progress, progress + 33) < 0)
             {
-                if (ret < 0)
+                if (ret < 0) /* NOTE: bug: ret is 1 when the deletion fails: the file stays and its row goes */
                 {
                     ret = -2;
                     goto done;
@@ -1468,7 +1457,7 @@ public content_move_proc()
             SetPubVar(progress_win, "progress", progress);
             clear_album_ids();
             add_album_id(dst_album);
-            ret = collect_photo_albums(src_url, 0);
+            ret = collect_photo_albums(src_url, ALBUM_LIBRARY);
             if (ret < 0)
             {
                 ret = -1;
@@ -1517,7 +1506,7 @@ public content_copy_proc()
     {
         new list_path[128];
         new st_mode;
-        new size_kb;
+        new size_kb; /* bytes from fileLstat, then KB in blocks of 8 */
         ret = photoListGet(item, list_path, 128);
         if (ret < 0)
         {
@@ -1563,7 +1552,7 @@ public content_copy_proc()
     printf("selected item %d ------------------\n", item);
     {
         new src_url[128];
-        new title[128];
+        new title[128]; /* unused, but part of the layout */
         get_photo_field(item, FIELD_URL, src_url, PHOTOS_LIBRARY, 0, 128);
         {
             new raw_title[64];
@@ -1702,7 +1691,7 @@ public content_import_proc()
     new src_url[128];
     {
         new st_mode;
-        new size_kb;
+        new size_kb; /* bytes from fileLstat, then KB in blocks of 8 */
         ret = photoListGet(item, src_url, 128);
         if (ret < 0)
         {
@@ -1911,7 +1900,7 @@ public content_import_proc()
     return ret;
 }
 
-/* Adds photo item of the open album to the favorite album dst_album. */
+/* Adds photo item of the open album to the favorite album dst_album, unless decstate tells that it is broken. */
 public content_addfav_proc()
 {
     new item;

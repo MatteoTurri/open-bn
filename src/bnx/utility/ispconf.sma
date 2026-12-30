@@ -44,16 +44,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -69,16 +67,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -116,7 +112,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -183,7 +179,7 @@ new g_page_tex;
 new g_cancel_shown; /* the cross of the pad help reads "cancel" */
 new g_saved_cross_label[16];
 
-/* Makes the cross of the pad help read "cancel" while the installation runs, or restores it. */
+/* Makes the cross of the pad help read "cancel" while an operation runs, or restores it. */
 show_cancel_help(show)
 {
     if (g_cancel_shown != show)
@@ -321,7 +317,7 @@ run_pages(page)
         new msg;
         new a;
         new b;
-        /* From the page: "FOCS" is given back at once; "PUSH" (index, button): circle or cross ends the pages. */
+        /* From the page: "FOCS" is given back at once; "PUSH" (_, button): circle or cross ends the pages. */
         if (RecvMessage(msg, a, b))
         {
             if (msg == TAG("FOCS"))
@@ -362,7 +358,7 @@ main()
         new screen_w;
         new screen_h;
         new screen_d;
-        wndGetScreen(0, screen_w, screen_h, screen_d);
+        wndGetScreen(WND_SELF, screen_w, screen_h, screen_d);
         g_center_x = 0.5 * float(screen_w);
         g_center_y = 0.5 * float(screen_h);
     }

@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/info_thumb.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The picture of an information menu: the image of the url sent with "DCDE", or the texture sent with TEX, fitted
- * in a 78-pixel square; "FNSH" fades it out and destroys it.
+ * The picture of an information menu: the image of the url sent with "DCDE", or the texture sent with "TEX",
+ * fitted in a 78-pixel square; "FNSH" fades it out and destroys it.
  */
 
 #include <core>
@@ -126,7 +126,7 @@ public info_thumb()
                 state = THUMB_IDLE;
                 AnimColor(obj, 1.0, 1.0, 1.0, 1.0, 400.0, 0.0, ANIM_FUNC_LINEAR);
             }
-            else if (status == -1)
+            else if (status == IMG_FAILED)
             {
                 img_org_w = -1;
                 img_org_h = -1;

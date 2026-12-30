@@ -215,7 +215,8 @@ get_item_pad_enable(index)
 
 /*
  * Moves the focus to the index target: creates and destroys item objects, one change per pass, until they cover
- * the rows around it, then tells them their new places. Returns the progress of the scroll, 0.0 to 1.0.
+ * the rows around it, then tells them their new places. Returns the progress of the scroll, 0.0 to 1.0, or -1.0 for a
+ * negative target or without a path.
  */
 Float:scroll_to(target)
 {
@@ -670,9 +671,9 @@ public general_menu()
             }
         }
         /*
-         * A held direction moves the selection, first after g_first_move_time, then every g_repeat_frames; past
-         * an exit the manager is asked to move the focus ("FOCS"). A face button the item takes is a press
-         * ("PUSH" index, button, item), and the menu waits for the manager to echo it.
+         * A held direction moves the selection at once, again after g_first_move_time, then every g_repeat_frames;
+         * past an exit the manager is asked to move the focus ("FOCS"). A button the item or the menu takes is a press:
+         * the menu sends "PUSH" (index, button, item) and waits for the manager to echo it.
          */
         if (g_active)
         {

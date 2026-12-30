@@ -13,7 +13,7 @@ stock start_image_decode(url[])
     return imgDecStart(url, 0, 0, -1, 100, 0);
 }
 
-/* Creates the focus plane on scene 0 and attaches script to it. */
+/* Creates the focus plane on the scene of the calling script and attaches script to it. */
 stock create_focus_plane(script[])
 {
     new plane = CreatePlane3x3(Scene(0));
@@ -58,7 +58,7 @@ stock wait_scnf()
 new Float:g_screen_width;
 new Float:g_screen_height;
 new Float:g_screen_depth;
-/* Gets the size of the virtual screen of camera 0. */
+/* Gets the size of the virtual screen of the camera of the scene. */
 stock get_screen_size(&Float:screen_w, &Float:screen_h)
 {
     GetScreen(Camera(0), g_screen_width, g_screen_height, g_screen_depth);
@@ -98,12 +98,12 @@ const EDIT_MODE_QWERTY = 9;         /* "qwerty" */
  * Lets the user edit text with the software keyboard (edit_mode picks the layout, EDIT_MODE_PASSWORD hides the
  * input); returns 1 when text was entered.
  */
-stock run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+stock run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -180,7 +180,7 @@ stock run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -191,54 +191,54 @@ stock run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -327,7 +327,7 @@ stock find_last_any_char(str[], chars[], start)
 }
 
 /*
- * Copies count characters of src from src_pos (-1: to the end) into dest at dest_pos, within maxlen cells, and
+ * Copies count characters (-1: to the end) of src from src_pos into dest at dest_pos, within maxlen cells, and
  * zero-pads the last cell.
  */
 stock copy_substring(dest[], dest_pos, src[], src_pos, count, maxlen)
@@ -428,6 +428,7 @@ stock get_group_tag_attr2(tag[], group[], index, attr[], value[], maxlen)
     return 0;
 }
 
+/* Sets the window variable name to value. */
 stock set_wnd_var_int(name[], value)
 {
     new vars = domFindTag(domRoot(), "__wndvar__", _, 0);
@@ -445,4 +446,3 @@ stock set_wnd_var_int(name[], value)
     sprintf(text, "%d", value);
     domSetData(node, "value", text);
 }
-

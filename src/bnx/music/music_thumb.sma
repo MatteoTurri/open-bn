@@ -25,7 +25,7 @@ wait_message(msg, &a, &b, &c, &d)
     }
 }
 
-/* Same as send_focus, with a Float z_offset. */
+/* Same as send_focus of dom.inc, with a Float z_offset. */
 send_focus(obj, target, Float:z_offset, Float:sharp, Float:extra_w, Float:extra_h, Float:move_time, smoothing, blinking)
 {
     if (!obj)
@@ -110,7 +110,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -351,7 +351,7 @@ public main()
             blink_frame++;
         }
         new now_focused = index == g_focused_index;
-        now_focused = index == g_focused_index;
+        now_focused = index == g_focused_index; /* redundant as written */
         if (focused != now_focused)
         {
             focused = now_focused;

@@ -21,7 +21,7 @@ const PAD_CIRCLE = 0x2000;
 const PAD_CROSS = 0x4000;
 const PAD_SQUARE = 0x8000;
 
-/* Curves of the Anim* natives: how the value goes from 0.0 to 1.0 over the duration. */
+/* Curves of the Anim* natives: how the value goes from 0.0 to 1.0 over the duration (in ms, as the delay). */
 const ANIM_FUNC_LINEAR = 1;
 const ANIM_FUNC_SLOWER = 2;      /* square root: fast start, slow end */
 const ANIM_FUNC_FASTER = 3;      /* square: slow start, fast end */
@@ -124,9 +124,9 @@ const CDVD_DVD_VIDEO = 254;
 const CDVD_ILLEGAL = 255;
 
 /*
- * Ids of GetSystemParamStr and SetSystemParamStr: the labels of the pad help for the right, down, up
- * and left buttons, open to any window, and their defaults and the authentication, set only by a
- * local window.
+ * Ids of GetSystemParamStr and SetSystemParamStr: the labels of the pad help for the right, down, up and left buttons,
+ * open to any window; for a local window only, their defaults and the authentication, which cannot be read back (""),
+ * and the version.
  */
 const SYS_STR_PADHELP_RR = 500;
 const SYS_STR_PADHELP_RD = 501;
@@ -140,9 +140,12 @@ const SYS_STR_AUTH_ID = 400;
 const SYS_STR_AUTH_PASS = 401;
 const SYS_STR_VERSION = 900; /* read only */
 
-/* Messages that bn sends to the scripts of every window (RecvMessage, FindMessage). */
+/*
+ * Messages that bn sends to the page script of the main, background, foreground and top modal windows (RecvMessage,
+ * FindMessage).
+ */
 const MSG_NAVIMENU_OPENED = -100;
-const MSG_MAIN_CREATED = -200; /* a main window was created */
+const MSG_MAIN_CREATED = -200; /* a main window was created; it does not get this itself */
 const MSG_BG_CREATED = -201;   /* a background window was created */
 const MSG_MAIN_FADEOUT = -300; /* the main window starts fading out */
 const MSG_BG_FADEOUT = -301;   /* the background window starts fading out */
@@ -153,12 +156,13 @@ const ZSORT_OVERLAY = 3;    /* a new layer drawn after the others */
 const ZSORT_BACKGROUND = 4; /* a new layer drawn before the first one */
 
 /*
- * Other options of the objects whose values are measures: those named with 64 ("W64 " the width a label wraps at,
- * "H64 ", "h64 ", "TW64" and "TH64" the frame of a text, "LM64" and "RM64" the margins, "LS64" the line spacing,
- * "SX64" and "SY64" the offset of a shadow, "AP64" and "KP64" the pitch of ASCII and kanji characters) are in 1/64
- * pixel, the 26.6 fixed point of FreeType, which lays out and draws the text (src/gfx/pltm.c); the scripts write
- * them as pixels * 64. "FSIZ" is the font size in pixels; "ZOFS" is added to the depth an object is sorted by;
- * "LEVL" is the blur level of a defocus object, 0 to 16; "FDEG" turns on the fading edge of a plane.
+ * Other options of the objects whose values are measures: those named with 64 ("W64 ", "H64 ", "h64 ", "TW64" and
+ * "TH64" the frame of a text, "W64 " of a label the width it is cut at, ending in "...", "LM64" and "RM64" the
+ * margins, "LS64" the line spacing, "SX64" and "SY64" the offset of a shadow, "AP64" and "KP64" the pitch of ASCII and
+ * kanji characters) are in 1/64 pixel, the 26.6 fixed point of FreeType, which lays out and draws the text
+ * (src/gfx/pltm.c); the scripts write them as pixels * 64. "FSIZ" is the font size in pixels; "ZOFS" is added to the
+ * depth an object is sorted by; "LEVL" is the blur level of a defocus object, 0 to 16; "FDEG" turns on the fading edge
+ * of a plane.
  */
 
 /* Results of err10026: what the BOOT2 entry of the SYSTEM.CNF of a partition starts; below 0 an error. */
@@ -180,8 +184,10 @@ const IMG_FAILED = -1;
 /* The result of fileSync once the file operation is over (0 while it runs). */
 const FILESYNC_DONE = 1;
 
-/* The option of xmlLoadSetOptionI that sets the timeout of the loads of the script (0 to 1000). */
-const XMLOPT_TIMEOUT = 100;
+/* Options of xmlLoadSetOptionI. */
+const XMLOPT_FADEOUT_TIME = 100;  /* in ms, 0 to 1000, of the window that the new page replaces */
+const XMLOPT_DOCUMENT_ONLY = 200; /* reads the document, for xmlLoadGetInfo, without opening it */
+const XMLOPT_HIDE_BG = 10100;     /* hides the background behind the new page; for a local window only */
 
 /* Results of ScriptState. */
 const SCRIPT_NONE = 0;     /* the object has no script */
@@ -216,7 +222,7 @@ const DATE_YYYYMMDD = 0;
 const DATE_MMDDYYYY = 1;
 const DATE_DDMMYYYY = 2;
 
-/* Blend modes, the value of the ALPH option (the GM_BLEND_* of src/gfx/gm_graph.h). */
+/* Blend modes, the value of the ALPH option (the GM_BLEND_* of src/gfx/gm_graph.h, which has no name for 6). */
 const BLEND_COPY = 0;
 const BLEND_ALPHA = 1;
 const BLEND_ADD = 2;
@@ -226,8 +232,10 @@ const BLEND_DARKEN = 6; /* the color buffer times (1 - source alpha) */
 const BLEND_DEST_ALPHA = 0x100; /* destination alpha instead of the source alpha */
 const BLEND_FIX_ALPHA = 0x200; /* alpha 1.0 instead of the source alpha */
 
-/* The resource textures of imgGetResource (/opt0/bn/data/tex/<name>.tm2, src/app/resource.cpp); 3, 4 and 15 are
- * empty. */
+/*
+ * The resource textures of imgGetResource (/opt0/bn/data/tex/<name>.tm2, src/app/resource.cpp); 3, 4 and 15 are
+ * empty.
+ */
 const RES_HTTPS = 0;
 const RES_DOT = 1;
 const RES_GRID = 2;
@@ -260,7 +268,7 @@ const RES_BUTTON1 = 29;
 const SYSCMD_BUSY = 100;           /* the script is busy while the argument is not 0 */
 const SYSCMD_HTTPS_BUSY = 10100;   /* the script is busy on https while the argument is not 0 */
 const SYSCMD_CLEAR_BIFF = 10200;
-const SYSCMD_HIDE_WINDOW = 10300;  /* hides the window while the argument is not 0 */
+const SYSCMD_HIDE_BG = 10300;      /* hides the background behind the window while the argument is not 0 */
 const SYSCMD_FADEOUT_MAIN = 10400;
 const SYSCMD_FADEOUT_BG = 10401;
 const SYSCMD_WIPE_ON_FREE = 10500; /* clears the memory of the script when it is freed */
@@ -293,7 +301,10 @@ native atoi(const str[]);
 native AttachScript(obj, const func[] = "", const file[] = "", const arg[] = "");
 native authGetStatus(&auth_result);
 native authStart();
-/* A variable holds a list of values: avalAdd appends one, avalSet replaces them all. */
+/*
+ * The variables are shared by the scripts and kept in memory; each holds a list of values: avalAdd appends one, avalSet
+ * replaces them all. avalDeleteFile and avalWriteFile do nothing and return 0.
+ */
 native avalAdd(const name[], const value[]);
 native avalDelete(const name[]);
 native avalDeleteFile();
@@ -397,9 +408,9 @@ native err10019(const keys[]);
 native err10020();
 /* Passes src through the boot DES into dest; returns the length. */
 native err10021(const src[], const dest[]);
-/* Writes value into download slot slot of the reboot. */
-native err10022(slot, const value[]);
-/* Arms count download slots and the reboot, and ends the script. */
+/* Sets argument index of the program started by the reboot. */
+native err10022(index, const value[]);
+/* Arms the reboot with count arguments, and ends the script. */
 native err10023(count);
 /* Shortens a name: the last 13 characters of a longer one, then at most 11. */
 native err10024(const name[], dest[]);
@@ -490,7 +501,11 @@ native iconCancel(handle);
 native iconLoad(index, const url[], &handle, load_normal, load_copy, load_delete);
 /* Polls iconLoad: the end status, whether the save is damaged and its title over two lines. */
 native iconSync(handle, &status, &damaged, title1[], title2[], size1, size2);
-/* Starts decoding an image for the calling script; an http: or https: URL is downloaded first. */
+/*
+ * Starts decoding an image, downloading an http: or https: URL first. image_mode is the GS pixel format of the texture,
+ * -1 as in the file; flags: 1 keeps the pixels for imgTrimStart, without a texture, 2 keeps the aspect ratio, 4 does
+ * not use the cache.
+ */
 native imgDecStart(const url[], req_width, req_height, image_mode, priority, flags);
 /* Starts rendering str into a texture. */
 native imgDecStringStart(const str[], char_size, half_width, full_width, width_limit);
@@ -522,11 +537,19 @@ native listRemoveAll();
 native listRemoveAt(index);
 native listRemoveLast();
 native listSize();
-/* Turns obj towards the point (at_x, at_y, at_z) of target, with the up vector given in the frame of up_obj. */
+/*
+ * Turns obj towards the point (at_x, at_y, at_z) of target, its top towards the point (up_x, up_y, up_z) of up_obj, or
+ * along the Y axis without up_obj.
+ */
 native LookAt(obj, target, Float:at_x, Float:at_y, Float:at_z, up_obj, Float:up_x, Float:up_y, Float:up_z);
+/* what is 0: the handle of the loaded model. */
 native modelGetInfo(what, value[], maxlength);
 native modelLoadStart(const url[], option);
 native modelLoadSync();
+/* Types of msgboxStart. */
+const MSGBOX_INFO = 0;
+const MSGBOX_ERROR = 1; /* red */
+const MSGBOX_YESNO = 2;
 /* Opens a message box and puts the script to sleep until it is answered (msgboxSync). */
 native msgboxStart(type, const message[], const yes[], const no[], flag);
 native msgboxSync();
@@ -552,6 +575,7 @@ native RecvMessageStr(&msg, str[], maxlength);
 native Scene(obj);
 /* Tells whether the clock of the console is within 2000 to 2030. */
 native scnfCheckDate(&ok);
+/* Whether the databases have been converted (dbconvert). */
 native scnfDBConvCheck();
 native scnfGetAspect();
 native scnfGetATOKBind();
@@ -579,6 +603,7 @@ native scnfGetSummerTime();
 native scnfGetTimeNotation();
 native scnfGetTimeZoneCity();
 native scnfGetVideo();
+/* Reads the settings again; 1 when the console has not been set up yet, below 0 on an error. */
 native scnfRead();
 native scnfSetAspect(aspect);
 native scnfSetATOKBind(key_bind);
@@ -598,6 +623,7 @@ native scnfSetMSSpeed(speed);
 native scnfSetRmGA(enable);
 native scnfSetSpdif(enable);
 native scnfSetSummerTime(enable);
+/* Starts applying the settings to the console, polled with scnfSync. */
 native scnfSetSystemOption();
 native scnfSetTimeNotation(notation);
 /* Sets the city of the time zone, and its time zone. */
@@ -634,14 +660,16 @@ native SetScale(obj, Float:x, Float:y, Float:z);
 native SetSystemParam(id, value);
 native SetSystemParamStr(id, const value[]);
 native SetTexture(obj, {Float,_}:texture, option, tex_mode);
-native shortcutDel(page, const key[], const url[]);
-/* Field 0 (label), 1 (key) or 2 (url) of shortcut index. */
+/* A shortcut has a label, the url of its page and the arguments it is loaded with. */
+native shortcutDel(page, const url[], const args[]);
+/* Field 0 (label), 1 (url) or 2 (args) of shortcut index. */
 native shortcutGet(page, index, field, value[], maxlength);
 native shortcutNum(page);
-native shortcutSet(page, const label[], const key[], const url[]);
+native shortcutSet(page, const label[], const url[], const args[]);
 native Show(obj);
 native ShowChildren(obj);
 native Float:sin(Float:angle);
+/* Copies the text of the last keyboard closed, "" if it was cancelled, cut to maxlength cells. */
 native skbGetString(str[], maxlength);
 /* Opens the software keyboard on obj until skbSync; chars are the only ones allowed (allow_only) or forbidden. */
 native skbStart(obj, kind, input_mode, flags, length_unit, max_length, const chars[] = "", allow_only);
@@ -682,6 +710,7 @@ const SKB_FULL_WIDTH = 0x80;      /* the width key on and disabled: full-width c
 /* The units of length_unit for max_length. */
 const SKB_LENGTH_BYTES = 0; /* bytes of UTF-8 */
 const SKB_LENGTH_CHARS = 1; /* UCS-2 characters */
+/* 0 while the keyboard is open; then, once, 1 if it was confirmed or -1 if cancelled; -2 without one. */
 native skbSync();
 native sndBgmPlay(bgm);
 native sndBgmStop(bgm);
@@ -692,7 +721,13 @@ native soundBgmLoadSync();
 native soundBgmPlay();
 native soundBgmSeek(position);
 native soundBgmStop();
-/* what 0 to 4: the path of a loaded bank (bgm bd, hd, sq, se bd, hd); 5: the state of the BGM player. */
+/* What soundGetInfo reads: the path of a loaded bank, or in one cell the state of the BGM player. */
+const SNDINFO_BGM_BD = 0;
+const SNDINFO_BGM_HD = 1;
+const SNDINFO_BGM_SQ = 2;
+const SNDINFO_SE_BD = 3;
+const SNDINFO_SE_HD = 4;
+const SNDINFO_BGM_STATE = 5; /* 0 while the BGM player is idle */
 native soundGetInfo(what, value[], maxlength);
 native soundSeLoadStart(const bd[], const hd[]);
 native soundSeLoadSync();
@@ -701,7 +736,7 @@ native sprintf(dest[], const format[], {Float,_}:...);
 native Float:sqrt(Float:value);
 native strcmp(const str1[], const str2[]);
 native strncmp(const str1[], const str2[], count);
-native svdatAddFolder(const name[], const comment[]);
+native svdatAddFolder(const name[], const url[]);
 /* Returns -1 for a name too long or not UTF-8, -2 for a forbidden character, -3 for "." and "..", else 0. */
 native svdatChkFolderName(const name[]);
 /* The svdat* natives that take a &job start a background job, polled with svdatSync. */
@@ -710,7 +745,7 @@ native svdatCopyFolder(const src[], const dest[], overwrite, &job);
 native svdatCountData(const path[], const skip_folder[], &job);
 native svdatDelete(const path[], &job);
 native svdatFolderClear();
-native svdatGetFolder(index, name[], comment[], name_size, comment_size);
+native svdatGetFolder(index, name[], url[], name_size, url_size);
 native svdatGetFreeSize(dev_mode, port, slot, const path[], &free_kb);
 /* Reads the result of svdatInformation. */
 native svdatGetInfoData(job, name[], dir, &file_size, title1[], title2[], &save_kind, &no_copy, &date_year, &date_month,
@@ -755,11 +790,13 @@ native sysUpdateMkBntmp();
 native sysUpdateSetup();
 native sysUpdateStart();
 native sysUpdateTMFinish();
+/* Makes path from prefix and the last component of name. */
 native sysUpdateTMPath(path[], const prefix[], const name[]);
 /* Downloads the package url to file, or with info the update information (url names the last path component). */
 native sysUpdateTMStart(const url[], const file[], info);
 native sysUpdateTMStop();
-native sysUpdateTMSync(&tm_progress);
+/* Returns 0 once the download is over, with its HTTP status or a negative error; until then tm_result is 0. */
+native sysUpdateTMSync(&tm_result);
 native sysUpdateTMUrl(index, url[]);
 native tickcount();
 /* Local time, or UTC when utc is 1. */
@@ -773,13 +810,13 @@ native wndGetScene(window);
 native wndGetScreen(window, &screen_width, &screen_height, &screen_depth);
 native xmlGetURI(uri[], maxlength);
 native xmlLoadAbortAll();
+/* what is 100: the tag of the document that a load with XMLOPT_DOCUMENT_ONLY read. */
 native xmlLoadGetInfo(what, value[], maxlength);
-/* option 100: fade-out time (0 to 1000); 200: load the document only; 10100: hide the window (local windows only). */
 native xmlLoadSetOptionI(option, value);
 /* The POST body of the next load: source 0 the string data, 1 the same as a form, 2 byte_count bytes of data. */
 native xmlLoadSetPost(source, const data[], byte_count);
-/* Loads the page url in the window target (XMLLOAD_*), posting post, with arguments arg. */
-native xmlLoadStart(const url[], const post[] = "", const arg[] = "", target);
+/* Loads the page url, with arguments arg, in the window target (XMLLOAD_*), which gets that name. */
+native xmlLoadStart(const url[], const name[] = "", const arg[] = "", target);
 native xmlLoadSync();
 /* Makes path absolute, relative to the window of the script. */
 native xmlMakeFullPath(path[], maxlength);

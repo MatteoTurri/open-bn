@@ -38,7 +38,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -130,7 +130,7 @@ show_message(msg[])
     return;
 }
 
-/* Shows msg until its dialog closes by itself. */
+/* Shows msg in a confirm_moment, which stays on the screen and does not use life. */
 show_moment(msg[], life)
 {
     new args[128];
@@ -148,7 +148,7 @@ show_moment(msg[], life)
 }
 
 /*
- * Reboots into the browser: download slot 0 gets the new boot DES keys, slot 1 the encrypted
+ * Reboots into the browser: boot argument 0 gets the new boot DES keys, argument 1 the encrypted
  * "BootBrowser" (both in Base64, the second also in ROT13).
  */
 reboot_to_browser()
@@ -163,8 +163,7 @@ reboot_to_browser()
     err10020();
     new count = 2;
     plain[1] = "BootBrowser";
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);
@@ -180,7 +179,7 @@ reboot_to_browser()
 
 /*
  * Copies the disk filler over the boot program of the hard disk; returns 0, -1 if it is missing or the copy does
- * not start, -2 or -3 if the copy fails.
+ * not start, -2 if there is no copy to wait for, -3 if there is no space.
  */
 install_hdfill()
 {
@@ -207,7 +206,7 @@ install_hdfill()
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the copy are ignored */
         {
             return -3;
         }

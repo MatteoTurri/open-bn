@@ -114,7 +114,7 @@ main()
         new a;
         new b;
         /*
-         * "FOCS" (from): takes the cursor; "FADE" (alpha, time); "ENBL" (item, enabled); "PUSH": the manager is
+         * "FOCS" (from): takes the cursor; "FADE" (alpha, duration); "ENBL" (item, enabled); "PUSH": the manager is
          * done with the last push.
          */
         while (RecvMessage(msg, a, b))
@@ -255,7 +255,7 @@ update_colors(Float:duration, Float:delay)
         g = 0.708;
         b = 0.999;
         new Float:alpha = 1.0;
-        if (active && cursor == i)
+        if (active && cursor == i) /* redundant as written */
         {
             alpha = 1.0;
         }
@@ -290,7 +290,7 @@ move_focus(index)
     }
 }
 
-/* Takes the cursor coming from the direction from ("FRST", UP, "DOWN", "LEFT", "RIGT"), or gives it up ("FOUT"). */
+/* Takes the cursor from the side from ("FRST", "UP", "DOWN", "LEFT", "RIGT", "RTRN"), or gives it up ("FOUT"). */
 enter_focus(from)
 {
     active = 1;
@@ -326,7 +326,7 @@ enter_focus(from)
     update_pad_help();
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the cursor; the colors stay the same. */
 leave_focus()
 {
     active = 0;
@@ -348,6 +348,7 @@ update_pad_help()
     SetSystemParam(SYS_PADHELP, buttons);
 }
 
+/* Scrolls by one row if the cursor is out of the visible rows, and waits for the end of the scroll. */
 scroll_to_cursor()
 {
     new scrolled;

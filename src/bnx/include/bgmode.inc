@@ -27,4 +27,3 @@ stock get_item_device(menu, index)
     device = atoi(text);
     return device;
 }
-

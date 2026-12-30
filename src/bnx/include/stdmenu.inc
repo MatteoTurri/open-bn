@@ -19,6 +19,8 @@ const MENU_SIDE_RIGHT = 1;
 /* In the flags of pop_std_menu: any bit of 0x300 puts a dark backdrop behind the menu, this one with a fading edge. */
 const MENU_BACKDROP_FADED = 0x200;
 
-/* The mode of std_menu_core: the menu lists the items of its MENUGROUP; a page may use other modes for the menus it
- * fills itself (count_extra_items, fill_menu_item). */
+/*
+ * The mode of std_menu_core: the menu lists the items of its MENUGROUP; a page may use other modes for the menus it
+ * fills itself (count_extra_items, fill_menu_item).
+ */
 const MENU_MODE_GROUP = 0;

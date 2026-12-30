@@ -10,7 +10,7 @@ const DEVMODE_VMC = 2;
 /* The fields of a save in the list of datOpen, for datGetData and datUpdateData. */
 const SAVE_STATE = 0; /* kept by the browser: STATE_* */
 const SAVE_NAME = 1;
-const SAVE_COMMENT = 2;
+const SAVE_URL = 2;
 const SAVE_TYPE = 4;
 const SAVE_ATTR = 7;
 
@@ -55,11 +55,11 @@ const SVDAT_EXISTS = 1; /* copy, move, rename: the destination exists (and overw
 const SVDAT_NO_SPACE = 2; /* copy, move, new folder: not enough free space */
 const SVDAT_SKIPPED = 3; /* folder copy: done, but saves that are copy protected or damaged were left out */
 const DISK_ERROR = 101; /* an I/O error on the hard disk (-EIO); iconSync gives it too */
-const SVDAT_EIO = -5; /* svdatInformation: the hard disk could not be read (-EIO) */
+const SVDAT_EIO = -5; /* datOpen, datSync and svdatInformation: the hard disk could not be read (-EIO) */
 
 /* The "TYPE" of an icon object once it is loaded, 0 before. */
 const ICON_TYPE_PS1 = 1;
 const ICON_TYPE_PS2 = 2;
 
-/* The status of iconSync: 0 loaded, DISK_ERROR, or: */
+/* The status of iconSync: 0 loaded, DISK_ERROR or ICON_CARD_ERROR. */
 const ICON_CARD_ERROR = 1; /* the memory card failed: taken out, changed or not formatted */

@@ -17,8 +17,8 @@ stock send_label_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:
 }
 
 /*
- * Forgets the PS1 settings and records channel as the current one in the aval file (three attempts); for "Top" the
- * top menu comes back with its guide item selected. Returns the result of the last write.
+ * Forgets the PS1 settings and sets channel as the current one in the aval variables; for "Top" the top menu comes back
+ * with its guide item selected. Returns the result of avalWriteFile, always 0.
  */
 stock write_current_channel(channel[])
 {
@@ -32,8 +32,7 @@ stock write_current_channel(channel[])
         avalSet("ChannelCategory", "GROUP-TOPMENU");
     }
     avalSet("CurrentCh", channel);
-    tries = 0;
-    for (; tries < 3; tries++)
+    for (tries = 0; tries < 3; tries++)
     {
         ret = avalWriteFile();
         if (ret >= 0)
@@ -444,8 +443,7 @@ stock find_menu_item(menu_id[], index)
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     if (node)
     {
-        node = domFirstChild(node, "item");
-        for (; node && index; node = domNext(node, "item"), index--)
+        for (node = domFirstChild(node, "item"); node && index; node = domNext(node, "item"), index--)
         {
         }
     }
@@ -456,4 +454,3 @@ stock stop_bgm()
 {
     soundBgmStop();
 }
-

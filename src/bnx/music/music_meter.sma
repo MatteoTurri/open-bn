@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/music/music_meter.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The time bar of the music player: a bar of the public length filled to the percent of the track played.
- * "PROG" (track, percent) moves it, hiding the fill for a moment when the track changes; "FADE" (alpha, time).
+ * "PROG" (track, percent) moves it, hiding the fill for a moment when the track changes; "FADE" (alpha, duration).
  */
 
 #include <core>
@@ -16,7 +16,7 @@
 new g_bar;
 new g_fill;
 public Float:length = 150.0; /* set by the player */
-new Float:g_end_width = 10.0; /* the fill is never narrower */
+new Float:g_end_width = 10.0; /* the width of the right end of the fill, and how far in the bar it starts */
 new g_track = -1;
 new g_percent = 4;
 new Float:g_alpha;
@@ -60,7 +60,7 @@ public main()
         /* "FADE" (alpha, duration); "PROG" (track, percent). */
         while (RecvMessage(msg, a, b, c))
         {
-            /* A new percent moves the fill after 40 frames, or at once and faster when it changes often. */
+            /* The fill moves at most every 40 frames; at once and faster when the percent changes often. */
             if (msg == TAG("PROG"))
             {
                 new track = a;
@@ -148,7 +148,7 @@ fade_bar(Float:duration)
     AnimColor(g_fill, 1.0, 1.0, 1.0, 0.5 * (g_alpha * g_fill_shown), duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
-/* Sizes the fill to g_ratio of the bar, from its left end; at once when duration is 0.0. */
+/* Sizes the fill to g_ratio of the bar, from g_end_width past its left end; at once when duration is 0.0. */
 update_fill(Float:duration)
 {
     new Float:width = length * g_ratio;
@@ -165,7 +165,10 @@ update_fill(Float:duration)
     }
 }
 
-/* Sets the margins of the 3x3 fill so that its ends keep their width. */
+/*
+ * Sets the margins of the 3x3 fill: its right end keeps g_end_width, and past 200 pixels of width only the last 200
+ * stretch the texture.
+ */
 update_fill_margins()
 {
     new Float:scale[3];

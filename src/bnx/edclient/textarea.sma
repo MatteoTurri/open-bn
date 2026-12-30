@@ -39,7 +39,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
 new g_any_child[1]; /* empty: any element */
 new g_any_next[1]; /* empty: any element */
 public g_objManager; /* the page: gets "PUSH" for circle and cross, "FOCS" for right and left */
-public g_objFocus; /* the focus object, moved onto the text */
+public g_objFocus; /* the focus object, hidden while the text has the focus */
 public g_iFontSize = 15; /* the font size of the text, in pixels ("FSIZ") */
 public g_iMargin = 6; /* between two lines */
 public g_iDispNum; /* lines shown */
@@ -67,8 +67,7 @@ find_child_tag(parent, tag[], attr[], value[])
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(parent, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -135,8 +134,7 @@ Init()
     domSetData(g_tagLineIndex, "id", text_id);
     new offset;
     new line_node;
-    i = 0;
-    for (; i < g_iLineCount; i++)
+    for (i = 0; i < g_iLineCount; i++)
     {
         line_node = domAddTag(g_tagLineIndex, "LINE");
         sprintf(line, "%d", i);
@@ -152,8 +150,7 @@ Init()
     x = 0.0;
     y = 0.0;
     line_node = g_tagTopLine;
-    i = 0;
-    for (; i < g_iDispNum; i++)
+    for (i = 0; i < g_iDispNum; i++)
     {
         len = domGetData(line_node, "index", line, 256);
         offset = atoi(line);
@@ -163,8 +160,7 @@ Init()
         y = y + float(g_iFontSize + g_iMargin);
         line_node = domNext(line_node, g_any_next);
     }
-    i = 0;
-    for (; i < listSize(); i++)
+    for (i = 0; i < listSize(); i++)
     {
         for (; ; )
         {
@@ -177,8 +173,7 @@ Init()
             sleep;
         }
     }
-    i = 0;
-    for (; i < listSize(); i++)
+    for (i = 0; i < listSize(); i++)
     {
         AnimColor(listGetAt(i), 0.7843, 0.7843, 0.7843, 1.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
     }
@@ -295,7 +290,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" gives the text the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" gives the text the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -325,7 +320,7 @@ ProcessMessages()
     }
 }
 
-/* "FOUT" takes the focus away; any other dir gives it to the text. */
+/* "FOUT" takes the focus away; any other dir gives it to the text and hides the focus object. */
 HandleFocus(dir)
 {
     if (dir == TAG("FOUT"))
@@ -480,8 +475,7 @@ GetCharLength(byte)
     {
         return 1;
     }
-    len = 6;
-    for (; len > 0; len--)
+    for (len = 6; len > 0; len--)
     {
         if (byte & mask == mask & 0xFF)
         {
@@ -560,8 +554,7 @@ GetLine(start, text[], line[])
             break;
         }
         len = GetCharLength(text{pos});
-        i = 0;
-        for (; i < len; i++)
+        for (i = 0; i < len; i++)
         {
             line{out++} = text{pos++};
         }

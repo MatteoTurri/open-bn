@@ -73,4 +73,3 @@ stock get_address_line(&first, &row, index)
         row = 0;
     }
 }
-

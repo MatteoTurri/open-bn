@@ -1,7 +1,8 @@
 /*
  * /opt0/bn/script/parts/toolbar.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A row of up to ten image buttons (arguments "btn0" to "btn9", image urls), spaced by "interval"; left and right
- * move the cursor, the other buttons are reported to the manager, and a "repeat<n>" button repeats while held.
+ * move the cursor, the other buttons are reported to the manager, the circle on a "repeat<n>" button also when it is
+ * let go.
  */
 
 #include <core>
@@ -55,7 +56,7 @@ public cursor;          /* the button under the focus */
 public alpha_blend_mode = BLEND_ALPHA; /* the "ALPH" option of the buttons */
 public Float:meta_alpha = 1.0;         /* overall alpha, set by "FADE" */
 new g_buttons[10];
-new g_repeats[10]; /* the button repeats its press while the circle is held */
+new g_repeats[10]; /* the manager is told also when the circle is let go ("repeat<n>") */
 new g_count;
 new Float:g_default_interval = 70.0;
 new g_repeating;   /* the circle is held on a repeating button */
@@ -128,7 +129,7 @@ main()
         new msg;
         new a;
         new Float:b;
-        /* "FOCS" (direction), "FADE" (alpha, duration), "TEX" (index, texture): a new image for a button */
+        /* "FOCS" (direction), "FADE" (alpha, duration), "TEX" (index, texture): a new image for a button. */
         while (RecvMessage(msg, a, b))
         {
             if (msg == TAG("FOCS"))

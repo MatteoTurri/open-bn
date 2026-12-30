@@ -127,7 +127,7 @@ public info_menu_core()
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size4(screen_w, screen_h);
-    new title_label;
+    new title_label; /* always 0: no title is created */
     new menu;
     new scroll_bar;
     new manager;
@@ -410,7 +410,10 @@ get_return_title(group[], id[], title[])
     }
 }
 
-/* Sets title, group and id of the menu that result leads to from item index; INFOMENU_ERROR if there is none. */
+/*
+ * Sets title, group and id of the menu that result leads to from item index; an INFOMENU_BACK without one becomes
+ * INFOMENU_ERROR.
+ */
 apply_result(&result, index, title[], group[], id[])
 {
     if (result == INFOMENU_RETITLE)
@@ -463,7 +466,7 @@ apply_result(&result, index, title[], group[], id[])
     }
 }
 
-/* Creates an info_item for label (with an edit field if edit is set), in a shadowed label, 320 pixels wide. */
+/* Creates the info_item of label; edit is its edit mode ("string", ...), any other word for none. */
 create_info_item(parent, label[], edit[])
 {
     new args[128];
@@ -475,12 +478,12 @@ create_info_item(parent, label[], edit[])
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog2(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -557,7 +560,7 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -568,54 +571,54 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -650,7 +653,7 @@ new g_pad_help_cross[32];
 new g_pad_help_triangle[32];
 new g_pad_help_square[32];
 new g_pad_help_circle[32];
-public focus; /* the focus of the message dialog */
+public focus; /* the focus of the message dialog, never set: the dialog has none */
 public focus_glowfly; /* the focus object */
 public db_status; /* -1 if the movie is not in the database */
 public thumb; /* the thumbnail, an info_thumb plane */
@@ -660,7 +663,7 @@ new g_text[128];
 new g_text2[128];
 new g_uri[256];
 new g_attr[4]; /* content_attr, ATTR_* */
-new g_date[16];
+new g_date[16]; /* unused, but part of the layout */
 new g_album_name[64];
 
 /* Same as load_texture of dom.inc. */
@@ -795,7 +798,7 @@ load_movie_info(side, result, mode, title[], group[], id[], &selected)
         {
             new file_mode;
             new file_size;
-            if (0 != fileLstat(g_text, file_mode, file_size))
+            if (0 != fileLstat(g_text, file_mode, file_size)) /* redundant as written */
             {
                 get_tag_attr("IMG", "default_icon", "src", g_text, 128);
             }
@@ -817,7 +820,7 @@ load_movie_info(side, result, mode, title[], group[], id[], &selected)
         {
             new file_mode;
             new file_size;
-            if (0 != fileLstat(g_text, file_mode, file_size))
+            if (0 != fileLstat(g_text, file_mode, file_size)) /* redundant as written */
             {
                 get_tag_attr("IMG", "default_icon", "src", g_text, 128);
             }
@@ -850,8 +853,8 @@ load_movie_info(side, result, mode, title[], group[], id[], &selected)
 }
 
 /*
- * Sends "INFO" to item with the value its id names, read from the row of the movie or album: columns 1 title,
- * 2 album name, 3 date, 4 uri, 5 album id, 8 content_attr; the size and the count of an album sum its movies.
+ * Sends "INFO" to item with the value its id names, read from the row of the movie or album; the size and the count of
+ * an album sum its movies.
  */
 fill_info_item(manager, item, side, mode, index, group[], text[])
 {
@@ -987,8 +990,7 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
                 }
                 count = datGetNum();
                 total_kb = 0;
-                i = 0;
-                for (; i < count; i++)
+                for (i = 0; i < count; i++)
                 {
                     datGetData(i, COL_URI, g_text, 128);
                     fileLstat(g_text, file_mode, file_size);
@@ -1048,8 +1050,7 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
                 }
                 count = datGetNum();
                 total_kb = 0;
-                i = 0;
-                for (; i < count; i++)
+                for (i = 0; i < count; i++)
                 {
                     datGetData(i, COL_URI, g_text, 128);
                     fileLstat(g_text, file_mode, file_size);
@@ -1202,12 +1203,11 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     return;
 }
 
-new g_renamed;
+new g_renamed; /* a name was changed */
 
 /*
- * Handles a push of item index: the circle on the title item asks for a new name with the software keyboard until
- * one is entered or the edit is cancelled, and writes it to the database (a movie also in its favorite copy, an
- * album also as the album name of its movies); the cross closes the menu, with INFOMENU_RENAMED after a rename.
+ * Handles a push of item index: the circle on the title asks for a new name until one is entered or the edit is
+ * cancelled, and writes it to every row that has it; the cross closes the menu, with INFOMENU_RENAMED after a rename.
  */
 handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
 {
@@ -1240,18 +1240,18 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
                 status = datSQLExec(g_sql);
                 if (0 != status)
                 {
-                    return 0;
+                    return INFOMENU_STAY;
                 }
                 status = wait_database();
                 if (status < 0)
                 {
-                    return 0;
+                    return INFOMENU_STAY;
                 }
                 new rows = datGetNum();
                 if (rows <= 0)
                 {
                     db_status = -1;
-                    return 0;
+                    return INFOMENU_STAY;
                 }
                 datGetData(0, COL_URI, g_text, 128);
                 g_date = "";

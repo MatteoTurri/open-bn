@@ -18,9 +18,9 @@
 #include "xmlsync.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -31,7 +31,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -78,8 +78,8 @@ public iTrimX;     /* the rectangle shown, in pixels of the decoded image */
 public iTrimY; /* with iTrimX */
 public iTrimW; /* width of the rectangle */
 public iTrimH; /* height of the rectangle */
-public iHAlign = 1; /* 0, 1, 2: the left edge, the center or the right edge of the whole image on the origin */
-public iVAlign = 1; /* 0, 1, 2: the same along y */
+public iHAlign = ALIGN_CENTER; /* ALIGN_*: which edge of the whole image, or its center, is on the origin */
+public iVAlign = 1; /* the same along y: 0 the top edge, 1 the center, 2 the bottom edge */
 public iZType;      /* the "ZSRT" option of the plane */
 new g_objPlane;
 new g_iWidth;
@@ -157,11 +157,11 @@ main()
         {
             new Float:x = -1.0 * (g_iWidth - iTrimW) / 2 + iTrimX;
             new Float:y = -1.0 * (g_iHeight - iTrimH) / 2 + iTrimY;
-            if (0 == iHAlign)
+            if (ALIGN_LEFT == iHAlign)
             {
                 x = x + g_iWidth / 2;
             }
-            else if (iHAlign == 2)
+            else if (iHAlign == ALIGN_RIGHT)
             {
                 x = x - g_iWidth / 2;
             }

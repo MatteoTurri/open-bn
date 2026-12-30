@@ -42,7 +42,7 @@ stock fit_button_to_label(&Float:button_w, &Float:button_h)
 /* Copies src into dest with every character replaced by an asterisk. */
 stock mask_password(dest[], src[])
 {
-    sprintf(dest, src);
+    sprintf(dest, src); /* NOTE: bug: src is the format: the copy ends at a %, and dest may stay unterminated */
     for (new i; src{i}; i++)
     {
         dest{i} = '*';
@@ -53,4 +53,3 @@ stock kill_object(obj)
 {
     SendMessage(obj, TAG("KILL"), 0, 0, 0, 0);
 }
-

@@ -78,7 +78,7 @@ public focused;                 /* the object to frame, 0 for none */
 public class;                   /* "LABL" to frame the text of a label */
 public Float:zoffs; /* depth offset of the frame from the object */
 public Float:sharpness = 0.5;   /* margin of the corners of the frame */
-public Float:offs_width = 60.0; /* added to the size of the object */
+public Float:offs_width = 60.0; /* added to the width of the object */
 public Float:offs_height = 60.0; /* added to the height of the object */
 public smooth = 1;              /* animate the moves; without it the frame jumps */
 public Float:move_time = 150.0; /* duration of a move, in ms */
@@ -218,10 +218,10 @@ get_text_rect(obj, &Float:x, &Float:y, &Float:w, &Float:h)
     GetOptionP(obj, TAG("RECT"), rect, 5);
     if (!rect[0])
     {
-        rect[1] = 0;
-        rect[2] = 0;
-        rect[3] = 0;
-        rect[4] = 0;
+        rect[1] = 0; /* redundant as written */
+        rect[2] = 0; /* redundant as written */
+        rect[3] = 0; /* redundant as written */
+        rect[4] = 0; /* redundant as written */
     }
     else
     {
@@ -329,7 +329,7 @@ animate_stay()
 {
     new Float:extra_w = GetPubVar(Parent(0), "offs_width");
     new Float:extra_h = GetPubVar(Parent(0), "offs_height");
-    new brighten = 1;
+    new bright = 1;
     new target = wait_focused(200);
     new blinking = GetPubVar(Parent(0), "blink");
     if (!target)
@@ -344,14 +344,14 @@ animate_stay()
         }
         if (ANIM_DONE == AnimGetState(Parent(0), ANIM_COLOR) && blinking)
         {
-            if (brighten)
+            if (bright)
             {
-                brighten = 0;
+                bright = 0;
                 AnimColor(Parent(0), 1.0, 1.0, 1.0, 0.8 * g_base_alpha, 1200.0, 0.0, ANIM_FUNC_ANGULER);
             }
             else
             {
-                brighten = 1;
+                bright = 1;
                 AnimColor(Parent(0), 1.0, 1.0, 1.0, 1.2 * g_base_alpha, 1200.0, 0.0, ANIM_FUNC_ANGULER);
             }
         }

@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailseditrecept.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The receiving settings of the mailer (when to check for new mail, the sound on new mail, the largest
- * message received) as a list under a title (argument "top"); the settings page chooses a new value
+ * message received) as a list under a title (argument "top"); the mailer page chooses a new value
  * and reattaches the script with the arguments "edit" (the item) and "parts" (the choice).
  */
 
@@ -51,16 +51,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -76,16 +74,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -277,11 +273,11 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_iSetMenu; /* the selected item */
-public g_chkskb; /* 0: the circle button is left to the settings page */
+public g_chkskb; /* 0: the circle button is left to the mailer page */
 new g_objTitle;
 new g_objLabels[3];
 new g_objValues[3];
@@ -413,7 +409,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -454,7 +450,10 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM; "ACT" "PART" gets "ACWT" with the arguments of the choices of the item. */
+        /*
+         * "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM); "ACT" ("PART") gets "ACWT" with the arguments of the choices of the
+         * item.
+         */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

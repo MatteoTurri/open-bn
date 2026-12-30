@@ -332,6 +332,7 @@ main()
         new msg;
         new what;
         new arg;
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM). */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

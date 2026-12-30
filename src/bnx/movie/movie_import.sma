@@ -75,12 +75,12 @@ get_tag_attr2(tag[], id[], attr[], value[], maxlen)
 new g_db_name[] = "movie";
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -157,7 +157,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -168,54 +168,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -266,9 +266,10 @@ new g_album_minute[1];
 new g_album_second;
 
 /*
- * Adds an album (a favorite album for ALBUM_FAVORITE) named name, or the first free "<new album>N", asked with the
- * software keyboard if ask_name; an album gets a folder of pfs:/__contents/contents/video named by its date. Sets
- * the window variables title, uri and album_id; returns 0 or ADD_ALBUM_*.
+ * Adds an album named name, or the first free "<new album>N" if it is empty; for ALBUM_FAVORITE a favorite album
+ * named by the first free "<favorites>N". With ask_name the software keyboard edits the name. An album gets a folder
+ * of pfs:/__contents/contents/video named by its date. Sets the window variables title, uri and album_id; returns 0
+ * or ADD_ALBUM_*.
  */
 add_album(album_mode, ask_name, name[])
 {
@@ -318,8 +319,7 @@ add_album(album_mode, ask_name, name[])
         get_tag_attr2("TEXT", "msgmovie_favalbum", "value", g_text, 64);
     }
     err20007();
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         datGetData(i, COL_TITLE, g_title, 64);
         err20008(g_title);
@@ -328,8 +328,7 @@ add_album(album_mode, ask_name, name[])
             sleep;
         }
     }
-    i = 0;
-    for (; i < MAX_ITEMS; i++)
+    for (i = 0; i < MAX_ITEMS; i++)
     {
         g_album_name = "";
         if (ALBUM_FAVORITE != album_mode)
@@ -587,7 +586,8 @@ public sql_process()
 
 /*
  * Asks to import the downloaded movies, creates the album and moves the files into it with a progress window;
- * returns 0, or a negative code for the step that failed or was refused.
+ * returns 0, or a negative step: -1 to -5 the search of the files (-5: no file found), -6 the import refused, -7 the
+ * album or a move failed, -8 the last move reported an error.
  */
 public import_process()
 {
@@ -693,47 +693,44 @@ public import_process()
     new move_status;
     new percent;
     status = 0;
+    for (new i; i < count; i++)
     {
-        new i;
-        for (; i < count; i++)
+        datGetData(i, FILE_COL_PATH, g_src_path, 64);
+        datGetData(i, FILE_COL_NAME, g_file_name, 64);
+        datGetData(i, FILE_COL_TYPE, g_file_type, 1);
+        sprintf(g_dest_path, "%s/%s", g_import_uri, g_file_name);
+        sprintf(g_file_type_text, "%d", g_file_type);
+        if (ScriptState(sql_obj) == SCRIPT_FINISHED)
         {
-            datGetData(i, FILE_COL_PATH, g_src_path, 64);
-            datGetData(i, FILE_COL_NAME, g_file_name, 64);
-            datGetData(i, FILE_COL_TYPE, g_file_type, 1);
-            sprintf(g_dest_path, "%s/%s", g_import_uri, g_file_name);
-            sprintf(g_file_type_text, "%d", g_file_type);
-            if (ScriptState(sql_obj) == SCRIPT_FINISHED)
+            status = -1;
+            break;
+        }
+        status = fileMove(g_src_path, g_dest_path);
+        if (status < 0)
+        {
+            goto finish;
+        }
+        for (; ; )
+        {
+            status = fileSync(percent, move_status);
+            if (status == FILESYNC_DONE)
             {
-                status = -1;
                 break;
             }
-            status = fileMove(g_src_path, g_dest_path);
-            if (status < 0)
+            else if (0 != status)
             {
                 goto finish;
             }
-            for (; ; )
+            if (0 != move_status) /* NOTE: bug: set only with FILESYNC_DONE: a file not moved gets its row too */
             {
-                status = fileSync(percent, move_status);
-                if (status == FILESYNC_DONE)
-                {
-                    break;
-                }
-                else if (0 != status)
-                {
-                    goto finish;
-                }
-                if (0 != move_status)
-                {
-                    goto finish;
-                }
-                SetPubVar(progress_win, "progress", i * 100 / count + percent / count);
-                sleep;
+                goto finish;
             }
-            SendMessageStr(sql_obj, TAG("FILE"), g_file_name);
-            SendMessageStr(sql_obj, TAG("URL"), g_dest_path);
-            SendMessageStr(sql_obj, TAG("TYPE"), g_file_type_text);
+            SetPubVar(progress_win, "progress", i * 100 / count + percent / count);
+            sleep;
         }
+        SendMessageStr(sql_obj, TAG("FILE"), g_file_name);
+        SendMessageStr(sql_obj, TAG("URL"), g_dest_path);
+        SendMessageStr(sql_obj, TAG("TYPE"), g_file_type_text);
     }
     while (SCRIPT_FINISHED != ScriptState(progress_win))
     {

@@ -19,7 +19,7 @@ const ERROR_SCRIPT = 3; /* a script failed */
 /* The values of errno told apart: errors of the page loader (thxmlloader.cpp) and of httpfile.h. */
 const LOAD_ABORTED = -90000;
 const LOAD_BAD_DOCUMENT = -90001;   /* not a valid XML document */
-const LOAD_BAD_ROOT = -90002;       /* the root is not RESOURCE, or it has no version */
+const LOAD_BAD_ROOT = -90002;       /* the root is not RESOURCE, it has no version, or no script is "main" */
 const LOAD_BAD_SCRIPT = -90003;     /* a script could not be decrypted */
 const LOAD_NEW_VERSION = -90004;    /* a version of the page bn does not know */
 const LOAD_UPDATE_FAILED = -90007;  /* the last system update failed */
@@ -47,16 +47,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -72,16 +70,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -155,7 +151,7 @@ main()
             error_no = atoi(value);
         }
     }
-    /* HTTP 401 and 407 ask for authentication: the page closes at once */
+    /* HTTP 401 and 407 ask for authentication: the page closes at once. */
     if (error_no == 401 || error_no == 407)
     {
         Destroy(Scene(0));

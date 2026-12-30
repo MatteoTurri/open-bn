@@ -53,7 +53,7 @@ native datGetNum();
 native avalGetNum(const name[]);
 native avalGetValue(const name[], index, const value[], maxlength);
 native datGetData(index, field, const value[], maxlength);
-native svdatAddFolder(const name[], const comment[]);
+native svdatAddFolder(const name[], const url[]);
 native datClose();
 native svdatCountData(const path[], const skip_folder[], &job);
 native wndGetName(window, const name[], maxlength);
@@ -133,7 +133,7 @@ native svdatChkFolderName(const name[]);
 native fileLstat(const url[], &st_mode, &file_size);
 native svdatMkdir(const path[], job);
 native svdatMCFormat(port, slot, &job);
-native svdatGetFolder(index, const name[], const comment[], name_size, comment_size);
+native svdatGetFolder(index, const name[], const url[], name_size, url_size);
 native PadState(&held, &pressed, &released=0, &repeated=0, port);
 
 #pragma rational Float
@@ -897,7 +897,7 @@ list_hdd_folders(mode)
     for (new i; i < g_folder_count; i++)
     {
         new name[256];
-        new comment[384];
+        new url[384];
         datGetData(i, SAVE_NAME, name, 256);
         if (DEVMODE_HDD == mode)
         {
@@ -906,8 +906,8 @@ list_hdd_folders(mode)
                 continue;
             }
         }
-        datGetData(i, SAVE_COMMENT, comment, 384);
-        svdatAddFolder(name, comment);
+        datGetData(i, SAVE_URL, url, 384);
+        svdatAddFolder(name, url);
         count++;
     }
     datClose();
@@ -916,10 +916,9 @@ list_hdd_folders(mode)
 }
 
 /*
- * Opens the database of the saves of the album: the memory card of BrowserMCPort, the hard disk folder of
- * BrowserHDDURL or the virtual memory card; returns the number of saves, -1 on an error. The columns used: 0 the
- * state of the icon (0 not read, 1 read, 2 damaged), 1 the name, then the two title lines joined by "(>_<)", 2 the
- * url, 4 the kind (3, 4 and 5 have an icon), 7 flags (8: no copy).
+ * Opens the list of the saves of the album: the real or virtual memory card of BrowserMCPort or the hard disk folder
+ * of BrowserHDDURL; returns their number, -1 on an error. SAVE_URL is the url of a save; its SAVE_NAME becomes the
+ * two lines of its title, joined by "(>_<)", when its icon is loaded.
  */
 open_file_database(mode)
 {
@@ -927,7 +926,7 @@ open_file_database(mode)
     new port;
     new slot;
     new ret;
-    new album[256];
+    new album[256]; /* unused, but part of the layout */
     count = 0;
     switch (mode)
     {
@@ -1245,8 +1244,7 @@ get_field(dest[], src[], index, sep[])
             at_sep = 1;
             if (sep_len > 1)
             {
-                k = 1;
-                for (; k < sep_len; k++)
+                for (k = 1; k < sep_len; k++)
                 {
                     if (src{pos - 1 + k} != sep{k})
                     {
@@ -1279,7 +1277,7 @@ get_field(dest[], src[], index, sep[])
     dest{len} = 0;
 }
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -1475,7 +1473,7 @@ new Float:g_device_y = 350.0;
 new Float:g_device_w = 512.0;
 new Float:g_device_h = 512.0;
 
-/* Shows text, the position of the save in the album, in the footer of the box. */
+/* Shows text, the position of the selected item in the album, in the footer of the box. */
 set_box_counter(text[])
 {
     set_box_footer(text);
@@ -1538,12 +1536,12 @@ fade_device_image(Float:alpha, Float:duration)
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -1620,7 +1618,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -1631,54 +1629,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -1714,7 +1712,7 @@ new g_pad_help_triangle[32];
 new g_pad_help_square[32];
 new g_pad_help_circle[32];
 public camera_focus; /* the point the camera looks at */
-public camera_uptgt; /* unused, but part of the layout */
+public camera_uptgt; /* an object above the center; nothing looks at it */
 public focus_glowfly; /* the focus object */
 public select = -1; /* the selected save */
 public old_select = -1; /* the save whose icon and titles are shown */
@@ -1904,8 +1902,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -1945,11 +1942,9 @@ fade_menu(Float:alpha, Float:duration)
 }
 
 /*
- * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
- * general_menu of the items of the MENUGROUP group (mode 0) or of the destinations of a copy or a move (mode 1),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected index)
- * to the manager. The memory cards are checked every 30 frames: a change closes the menu (MENU_EXIT) or brings
- * back the main one.
+ * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode) and shows a general_menu of the
+ * MENUGROUP group or, in MENU_MODE_DEST, of the destinations of a copy or a move. When the menu closes or leads to
+ * another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -1992,7 +1987,7 @@ public std_menu_core()
     new title_label;
     new menu;
     new scroll_bar;
-    new check_dest;
+    new check_dest; /* 1 with the menu of the destinations: the cards in both ports are watched */
     new check_value;
     get_wnd_var_int("BRCHKDSTMC", check_value);
     if (check_value == 1)
@@ -2080,7 +2075,7 @@ public std_menu_core()
         SetPubVar(menu, "manager", Self());
         SetPubVar(menu, "focus", GetPubVar(manager, "focus_glowfly"));
         SetPubVar(menu, "pad_enable", PAD_CROSS);
-        rows = shown >= 8 ? 8 : shown;
+        rows = shown >= 8 ? 8 : shown; /* redundant as written */
         SendMessage(menu, TAG("INUM"), item_count, 0, 0, 0);
         SendMessage(menu, TAG("CLRW"), columns, rows, 0, 0);
         SendMessage(menu, TAG("PADL"), -1, 1, 0, 0);
@@ -2128,7 +2123,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -2192,6 +2187,7 @@ public std_menu_core()
         {
             break;
         }
+        /* A change of the card browsed closes the menu, one of the other card brings back the main menu. */
         if (frames > 30)
         {
             if (check_dest == 1)
@@ -2436,7 +2432,10 @@ public pop_std_menu(prefix[], group[], flags)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -2491,10 +2490,10 @@ create_item_label(parent, label[])
 }
 
 /*
- * The saves come from the album of the browser (argument device: HDD, MC or VMC; album variables BrowserAlbumName,
+ * The saves come from the album of the browser (argument device: HDD, MC or VMC; aval variables BrowserAlbumName,
  * BrowserHDDNAME, BrowserHDDURL, BrowserMCPort, BrowserMCSlot). Triangle on a save opens the option menu, cross
- * goes back to the browser. The icons are loaded in the background, those around the selected save first, and the
- * memory card browsed is checked every 30 frames.
+ * goes back to the browser. The icons in view are loaded in the background, the selected one first; a change of the
+ * memory card browsed closes the page.
  */
 main()
 {
@@ -2641,12 +2640,9 @@ main()
     g_loaded_count = 0;
     g_loading_index = -1;
     g_icon_job = 0;
+    for (new i; i < 1024; i++)
     {
-        new i;
-        for (; i < 1024; i++)
-        {
-            g_icon_files[i] = -1;
-        }
+        g_icon_files[i] = -1;
     }
     g_load_delay = 45;
     new unused2; /* unused, but part of the layout */
@@ -2679,7 +2675,7 @@ main()
         new a;
         new b;
         new c;
-        /* From the grid: "PUSH" (index, button: RUP, "RDWN" or "RLFT"), "FOCS", "SCRL" (yview, dir). */
+        /* From the grid: "PUSH" (_, button: "RUP", "RDWN" or "RLFT"), "SCRL"; "FOCS" never comes. */
         while (RecvMessage(msg, a, b, c))
         {
             if (active == g_grid)
@@ -2750,7 +2746,7 @@ main()
                             new field[1];
                             datGetData(select, SAVE_NAME, value, 256);
                             set_wnd_var_str("BRSRCNAME", value);
-                            datGetData(select, SAVE_COMMENT, value, 256);
+                            datGetData(select, SAVE_URL, value, 256);
                             set_wnd_var_str("BRSRCURL", value);
                             avalSet("BRSRCURL", value);
                             g_no_copy = get_no_copy(select);
@@ -2850,7 +2846,7 @@ main()
                                     }
                                 }
                             }
-                            new result = pop_std_menu("menu_title", "option_menu", 1);
+                            new result = pop_std_menu("menu_title", "option_menu", MENU_SIDE_RIGHT);
                             ShowChildren(g_grid);
                             SendMessage(photo_focused, TAG("MODE"), VIEW_NORMAL, 1, 0, 0);
                             SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
@@ -2944,6 +2940,7 @@ main()
             printf("........... FREE SIZE = %d\n", free_size);
             show_info_lines(device_mode);
             send_focus(focus_glowfly, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
+            /* NOTE: bug: on -1 active is still the destroyed grid, and the message below ends the script */
             count = reload_album(g_grid, device_mode);
             if (0 == count)
             {
@@ -3171,7 +3168,7 @@ main()
     return 0;
 }
 
-/* The order in which the icons around the selected save are loaded: columns, and rows times 3, from its own. */
+/* The order in which the icons in view are loaded: columns, and rows times 3, by those of the selected save. */
 new g_load_columns[9] = {0, 1, 2, 0, 1, 2, 2, 1};
 new g_load_rows[9] = {0, 3, 6, 3, 6, 0, 6, 3};
 
@@ -3329,7 +3326,7 @@ start_icon_load(index)
     }
     if (!damaged)
     {
-        datGetData(index, SAVE_COMMENT, url, 256);
+        datGetData(index, SAVE_URL, url, 256);
     }
     else
     {
@@ -3507,9 +3504,8 @@ create_icon_view()
 }
 
 /*
- * Shows the icon of the selected save in 3D, turning, and plays the steps of the operations on it. The labels of
- * TEXT box take the colors of the icon little by little; behind the menus a plane of those colors covers the
- * screen.
+ * Shows the icon of the selected save in 3D, turning, and plays the steps of the operations on it. The label of TEXT
+ * box takes the colors of the icon little by little; behind the menus a plane of those colors covers the screen.
  */
 public photo_focused_main()
 {
@@ -3573,9 +3569,9 @@ public photo_focused_main()
         new b;
         new c;
         /*
-         * "FADE" (alpha); "FADS" (0: the colored plane comes in front for a menu, else it goes, duration); "LOAD"
-         * (index, number of the icon file or -1, force): slides to the icon of the save; "MODE" (VIEW_*, step), the
-         * steps of an operation: 0 choosing the destination, 1 chosen, 2 working, 3 done, 4 failed, 5 the save is gone.
+         * "FADE" (alpha); "FADS" (0: the plane of the colors replaces the label for a menu, else the reverse,
+         * duration); "LOAD" (index, number of the icon file or -1, force): slides to the icon of the save; "MODE"
+         * (VIEW_*, step).
          */
         while (RecvMessage(msg, a, b, c))
         {
@@ -3691,6 +3687,7 @@ public photo_focused_main()
             if (msg == TAG("MODE"))
             {
                 mode = a;
+                /* 0 choosing where, 1 chosen (or asking to delete), 2 working, 3 done, 4 failed, 5 the save is gone. */
                 step = b;
                 switch (mode)
                 {
@@ -3940,7 +3937,7 @@ reload_album(&grid, mode)
     }
     printf("new db opened %d\n", count);
     grid = create_grid(count);
-    SendMessage(grid, TAG("FADE"), 1.0, 1000, 0, 0);
+    SendMessage(grid, TAG("FADE"), 1.0, 1000, 0, 0); /* NOTE: bug: 1000 for 1000.0: the grid appears at once */
     if (g_loading_index >= 0)
     {
         new status;
@@ -4017,9 +4014,8 @@ public camera_main()
 }
 
 /*
- * Copies the selected save (window variable BRSRCURL) into dest, after the checks (no-copy flag, at most 1022 saves
- * in a hard disk folder, a PlayStation 2 save only to a PlayStation 2 memory card, an unformatted card), asking
- * before overwriting. Returns 0 when it is done or a memory card was taken out (then BRMCEJECT is set), -1 when it
+ * Copies the selected save (window variable BRSRCURL) into dest after the checks, asking before overwriting. Returns 0
+ * when it is done, on DISK_ERROR or when a memory card was taken out (BRMCEJECT is set for the one browsed), -1 when it
  * fails or is cancelled, 1 when the card could not be formatted.
  */
 copy_save(dest[])
@@ -4135,7 +4131,7 @@ copy_save(dest[])
     if (check == CHECK_DEST_UNFORMATTED)
     {
         new format_result = format_card(port, slot, FORMAT_FOR_COPY);
-        if (format_result == 1)
+        if (format_result == 1) /* NOTE: bug: the alert of illegal discs stays off */
         {
             return -1;
         }
@@ -4512,7 +4508,7 @@ move_save(dest[])
     if (check == CHECK_DEST_UNFORMATTED)
     {
         new format_result = format_card(port, slot, FORMAT_FOR_MOVE);
-        if (format_result == 1)
+        if (format_result == 1) /* NOTE: bug: the alert of illegal discs stays off */
         {
             return -1;
         }
@@ -4776,7 +4772,10 @@ move_save(dest[])
     return 0;
 }
 
-/* Deletes the selected save after asking; returns 0 when it is done or a memory card was taken out, -1 otherwise. */
+/*
+ * Deletes the selected save after asking; returns 0 when it is done, on DISK_ERROR or when the memory card browsed was
+ * taken out, -1 otherwise.
+ */
 delete_save()
 {
     new msg[256];
@@ -4936,8 +4935,8 @@ delete_save()
 }
 
 /*
- * Creates a hard disk folder with a name the user enters (up to 256 folders); returns 0, or -1 when it fails or is
- * cancelled.
+ * Creates a hard disk folder with a name the user enters (up to MAX_FOLDERS); returns 0, also when the memory card
+ * browsed was taken out (BRMCEJECT is set), or -1 when it fails or is cancelled.
  */
 create_folder()
 {
@@ -5083,6 +5082,7 @@ create_folder()
         SetPubVar(progress, "manager", Self());
         SetPubVar(progress, "focus", focus_glowfly);
     }
+    /* NOTE: bug: the job argument is missing and nothing waits for the job: a failure is reported as done */
     ret = svdatMkdir(path);
     if (ret < 0)
     {
@@ -5121,8 +5121,8 @@ create_folder()
 }
 
 /*
- * Asks to format the unformatted memory card in (port, slot) and formats it; returns 0 when it is formatted or the
- * card browsed was taken out, 1 when the answer is no, -1 when it fails.
+ * Asks to format the unformatted memory card in (port, slot) and formats it; returns 0 when it is formatted, 1 when the
+ * answer is no, -1 when it fails; 0 or -1 with BRMCEJECT set when the card browsed was taken out.
  */
 format_card(port, slot, reason)
 {
@@ -5587,17 +5587,17 @@ get_destination(index, name[], url[])
     {
         printf("............. index = %d,  dst_device_num = %d\n", index, g_dest_card_count);
         new folder[256];
-        new comment[384];
-        svdatGetFolder(index - g_dest_card_count, folder, comment, 256, 384);
+        new folder_url[384];
+        svdatGetFolder(index - g_dest_card_count, folder, folder_url, 256, 384);
         sprintf(name, "%s", folder);
-        sprintf(url, "%s", comment);
+        sprintf(url, "%s", folder_url);
     }
 }
 
 /*
- * Asks msg with the buttons yes and no (selected first), beside the option menu if beside_menu; the dialog watches
- * the memory card browsed and, with check_dest, the one in (port2, slot2). Returns 0 for yes, 1 for no or cross,
- * CARD_EJECTED or DEST_CARD_EJECTED.
+ * Asks msg with the buttons yes and no (selected is the one selected first, 1 for no), beside the option menu if
+ * beside_menu; the dialog watches the memory card browsed and, with check_dest, the one in (port2, slot2). Returns 0
+ * for yes, 1 for no or cross, CARD_EJECTED or DEST_CARD_EJECTED.
  */
 ask_yes_no(msg[], yes[], no[], beside_menu, selected, check_mode, check_dest, port2, slot2)
 {
@@ -5744,7 +5744,7 @@ count_extra_items(side, result, mode, title[], group[], id[], &selected, manager
 {
     new count;
     new buffer[64];
-    count = side;
+    count = side; /* takes the parameters the function does not use */
     count = result;
     count = mode;
     count = selected;
@@ -6158,8 +6158,7 @@ make_folder_name(format[], dest[])
     new path[256];
     new st_mode;
     new file_size;
-    i = 1;
-    for (; i <= 257; i++)
+    for (i = 1; i <= 257; i++)
     {
         sprintf(dest, format, i);
         sprintf(path, "pfs:/__common/%s", dest);
@@ -6173,8 +6172,8 @@ make_folder_name(format[], dest[])
 }
 
 /*
- * Tells that the file system is damaged (TEXT msgutil_error_fsck1 to 4), or, on the hard disk, sets the window
- * variable BRPFSERR instead; returns the answer of the message.
+ * Tells that the file system is damaged (TEXT msgutil_error_fsck1 to 4) and returns the result of show_message; on
+ * the hard disk it only sets the window variable BRPFSERR and returns 0.
  */
 show_disk_error()
 {

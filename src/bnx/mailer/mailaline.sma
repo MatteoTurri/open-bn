@@ -111,8 +111,8 @@ main()
         new what;
         new Float:duration;
         /*
-         * "FADE" IN1 (fade in lit), IN2, OUT or DIM with the time in ms, "COL" NOR/MAT (normal or lit text, at the
-         * cursor); then the texts "ADDR" and "NAME".
+         * "FADE" (IN1, IN2, OUT or DIM, duration; IN1 fades in lit), "COL" (NOR or MAT, duration: normal or lit text,
+         * at the cursor); then the texts "ADDR" and "NAME".
          */
         while (RecvMessage(msg, what, duration))
         {

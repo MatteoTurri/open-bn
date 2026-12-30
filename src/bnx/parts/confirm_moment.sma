@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/confirm_moment.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A message box with no button: it dims the screen and shows the message (argument "msg"). The script ends once
- * the message is shown, and the caller destroys the box when it is done with it.
+ * the message is shown and leaves the box on the screen.
  */
 
 #include <core>

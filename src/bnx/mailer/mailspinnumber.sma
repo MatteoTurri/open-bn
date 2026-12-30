@@ -128,7 +128,7 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the settings page: gets "SHWT" when the spin is ready */
+public g_manager; /* the mailer page: gets "SHWT" when the spin is ready */
 public g_focus; /* the focus object, moved onto the number */
 public g_active; /* 1 while the spin has the focus and takes the pad */
 public g_select; /* the value chosen */
@@ -227,7 +227,7 @@ main()
         {
             PadState(held, pressed, _, repeated, -1);
         }
-        /* refocus: the focus must move to the number; held_count grows while the same buttons are held */
+        /* refocus: the focus must move to the number; held_count grows while the same buttons are held. */
         static refocus;
         static last_held;
         static held_count;
@@ -267,7 +267,7 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM. */
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM). */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))
@@ -366,7 +366,7 @@ ShowValue()
 
 new Float:g_flArrowYs[2] = {-14.0, 14.0};
 
-/* Adds step to the number, up to the maximum; returns 0 if it was already there. */
+/* Adds step to the number, up to the maximum; returns 0 if the step went past it. */
 IncreaseValue(step)
 {
     new moved = 1;
@@ -392,7 +392,7 @@ IncreaseValue(step)
     return moved;
 }
 
-/* Takes step from the number, down to the minimum; returns 0 if it was already there. */
+/* Takes step from the number, down to the minimum; returns 0 if the step went past it. */
 DecreaseValue(step)
 {
     new moved = 1;

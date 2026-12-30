@@ -62,4 +62,3 @@ stock filter_disc_type(detect, type)
     }
     return ret;
 }
-

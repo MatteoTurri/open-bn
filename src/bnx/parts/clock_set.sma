@@ -53,7 +53,7 @@ public manager; /* unused, but part of the layout */
 public focus; /* the focus object */
 public cursor; /* the field under the cursor (FIELD_*) */
 /* The date and time being set; all -1 when the cross cancelled. */
-public year; /* the date and time; all -1 when the cross cancels */
+public year; /* YEAR_MIN to YEAR_MAX */
 public month; /* 1 to 12 */
 public day; /* 1 to 31 */
 public hour; /* 0 to 23 */
@@ -288,6 +288,7 @@ normalize_date_time(step)
     {
         hour = 23;
     }
+    /* NOTE: bug: month may be 13 or 0 here, taken as 30 days: from December to January or back the 31st is lost */
     if (day > get_days_in_month())
     {
         if (cursor != g_date_order[2])
@@ -612,6 +613,7 @@ blink_arrow(index)
     }
 }
 
+/* Fades a blinking arrow back in when it has faded out. */
 update_arrow_blinks()
 {
     for (new i; i < 2; i++)

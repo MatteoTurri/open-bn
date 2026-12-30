@@ -36,7 +36,7 @@ stock get_wnd_var_str2(name[], value[], maxlen)
     return 1;
 }
 
-/* Same as start_image_decode. */
+/* Same as start_image_decode of text.inc. */
 stock start_image_decode2(url[])
 {
     return imgDecStart(url, 0, 0, -1, 100, 0);
@@ -51,4 +51,3 @@ stock finish_image_decode()
 {
     return wait_image_decode();
 }
-

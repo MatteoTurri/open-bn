@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/textarea.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A read-only text box with a scroll bar: the message of its "msg" element (or of its argument "msg"),
- * scrolled a line at a time by the focus messages UP and "DOWN".
+ * A read-only text box with a scroll bar: the message of its msg element (or of its argument "msg"),
+ * scrolled a line at a time by the focus messages "UP" and "DOWN".
  */
 
 #include <core>
@@ -13,10 +13,10 @@
 
 #include <float>
 
-public root; /* the element whose "msg" child holds the text, or 0 */
-public manager; /* told "FOCS" "RTRN" after each focus message */
+public root; /* the element whose msg child holds the text, or 0 */
+public manager; /* told "FOCS" ("RTRN") after each focus message */
 public focus; /* unused, but part of the layout */
-public padhelp; /* the pad help buttons (PADHELP_* bits) */
+public padhelp; /* unused, but part of the layout */
 public Float:width = 400.0;  /* in pixels */
 public Float:height = 260.0; /* in pixels */
 new g_text;
@@ -160,7 +160,7 @@ main()
         new msg;
         new a;
         new Float:b;
-        /* "FADE" (alpha, duration); "FOCS" (direction): "UP" or "DOWN" */
+        /* "FADE" (alpha, duration); "FOCS" (direction): "UP" or "DOWN". */
         if (RecvMessage(msg, a, b))
         {
             if (msg == TAG("FADE"))

@@ -1,5 +1,5 @@
 /*
- * The format of a save device through the edclient server, behind a dialog.
+ * The format of a memory card for the ID of edclient, behind a dialog.
  */
 
 /* Formats the memory card device behind the dialog dialog_id; returns 1 when done, with the result in status. */
@@ -32,4 +32,3 @@ stock run_eds_format(focus_obj, device, dialog_id[], &status)
     }
     return ok;
 }
-

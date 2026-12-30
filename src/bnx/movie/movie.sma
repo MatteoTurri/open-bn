@@ -130,7 +130,7 @@ get_screen_size3(&Float:screen_w, &Float:screen_h)
 
 #include "layout.inc"
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -274,8 +274,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -289,8 +288,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -419,7 +418,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -632,7 +631,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -803,7 +805,7 @@ set_box_title(text[])
     set_box_header(0, text);
 }
 
-/* Shows text, the position of the save in the album, in the footer of the box. */
+/* Shows text, the position of the selected item in the album, in the footer of the box. */
 set_box_counter(text[])
 {
     set_box_footer(text);
@@ -873,11 +875,9 @@ create_captions(shadow)
         g_caption_x2 = 0.546875 * screen_w;
         g_caption_y2 = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -938,7 +938,7 @@ set_caption_pos2(Float:x, Float:y)
     g_caption_y2 = y;
 }
 
-/* Loads the page of "LINK" link_id, or the built-in top menu, with args. */
+/* Loads the page of the LINK link_id, or the built-in top menu, with args. */
 load_page(link_id[], args[])
 {
     if (!strcmp(link_id, "top"))
@@ -973,7 +973,7 @@ apply_rot13_2(text[])
 /* Same as encode_base64 of misc.inc. */
 encode_base64_2(data[], len, out[], out_max)
 {
-    out_max = out_max * 4;
+    out_max = out_max * 4; /* redundant as written */
     new out_len;
     for (new i; i < len; i = i + 3)
     {
@@ -1037,12 +1037,12 @@ get_base64_char2(value)
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog2(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture2("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -1119,7 +1119,7 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -1130,54 +1130,54 @@ run_edit_dialog2(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -1265,9 +1265,10 @@ restore_pad_help2()
 }
 
 /*
- * Adds an album (a favorite album for ALBUM_FAVORITE) named name, or the first free "<new album>N", asked with the
- * software keyboard if ask_name; an album gets a folder of pfs:/__contents/contents/video named by its date. Sets
- * the window variables title, uri and album_id; returns 0 or ADD_ALBUM_*.
+ * Adds an album named name, or the first free "<new album>N" if it is empty; for ALBUM_FAVORITE a favorite album
+ * named by the first free "<favorites>N". With ask_name the software keyboard edits the name. An album gets a folder
+ * of pfs:/__contents/contents/video named by its date. Sets the window variables title, uri and album_id; returns 0
+ * or ADD_ALBUM_*.
  */
 add_album(album_mode, ask_name, name[])
 {
@@ -1317,8 +1318,7 @@ add_album(album_mode, ask_name, name[])
         get_tag_attr("TEXT", "msgmovie_favalbum", "value", g_text, 64);
     }
     err20007();
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         datGetData(i, COL_TITLE, g_title, 64);
         err20008(g_title);
@@ -1327,8 +1327,7 @@ add_album(album_mode, ask_name, name[])
             sleep;
         }
     }
-    i = 0;
-    for (; i < MAX_ITEMS; i++)
+    for (i = 0; i < MAX_ITEMS; i++)
     {
         g_album_name = "";
         if (ALBUM_FAVORITE != album_mode)
@@ -1457,8 +1456,7 @@ write_current_channel(channel[])
         avalSet("ChannelCategory", "GROUP-TOPMENU");
     }
     avalSet("CurrentCh", channel);
-    tries = 0;
-    for (; tries < 3; tries++)
+    for (tries = 0; tries < 3; tries++)
     {
         ret = avalWriteFile();
         if (ret >= 0)
@@ -1472,14 +1470,14 @@ write_current_channel(channel[])
 new Float:g_screen_w;
 new Float:g_screen_h;
 public camera_focus; /* the point the camera looks at */
-public camera_uptgt; /* unused, but part of the layout */
+public camera_uptgt; /* an object above the center; nothing looks at it */
 public focus_glowfly; /* the focus object */
 new g_active; /* g_mode_buttons or g_album: the one that takes the pad */
 new g_mode_buttons;
 new g_album;
 new g_default_icon;
 new g_album_icon;
-new g_next_link[256]; /* the page to leave for: a "LINK" id or "top" */
+new g_next_link[256]; /* the page to leave for: a LINK id or "top" */
 new g_next_args[256];
 new g_args[128];
 new g_quit;
@@ -1502,7 +1500,7 @@ new g_attr[4];
 new g_player_url[256]; /* the URL of the movie player page */
 new g_album_folder[256];
 new g_fav_album_id[64];
-new g_album_select; /* the selected album, kept across the pages in the aval file; -1 for none */
+new g_album_select; /* the selected album, kept across the pages in the aval variables; -1 for none */
 new g_sort_order; /* SORT_* */
 new g_sql2[128];
 
@@ -1649,7 +1647,7 @@ init_page()
     {
         datGetData(0, COL_CONTENT_TYPE, g_sql2, 128);
         g_sort_order = atoi(g_sql2);
-        if (g_sort_order < 0 || g_sort_order > 1)
+        if (g_sort_order < SORT_NEWEST || g_sort_order > SORT_OLDEST)
         {
             g_sort_order = SORT_NEWEST;
         }
@@ -1785,7 +1783,7 @@ go_back()
     }
 }
 
-/* The cross goes back to the page before. */
+/* The cross goes back: from the album to the radio buttons, from them to the top page. */
 on_push(button)
 {
     if (button == TAG("RDWN"))
@@ -1795,7 +1793,7 @@ on_push(button)
     }
 }
 
-/* Reloads the disc album when the disc changes, leaving it if there is no disc any more. */
+/* Reloads the disc album when the disc changes, leaving it when there is no disc or one is being detected. */
 on_disc_change(type)
 {
     g_disc_type = type;
@@ -1929,7 +1927,7 @@ on_buttons_push(button)
                 1.0);
         fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
         show_caption2(_, _, 0.0, 400.0, 0.0);
-        slide_camera(1);
+        slide_camera(MENU_SIDE_RIGHT);
         wait_ms(floatround(750.0, 0));
         new changed;
         new result;
@@ -2052,7 +2050,7 @@ on_album_push(button)
             if (ALBUM_COLLECTION == g_album_mode)
             {
                 new select = GetPubVar(g_album, "select");
-                new type_text[8];
+                new type_text[8]; /* unused, but part of the layout */
                 datGetData(select, COL_CONTENT_TYPE, type_text, 8);
                 datGetData(select, COL_URI, g_album_folder, 256);
                 datGetData(select, COL_ALBUM_NAME, g_album_title, 256);
@@ -2067,7 +2065,7 @@ on_album_push(button)
             else if (g_album_mode == ALBUM_FAVORITE)
             {
                 new select = GetPubVar(g_album, "select");
-                new type_text[8];
+                new type_text[8]; /* unused, but part of the layout */
                 datGetData(select, COL_CONTENT_TYPE, type_text, 8);
                 datGetData(select, COL_ALBUM_ID, g_fav_album_id, 64);
                 datGetData(select, COL_ALBUM_NAME, g_album_title, 256);
@@ -2136,7 +2134,7 @@ on_album_push(button)
             AnimMoveHermite(g_focus_box, 0.7625 * g_screen_w - 300.0, 0.5 * g_screen_h, 0.0, 750.0, 0.0,
                     ANIM_FUNC_EXPONENT, 1.0);
             fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
-            slide_camera(1);
+            slide_camera(MENU_SIDE_RIGHT);
             wait_ms(floatround(750.0, 0));
             new changed;
             new result;
@@ -2149,6 +2147,7 @@ on_album_push(button)
                 }
                 changed = changed | run_album_option(result);
                 SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
+                /* NOTE: bug: after a rename changed is 3 here, and the menu stays open on the deleted album */
                 if (changed == OPTION_CHANGED)
                 {
                     break;
@@ -2201,7 +2200,7 @@ on_album_push(button)
             AnimMoveHermite(g_focus_box, 0.7625 * g_screen_w - 300.0, 0.5 * g_screen_h, 0.0, 750.0, 0.0,
                     ANIM_FUNC_EXPONENT, 1.0);
             fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
-            slide_camera(1);
+            slide_camera(MENU_SIDE_RIGHT);
             wait_ms(floatround(750.0, 0));
             new changed;
             new result;
@@ -2372,7 +2371,6 @@ run_album_option(result)
                     if (0 != show_information())
                     {
                         new title[32];
-                        /* NOTE: bug: title has 32 cells, avalGetValue may fill 128 */
                         avalGetValue("TitleName", 0, title, 128);
                         set_box_header(0, title);
                         return OPTION_RENAMED;
@@ -2390,7 +2388,6 @@ run_album_option(result)
                     if (0 != show_information())
                     {
                         new title[32];
-                        /* NOTE: bug: title has 32 cells, avalGetValue may fill 128 */
                         avalGetValue("TitleName", 0, title, 128);
                         set_box_header(0, title);
                         return OPTION_RENAMED;
@@ -2473,7 +2470,7 @@ add_album_to_favorites()
     new dialog = CreateNull(Disp2D(0));
     SetPos(dialog, 320.0, 224.0, 0.0, 0);
     new select = GetPubVar(g_album, "select");
-    datGetData(select, COL_ALBUM_ID, g_fav_album_id, 64);
+    datGetData(select, COL_ALBUM_ID, g_fav_album_id, 64); /* redundant as written */
     datGetData(select, COL_URI, g_fav_album_id, 64);
     sprintf(g_script_args, "album_mode = %d ; uri = %s", g_album_mode, g_fav_album_id);
     AttachScript(dialog, "addfav_album", "movie_dialog", g_script_args);
@@ -2611,7 +2608,7 @@ create_album(count, select)
     return album;
 }
 
-/* Replaces album with the one of mode, item select selected; returns its number of items, negative on an error. */
+/* Replaces album with the one of mode, item select selected; returns its number of items, -1 if it was cancelled. */
 load_album(&album, mode, select)
 {
     SetSystemParam(SYS_PADHELP, 0);
@@ -2636,7 +2633,7 @@ load_album(&album, mode, select)
         new text[64];
         get_tag_attr("TEXT", "msgmovie_hdd_reading", "value", text, 64);
         show_caption2(text, _, 1.0, 400.0, 0.0);
-        wait_ms(400.0);
+        wait_ms(400.0); /* NOTE: bug: the bits of the float overflow in wait_ms, which does not wait at all */
     }
     new count = query_album(mode);
     while (ANIM_DONE != AnimGetState(Self(), ANIM_TIMER))
@@ -2715,7 +2712,7 @@ show_album_error(count)
     new line2[32] = {0};
     if (ALBUM_COLLECTION == g_album_mode || g_album_mode == ALBUM_FAVORITE)
     {
-        if (0 == count)
+        if (0 == count) /* redundant as written */
         {
             get_tag_attr("TEXT", "msgmovie_hdd_none", "value", line1, 32);
         }
@@ -2737,7 +2734,7 @@ show_album_error(count)
         get_tag_attr("TEXT", "msgmovie_dvd_notplay", "value", line1, 32);
     }
     set_caption_pos2(0.546875 * g_screen_w, 0.5 * g_screen_h);
-    if (strlen(line2) > 0)
+    if (strlen(line2) > 0) /* redundant as written */
     {
         show_caption2(line1, line2, 1.0, 400.0, 0.0);
     }
@@ -2907,10 +2904,10 @@ dim_album()
     SendMessage(g_album, TAG("FADE"), 0.25, 400.0, 0, 0);
 }
 
-/* Moves the camera to the left (dir 0) or to the right for a menu. */
+/* Moves the camera to the left or to the right (dir: MENU_SIDE_*) for a menu. */
 slide_camera(dir)
 {
-    if (0 == dir)
+    if (MENU_SIDE_LEFT == dir)
     {
         AnimMoveHermite(Camera(0), -280.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, -280.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
@@ -2953,7 +2950,7 @@ public camera_main()
     }
 }
 
-/* Returns the disc type, CDVD_DETECTING_* as CDVD_DETECTING and all but the DVD video types as CDVD_ILLEGAL. */
+/* Returns the disc type: CDVD_DETECTING_* as CDVD_DETECTING, and a disc that is not a DVD video as CDVD_ILLEGAL. */
 get_disc_type()
 {
     new type = GetSystemParam(SYS_CDVD_TYPE);
@@ -3038,11 +3035,11 @@ Float:get_node_x(node)
 /* Returns the y of node of the album curve: 0. */
 Float:get_node_y(node)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     return 0.0 * n;
 }
 
-/* Returns the z of node of the album curve: -400 per node, -380 per node before the selected one. */
+/* Returns the z of node of the album curve: -400 for each node after the selected one, 380 for each before it. */
 Float:get_node_z(node)
 {
     new Float:n = float(node);
@@ -3108,7 +3105,7 @@ fill_menu_item(side, mode, index, group[], label[])
 /* Shows msg in a dialog and waits until it is closed; ok is not used. */
 show_message(msg[], ok[])
 {
-    sprintf(g_script_args, "msg=%s;ok=%s", msg, ok);
+    sprintf(g_script_args, "msg=%s;ok=%s", msg, ok); /* redundant as written */
     sprintf(g_script_args, "msg=%s", msg);
     new dialog = CreateNull(Disp2D(0));
     SetPos(dialog, 320.0, 224.0, 0.0, 0);
@@ -3123,7 +3120,7 @@ show_message(msg[], ok[])
     return;
 }
 
-/* Shows msg for life ms. */
+/* Shows msg in a confirm_moment, which stays on the screen and does not use life. */
 show_moment(msg[], life)
 {
     sprintf(g_script_args, "msg=%s", msg);
@@ -3142,10 +3139,10 @@ show_moment(msg[], life)
 /* Reboots into the DVD video in the drive, after a warning; returns if there is none. */
 boot_dvd_video()
 {
-    new keys[2][16];
+    new plain[2][16]; /* the arguments of the reboot: the DES keys, the boot command */
     new encoded[2][64];
     new len;
-    new data[256];
+    new cipher[256];
     new i;
     g_disc_type = get_disc_type();
     if (CDVD_DVD_VIDEO != g_disc_type)
@@ -3162,18 +3159,18 @@ boot_dvd_video()
     get_tag_attr("TEXT", "msgmovie_warn_console_disctray", "value", g_line4, 32);
     sprintf(g_msg, "%s\n%s\n\n%s\n%s", g_line1, g_line2, g_line3, g_line4);
     show_moment(g_msg, 5000);
-    err10019(keys[0]);
-    encode_base64_2(keys[0], 16, encoded[0], 64);
+    err10019(plain[0]);
+    encode_base64_2(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 2;
-    keys[1] = "BootDvdVideo";
-    i = 1;
-    for (; i < count; i++)
+    plain[1] = "BootDvdVideo";
+    for (i = 1; i < count; i++)
     {
-        len = err10021(keys[i], data);
-        encode_base64_2(data, len, encoded[i], 64);
+        len = err10021(plain[i], cipher);
+        encode_base64_2(cipher, len, encoded[i], 64);
         apply_rot13_2(encoded[i]);
     }
+    /* Argument 0 has the keys in Base64, the others are encrypted with them, in Base64 and ROT13. */
     err10022(0, encoded[0]);
     err10022(1, encoded[1]);
     save_album_state();
@@ -3197,7 +3194,7 @@ check_cancel()
     return 0;
 }
 
-/* Records the album and the selected album in the aval file for the next visit. */
+/* Records the album and the selected album in the aval variables for the next visit. */
 save_album_state()
 {
     new value[4];

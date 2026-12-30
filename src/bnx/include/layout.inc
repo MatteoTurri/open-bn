@@ -92,7 +92,7 @@ stock get_list_title_pos(side, count, has_title, &Float:x, &Float:y)
     return 0;
 }
 
-/* Gets the position of the items of a list, half a row lower with a title. */
+/* Gets the position of the items of a list, lower by half the height of the title if there is one. */
 stock get_list_body_pos(side, count, has_title, &Float:x, &Float:y)
 {
     new count_copy = count; /* redundant as written */
@@ -220,8 +220,7 @@ stock load_image_resources()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -280,4 +279,3 @@ stock load_image_resources()
         }
     }
 }
-

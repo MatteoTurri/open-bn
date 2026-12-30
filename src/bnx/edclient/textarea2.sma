@@ -30,7 +30,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
 #include "background.inc"
 
 public g_objManager; /* the page: gets "PUSH" for circle and cross, "FOCS" for right and left */
-public g_objFocus; /* the focus object, moved onto the box */
+public g_objFocus; /* the focus object, hidden while the box has the focus */
 public g_iFontSize = 15; /* the font size of the text, in pixels ("FSIZ") */
 public g_iWidth; /* in pixels */
 public g_iHeight; /* in pixels */
@@ -114,7 +114,7 @@ Update()
     {
         if (g_iTopLine < g_iLineCount - g_iPageLines)
         {
-            /* redundant as written */
+            /* The condition is always true here. */
             g_iTopLine = g_iTopLine < g_iLineCount - g_iPageLines ? ++g_iTopLine : g_iTopLine;
             SetOptionI(g_objText, TAG("SCLY"), 1);
             UpdateScrollBar();
@@ -128,7 +128,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" gives the box the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" gives the box the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -155,7 +155,7 @@ ProcessMessages()
     }
 }
 
-/* "FOUT" takes the focus away; any other dir gives it to the box. */
+/* "FOUT" takes the focus away; any other dir gives it to the box and hides the focus object. */
 HandleFocus(dir)
 {
     if (dir == TAG("FOUT"))

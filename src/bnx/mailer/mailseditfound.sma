@@ -158,10 +158,10 @@ FindItemIndex(node, id[])
 
 #include "focus.inc"
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
-public g_setchk; /* set by "ACT" "SCHK": 1 if a setting other than the name is empty */
+public g_setchk; /* set by "ACT" ("SCHK"): 1 if a setting other than the name is empty */
 public g_iSetMenu; /* the selected item */
 public g_chkskb; /* 1: the circle button is taken here, where every item is edited with mailsetskb */
 new g_objTitle;
@@ -282,7 +282,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -318,8 +318,8 @@ main()
         new what;
         new arg;
         /*
-         * "FOCS" IN/OUT, "FADE" IN/OUT/DIM, "ACT" "SCHK" (check the settings); then "FNIS"/"FNIB" from mailsetskb with
-         * the edited text.
+         * "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM), "ACT" ("SCHK"), which checks the settings; then "FNIS"/"FNIB" from
+         * mailsetskb with the edited text.
          */
         while (RecvMessage(msg, what, arg))
         {
@@ -410,7 +410,7 @@ FadeDim()
     FadeItems(g_flDimAlpha, float(400), 0.0);
 }
 
-/* Gives the list the pad and the pad help, or takes them away with the focus. */
+/* Gives the list the pad and its pad help, or takes the pad and the focus away. */
 SetActive(active)
 {
     if (active)
@@ -472,7 +472,7 @@ EditItem(index)
     SendMessageStr(g_objKeyboard, TAG("INIT"), g_szValues[index]);
 }
 
-/* Ends the edit of setting index: on ok stores text in the preferences and restarts the mailer. */
+/* Ends the edit of setting index: on ok stores text in the preferences and saves them. */
 FinishEdit(index, text[], ok)
 {
     if (ok)

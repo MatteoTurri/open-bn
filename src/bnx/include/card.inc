@@ -11,8 +11,7 @@ stock is_valid_card_number(number[])
     {
         return 0;
     }
-    i = 0;
-    for (; number{i}; i++)
+    for (i = 0; number{i}; i++)
     {
         c = number{i};
         if (!(c >= '0' && c <= '9'))
@@ -36,12 +35,12 @@ stock is_valid_security_code(code[])
 }
 
 /*
- * Returns whether a save device (bit 0x8000 aside) can be used: the hard disk (0) always, memory card 1 or 2 when
+ * Returns whether a save device (EDS_SAVE_REPLACE aside) can be used: the hard disk (0) always, memory card 1 or 2 when
  * status, the result of edsClientPoll, has a PS2 memory card in its slot.
  */
 stock is_device_ready(device, status)
 {
-    device = device & ~0x8000;
+    device = device & ~EDS_SAVE_REPLACE;
     if (0 == device)
     {
         return 1;
@@ -62,4 +61,3 @@ stock is_device_ready(device, status)
     }
     return 0;
 }
-

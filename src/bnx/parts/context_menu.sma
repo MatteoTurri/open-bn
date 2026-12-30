@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/parts/context_menu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A menu of the "TEXT" tags of an XML group (argument "xml_group") on a turning drum: an item object runs
+ * A menu of the TEXT tags of an XML group (argument "xml_group") on a turning drum: an item object runs
  * "item_main" of the argument "item_script" for the rows near the selection only. Up and down select, the circle
  * chooses and the cross cancels; the choice is left in select.
  */
@@ -22,8 +22,8 @@ forward Float:get_item_alpha(Float:offset);
 #include "text.inc"
 
 public select; /* the selected row; -1 when cancelled */
-new g_rows_above = 4; /* rows kept above and below the selected one */
-new g_rows_below = 4;
+new g_rows_above = 4; /* rows kept above the selected one */
+new g_rows_below = 4; /* rows kept from the selected one down */
 
 /* Frames after a move during which a repeat in the other direction is ignored. */
 get_repeat_pause()
@@ -117,7 +117,7 @@ public context_menu_main()
                     new script[256];
                     GetArg("item_script", script, 256);
                     new args[256];
-                    /* NOTE: bug: the script name as the group */
+                    /* NOTE: bug: the script name is passed as the group */
                     sprintf(args, "xml_group = %s ; index = %d", script, index);
                     AttachScript(item, "item_main", script, args);
                 }
@@ -158,7 +158,7 @@ public context_menu_main()
                     new script[256];
                     GetArg("item_script", script, 256);
                     new args[256];
-                    /* NOTE: bug: the script name as the group */
+                    /* NOTE: bug: the script name is passed as the group */
                     sprintf(args, "xml_group = %s ; index = %d", script, index);
                     AttachScript(item, "item_main", script, args);
                 }
@@ -179,7 +179,7 @@ public context_menu_main()
                     new script[256];
                     GetArg("item_script", script, 256);
                     new args[256];
-                    /* NOTE: bug: the script name as the group */
+                    /* NOTE: bug: the script name is passed as the group */
                     sprintf(args, "xml_group = %s ; index = %d", script, index);
                     AttachScript(item, "item_main", script, args);
                 }

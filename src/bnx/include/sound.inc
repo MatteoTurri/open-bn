@@ -40,4 +40,3 @@ stock wait_se_load()
     }
     return 0;
 }
-

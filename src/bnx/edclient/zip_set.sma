@@ -24,7 +24,7 @@ enum
 const ARROW_UP = 0;   /* above the digit */
 const ARROW_DOWN = 1; /* below the digit */
 
-/* Values of g_iArrowBlinks: an arrow blinks when the digit moves away from its end. */
+/* Values of g_iArrowBlinks: an arrow blinks when the digit moves its way without reaching the end. */
 enum
 {
     BLINK_NONE,
@@ -115,8 +115,7 @@ Init()
     }
     if (strlen(g_szText) == 7)
     {
-        i = 0;
-        for (; i < 7; i++)
+        for (i = 0; i < 7; i++)
         {
             text{0} = g_szText{i};
             text{1} = 0;
@@ -125,8 +124,7 @@ Init()
     }
     SetLocalScale(Self(), float(g_iFontSize * 7) + g_flInterval, float(g_iFontSize), 1.0);
     x = -1.0 * (0.5 * (float(g_iFontSize * 5) + g_flInterval + float(g_iFontSize)));
-    i = 0;
-    for (; i < 7; i++)
+    for (i = 0; i < 7; i++)
     {
         sprintf(text, "%d", g_iDigits[i]);
         g_objDigits[i] = CreateDigitLabel(Self(), x, 0.0, text);
@@ -274,6 +272,7 @@ Update()
             {
                 if (g_iCursor < 6)
                 {
+                    /* NOTE: bug: an arrow that is blinking comes back even if the new digit is at its end */
                     g_iCursor++;
                     send_label_focus2(g_objFocus, g_objDigits[g_iCursor], 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
                     new Float:x;
@@ -384,7 +383,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the code the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the code the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))

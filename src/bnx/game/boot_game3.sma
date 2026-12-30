@@ -53,7 +53,7 @@ new g_line3[32];
 new g_line4[32];
 new g_line5[32];
 
-/* Like show_message, without the focus and the pad help. */
+/* Like show_message of game.sma, but gives the dialog no focus object. */
 show_message_nofocus(msg[])
 {
     sprintf(g_dialog_args, "msg=%s", msg);
@@ -69,7 +69,7 @@ show_message_nofocus(msg[])
     Destroy(dialog);
 }
 
-/* Shows msg until its dialog closes by itself. */
+/* Shows msg in a confirm_moment, which stays on the screen. */
 show_moment(msg[])
 {
     sprintf(g_dialog_args, "msg=%s", msg);
@@ -125,7 +125,7 @@ ask_yes_no_notice(msg[], yes[], no[], focus)
  */
 boot_game_disc(path[], boot[])
 {
-    new plain[4][32];
+    new plain[4][32]; /* the arguments of the reboot: the DES keys, the boot command, the boot path, path */
     new encoded[4][64];
     new len;
     new cipher[256];
@@ -261,13 +261,13 @@ boot_game_disc(path[], boot[])
     encode_base64(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 4;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);
         apply_rot13(encoded[i]);
     }
+    /* Argument 0 has the keys in Base64, the others are encrypted with them, in Base64 and ROT13. */
     err10022(0, encoded[0]);
     err10022(1, encoded[1]);
     err10022(2, encoded[2]);
@@ -280,7 +280,7 @@ boot_game_disc(path[], boot[])
 /* Starts what the SYSTEM.CNF of the partition boots; returns a negative value if it cannot. */
 boot_partition(partition[])
 {
-    new plain[3][32];
+    new plain[3][32]; /* the arguments of the reboot: the DES keys, the boot command, the boot path */
     new encoded[3][64];
     new buffer[64];
     new len;
@@ -339,8 +339,7 @@ boot_partition(partition[])
     encode_base64(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 3;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], buffer);
         encode_base64(buffer, len, encoded[i], 64);

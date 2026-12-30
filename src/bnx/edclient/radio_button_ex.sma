@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/radio_button_ex.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A row of choices of an edclient page, one for each "data" child of its parts element, with a mark on the
+ * A row of choices of an edclient page, one for each data child of its parts element, with a mark on the
  * selected one. Circle starts a choice with left and right; circle again tells the manager "CHNG".
  */
 
@@ -59,7 +59,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
 
 public g_objManager; /* the page: gets "CHNG" with the choice, "PUSH" for cross, "FOCS" when the focus leaves */
 public g_objFocus; /* the focus object, moved onto the row or the choice */
-public g_tagParts; /* the element of the row: "fontsize", "interval", a "data" child with a "text_id" per choice */
+public g_tagParts; /* the element of the row: "fontsize", "interval", a data child with a "text_id" per choice */
 public g_iCurrent; /* the choice selected first */
 new g_bActive; /* the row has the focus and takes the pad */
 new g_iMode;
@@ -103,8 +103,7 @@ Init()
         g_flInterval = atof(value);
     }
     g_iCount = 0;
-    node = domFirstChild(g_tagParts, "");
-    for (; node; node = domNext(node, ""))
+    for (node = domFirstChild(g_tagParts, ""); node; node = domNext(node, ""))
     {
         domGetTagName(node, value, 64);
         if (0 != strcmp("data", value))
@@ -191,7 +190,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the row the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the row the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -273,7 +272,7 @@ UpdateNavigate()
     }
 }
 
-/* Circle confirms the choice and moves the mark, cross gives up the choice. */
+/* Circle confirms the choice and moves the mark; cross gives it up. */
 UpdateChoose()
 {
     if (g_iPressed & PAD_CIRCLE)
@@ -296,7 +295,7 @@ UpdateChoose()
     {
         g_iMode = MODE_NAVIGATE;
         send_focus(g_objFocus, g_objRow, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
-        play_se(ED_SE_CANCEL);
+        play_se(ED_SE_CANCEL); /* NOTE: bug: g_iSelected stays on the choice given up, where the next circle starts */
     }
     else if (g_iRepeated & PAD_RIGHT)
     {

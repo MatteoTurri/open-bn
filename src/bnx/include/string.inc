@@ -8,7 +8,7 @@
 new Float:g_screen_width3;
 new Float:g_screen_height3;
 new Float:g_screen_depth3;
-/* Same as get_screen_size, with globals of its own. */
+/* Same as get_screen_size of text.inc, with globals of its own. */
 stock get_screen_size3(&Float:screen_w, &Float:screen_h)
 {
     GetScreen(Camera(0), g_screen_width3, g_screen_height3, g_screen_depth3);
@@ -61,7 +61,7 @@ stock find_last_nocase(str[], sub[])
 new Float:g_screen_width4;
 new Float:g_screen_height4;
 new Float:g_screen_depth4;
-/* Same as get_screen_size, with globals of its own. */
+/* Same as get_screen_size of text.inc, with globals of its own. */
 stock get_screen_size4(&Float:screen_w, &Float:screen_h)
 {
     GetScreen(Camera(0), g_screen_width4, g_screen_height4, g_screen_depth4);
@@ -69,32 +69,30 @@ stock get_screen_size4(&Float:screen_w, &Float:screen_h)
     screen_h = g_screen_height4;
 }
 
-/* Copies src from start into dest (maxlen cells). */
+/* Copies src from start into dest (maxlen cells), without a terminator: dest must hold zeros. */
 stock copy_tail(dest[], src[], start, maxlen)
 {
     new i;
     new max_chars;
     new count = strlen(src) - start;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = src{i + start};
     }
     return;
 }
 
-/* Copies the extension of path, from its last dot, into dest. */
+/* Copies the extension of path, from its last dot, into dest, without a terminator: dest must hold zeros. */
 stock get_extension(dest[], path[], maxlen)
 {
     new count;
     new i;
     new max_chars;
-    new dot = find_last_nocase(path, ".");
+    new dot = find_last_nocase(path, "."); /* NOTE: bug: -1 without a dot: copies from the byte before path */
     count = strlen(path) - dot;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = path{i + dot};
     }
@@ -272,8 +270,8 @@ stock get_size_units(bytes, &unit, &whole, &fraction)
     return;
 }
 
-new g_guide_links[54][64]; /* by link number, from 1; 0 is not used */
-/* Fills g_guide_links with the names of the guide pages. */
+new g_guide_links[54][64]; /* unused, but part of the layout */
+/* Fills g_guide_links with the names of the guide pages, by link number, from 1. */
 stock init_guide_links()
 {
     g_guide_links[1] = "ln_bnguide";
@@ -331,7 +329,10 @@ stock init_guide_links()
     g_guide_links[53] = "ln_readme";
 }
 
-/* Returns the disc type, CDVD_DETECTING for the types being detected and CDVD_ILLEGAL for unknown ones. */
+/*
+ * Returns the disc type if it is none, a PS1 or a PS2 disc, CDVD_DETECTING while it is being detected and CDVD_ILLEGAL
+ * for any other, audio CDs and DVD-Video discs included.
+ */
 stock get_cdvd_type()
 {
     new type = GetSystemParam(SYS_CDVD_TYPE);
@@ -384,7 +385,7 @@ stock get_cdvd_type()
 new Float:g_screen_width5;
 new Float:g_screen_height5;
 new Float:g_screen_depth5;
-/* Same as get_screen_size, with globals of its own. */
+/* Same as get_screen_size of text.inc, with globals of its own. */
 stock get_screen_size5(&Float:screen_w, &Float:screen_h)
 {
     GetScreen(Camera(0), g_screen_width5, g_screen_height5, g_screen_depth5);
@@ -428,4 +429,3 @@ stock get_card_info(port, slot, &type, &free_blocks, &formatted, &status)
     }
     return 0;
 }
-

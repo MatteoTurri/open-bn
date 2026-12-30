@@ -18,7 +18,7 @@ const ATTR_SETTINGS = 256; /* the row that keeps the sort order, in content_type
 const SORT_NEWEST = 0; /* by install_date, newest first */
 const SORT_OLDEST = 1;
 
-/* The fields of datGetData for a row of sce_game (select *: the column number plus one). */
+/* The fields of datGetData for a row of sce_game (select *: the columns, counted from 1). */
 const COL_INST_SIZE = 3;         /* in megabytes */
 const COL_TITLE = 4;
 const COL_TITLE_ID = 5;

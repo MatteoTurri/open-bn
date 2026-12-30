@@ -128,7 +128,7 @@ new g_objSubject;
 new g_objDate;
 new g_objScrollBar;
 new g_iLineCount; /* the lines of the body, with the room past the last one */
-new g_iLineExtra;
+new g_iLineExtra; /* always 0 */
 new g_iScrollLine; /* the first line of the body shown */
 new g_iFolderTops[4]; /* the top and the line of each folder */
 new g_iFolderLines[4];
@@ -742,7 +742,7 @@ GetMsgPeerAddr(folder, index, addr[])
     }
 }
 
-/* The same, the name only. */
+/* Like GetMsgPeer, the name only. */
 GetMsgPeerName(folder, index, name[])
 {
     if (FOLDER_INBOX == folder)

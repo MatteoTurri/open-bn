@@ -59,7 +59,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -82,13 +82,13 @@ load_common_bg(link_id[], Float:fade_time)
 
 #include "focus.inc"
 
-/* Same as open_dialog. */
+/* Same as open_dialog of string.inc. */
 open_dialog3(args[])
 {
     new screen_w;
     new screen_h;
     new screen_d;
-    wndGetScreen(0, screen_w, screen_h, screen_d);
+    wndGetScreen(WND_SELF, screen_w, screen_h, screen_d);
     new dialog = CreateNull(Disp2D(0));
     SetPos(dialog, 0.5 * float(screen_w), 0.5 * float(screen_h), 0.0, 0);
     AttachScript(dialog, _, "dialog", args);
@@ -131,7 +131,7 @@ open_message(focus, msg[])
     return dialog;
 }
 
-/* Opens the dialog described by the "dialog" tag id, with the button select first. */
+/* Opens the dialog described by the dialog tag id, with the button select first. */
 open_id_dialog(focus, id[], cancelable, select)
 {
     new args[16];

@@ -2,7 +2,7 @@
  * /opt0/bn/script/movie/movie_dialog.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The dialogs of the movie pages, each a public function attached to an object of its own: create an album, move a
  * movie to another album, delete an album or a movie, add an album or a movie to a favorite album, show a title.
- * Each leaves in result whether the album changed.
+ * Each leaves in result whether the page has to reload its albums; adding to a favorite album always leaves 0.
  */
 
 #include <core>
@@ -14,8 +14,8 @@
 
 /* The errors of move_contents, addfav_album and addfav_contents (status), each with its message. */
 const STATUS_FAILED = -1;
-const STATUS_FULL = -2;     /* MAX_ITEMS movies or albums already */
-const STATUS_NO_ALBUM = -3; /* no album to move or add to */
+const STATUS_FULL = -2;  /* the album would hold more than MAX_ITEMS movies */
+const STATUS_EMPTY = -3; /* no album to move to, or no movie to add */
 
 /* As in text.inc. */
 const EDIT_MODE_USER_ID = 1;
@@ -208,8 +208,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -223,8 +222,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -353,7 +352,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -566,7 +565,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return menu_result;
 }
 
-/* Sets the group and id of the menu that menu_result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that menu_result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&menu_result, index, group[], id[])
 {
     if (menu_result == MENU_RETURN)
@@ -627,12 +629,12 @@ create_label_item(parent, label[])
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -709,7 +711,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -720,54 +722,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -855,9 +857,10 @@ restore_pad_help()
 }
 
 /*
- * Adds an album (a favorite album for ALBUM_FAVORITE) named name, or the first free "<new album>N", asked with the
- * software keyboard if ask_name; an album gets a folder of pfs:/__contents/contents/video named by its date. Sets
- * the window variables title, uri and album_id; returns 0 or ADD_ALBUM_*.
+ * Adds an album named name, or the first free "<new album>N" if it is empty; for ALBUM_FAVORITE a favorite album
+ * named by the first free "<favorites>N". With ask_name the software keyboard edits the name. An album gets a folder
+ * of pfs:/__contents/contents/video named by its date. Sets the window variables title, uri and album_id; returns 0
+ * or ADD_ALBUM_*.
  */
 add_album(album_mode, ask_name, name[])
 {
@@ -907,8 +910,7 @@ add_album(album_mode, ask_name, name[])
         get_tag_attr2("TEXT", "msgmovie_favalbum", "value", g_text, 64);
     }
     err20007();
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         datGetData(i, COL_TITLE, g_title, 64);
         err20008(g_title);
@@ -917,8 +919,7 @@ add_album(album_mode, ask_name, name[])
             sleep;
         }
     }
-    i = 0;
-    for (; i < MAX_ITEMS; i++)
+    for (i = 0; i < MAX_ITEMS; i++)
     {
         g_album_name = "";
         if (ALBUM_FAVORITE != album_mode)
@@ -1001,7 +1002,7 @@ add_album(album_mode, ask_name, name[])
     return 0;
 }
 
-public result; /* 1 when the album changed (an album added, a movie moved or deleted) */
+public result; /* 1 when the page has to reload its albums, or its movies */
 public focus; /* the focus object of the dialogs, set by the caller */
 public focus_glowfly; /* the focus object of the option menus */
 new g_dialog_args[128];
@@ -1075,7 +1076,7 @@ public create_album()
         album_mode = atoi(g_msg);
     }
     SetSystemParam(SYS_PADHELP, 0);
-    if (ALBUM_COLLECTION == album_mode || album_mode == ALBUM_DISC)
+    if (ALBUM_COLLECTION == album_mode || album_mode == ALBUM_DISC) /* redundant as written */
     {
         for (; ; )
         {
@@ -1152,7 +1153,7 @@ public create_album()
         get_tag_attr2("TEXT", "msgmovie_add_album_complete", "value", g_msg, 64);
         result = 1;
     }
-    else if (result == ADD_ALBUM_FAILED)
+    else if (result == ADD_ALBUM_FAILED) /* redundant as written */
     {
         get_tag_attr2("TEXT", "msgmovie_add_album_fail", "value", g_msg, 64);
         result = 0;
@@ -1233,7 +1234,7 @@ public move_contents()
     datClose();
     if (choice <= 0)
     {
-        status = STATUS_NO_ALBUM;
+        status = STATUS_EMPTY;
         goto show_result;
     }
     focus_glowfly = create_focus_plane2("focus");
@@ -1337,6 +1338,7 @@ public move_contents()
         SetPubVar(progress_win, "progress", percent / 2);
         sleep;
     }
+    /* NOTE: bug: file_status is not checked: after a failed move the rows get the new path all the same */
     sprintf(g_sql2,
             "update sce_movie set album_name = '%s', uri = '%s', create_date = '%s', album_id = '%s' where uri = '%s' and content_attr = %d",
             g_dest_album_name, g_uri, g_create_date, g_dest_album_id, g_src_uri, ATTR_MOVIE);
@@ -1399,7 +1401,7 @@ public move_contents()
     {
         get_tag_attr2("TEXT", "msgmovie_move_fail_max", "value", g_msg, 64);
     }
-    else if (status == STATUS_NO_ALBUM)
+    else if (status == STATUS_EMPTY)
     {
         get_tag_attr2("TEXT", "msgmovie_move_noalbum", "value", g_msg, 64);
     }
@@ -1524,6 +1526,7 @@ public delete_album()
             SetPubVar(progress_win, "progress", percent / 2);
             sleep;
         }
+        /* NOTE: bug: file_status is not checked: after a failed deletion the rows are deleted all the same */
     }
     sprintf(g_sql2, "delete from sce_movie where uri like '%s%s'", g_uri, "%");
     status = datSQLExec(g_sql2);
@@ -1685,6 +1688,7 @@ public delete_contents()
             SetPubVar(progress_win, "progress", percent / 2);
             sleep;
         }
+        /* NOTE: bug: file_status is not checked: after a failed deletion the rows are deleted all the same */
     }
     status = datOpen(DAT_DATABASE, g_db_name, DAT_ORDER_MTIME_DESC);
     if (0 != status)
@@ -1810,7 +1814,7 @@ public addfav_album()
     }
     if (datGetNum() <= 0)
     {
-        status = STATUS_NO_ALBUM;
+        status = STATUS_EMPTY;
         goto show_result;
     }
     focus_glowfly = create_focus_plane2("focus");
@@ -1878,8 +1882,7 @@ public addfav_album()
     AttachScript(progress_win, _, "progress_window", g_dialog_args);
     SetPubVar(progress_win, "manager", Self());
     SetPubVar(progress_win, "focus", focus);
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         sprintf(g_sql2, "select * from sce_movie where uri like '%s%s' and content_attr = %d", g_src_uri, "%",
                 ATTR_MOVIE);
@@ -1949,7 +1952,7 @@ public addfav_album()
     {
         get_tag_attr2("TEXT", "msgmovie_add_warn_filemax", "value", g_msg, 64);
     }
-    else if (status == STATUS_NO_ALBUM)
+    else if (status == STATUS_EMPTY)
     {
         get_tag_attr2("TEXT", "msgmovie_regmovie_empty", "value", g_msg, 64);
     }
@@ -2131,7 +2134,7 @@ public addfav_contents()
     return result;
 }
 
-/* Shows the argument title in a window until the cross is pressed. */
+/* Shows the argument title in a window until the cross is held. */
 public information_main()
 {
     result = 0;
@@ -2158,7 +2161,7 @@ public information_main()
         PadState(held, _, _, _, -1);
         sleep;
     }
-    while (0 == held & PAD_CROSS); /* until cross is pressed: & binds tighter than == */
+    while (0 == held & PAD_CROSS); /* & binds tighter than == */
     Destroy(label);
     Destroy(window);
     return result;
@@ -2230,7 +2233,7 @@ handle_menu_push(manager, side, &mode, index, button, title[], group[], id[])
 
 /*
  * Returns the number of items an option menu has besides those of its MENUGROUP: the favorite albums in
- * optmenu_favorite, the albums other than the one of the variable uri in optmenu_move.
+ * optmenu_favorite, the albums other than the one of the variable uri in optmenu_move; -1 on an error.
  */
 count_extra_items(side, menu_result, mode, title[], group[], id[], &selected)
 {
@@ -2274,9 +2277,9 @@ fill_menu_item(side, mode, index, group[], label[])
 {
     if (index >= 0)
     {
-        new len;
-        len = datGetData(index, COL_ALBUM_NAME, g_item_label, 64);
-        if (0 == len)
+        new status;
+        status = datGetData(index, COL_ALBUM_NAME, g_item_label, 64);
+        if (0 == status)
         {
             copy_string(label, g_item_label, 64);
         }

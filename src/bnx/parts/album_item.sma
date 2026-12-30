@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/album_item.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A cover item of a menu laid out along a curve: a texture its menu sends with TEX, or the image of the url it
- * sends with "DCDE", fitted in a 256-pixel square; the texture of TEX stays when the image cannot be shown.
+ * A cover item of a menu laid out along a curve: a texture its menu sends with "TEX", or the image of the url it
+ * sends with "DCDE", fitted in a 256-pixel square; the texture of "TEX" stays when the image cannot be shown.
  */
 
 #include <core>
@@ -21,7 +21,7 @@ enum
     COVER_DECODING,
     COVER_DECODING_TM2,
     COVER_DECODED,      /* shown once the old cover has faded out */
-    COVER_FAILED        /* empty url, or the image failed: the texture of TEX */
+    COVER_FAILED        /* empty url, or the image failed: the texture of "TEX" */
 };
 
 #include "scroll.inc"
@@ -110,7 +110,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -286,7 +286,7 @@ public album_item()
         new msg_tex;
         new Float:msg_aspect;
         new later;
-        /* TEX (texture, aspect, later): a cover to keep, shown at once unless later */
+        /* "TEX" (texture, aspect, later): a cover to keep, shown at once unless later. */
         while (FindMessage(TAG("TEX"), msg_tex, msg_aspect, later))
         {
             given_tex = msg_tex;
@@ -338,7 +338,7 @@ public album_item()
             {
                 if (tex)
                 {
-                    /* the old cover fades out, and "FADE" waits for the new one */
+                    /* The old cover fades out, and "FADE" waits for the new one. */
                     AnimColor(obj, 1.0, 1.0, 1.0, 0.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
                     g_update_mask = g_update_mask & ~UPDATE_FADE;
                 }
@@ -346,7 +346,7 @@ public album_item()
                 tex = imgTexID();
                 state = COVER_DECODED;
             }
-            else if (status == -1)
+            else if (status == IMG_FAILED)
             {
                 state = COVER_FAILED;
                 if (given_tex)

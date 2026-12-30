@@ -131,7 +131,7 @@ public g_manager; /* the mailer page: gets "SHWT" when the list is ready */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_blink; /* unused, but part of the layout */
-public g_bFocus; /* 0 while a dialog is open ("DLG" IN): the focus is not moved */
+public g_bFocus; /* 0 while a dialog is open, after "DLG" (IN): the focus is not moved */
 public g_iLine; /* the selected item */
 new g_objTitle;
 new g_objItems[2];
@@ -202,7 +202,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* the focus must move to the selected item */
+        /* The focus must move to the selected item. */
         static refocus;
         if (pressed & PAD_UP && g_iLine - 1 >= 0)
         {
@@ -224,7 +224,7 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM, "DLG" IN/OUT when a dialog opens and closes. */
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM), "DLG" (IN/OUT) when a dialog opens and closes. */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

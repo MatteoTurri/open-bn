@@ -2,7 +2,8 @@
  * /opt0/bn/script/game/game.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The game channel: two radio buttons choose the album of the games installed on the hard disk or the one of the
  * disc in the drive; the album shows their icons and a box with the title of the selected one. Circle starts the
- * game, triangle opens its option menu (add to the navigation menu, delete, information, manual, PS1 settings).
+ * game, triangle opens its option menu (add to the navigation menu, delete, information, manual) or, on the radio
+ * button of the disc, the PS1 settings.
  */
 
 #include <core>
@@ -94,16 +95,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -119,16 +118,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -179,7 +176,7 @@ new g_shadow_colors[4] = {0x5F000000, 0x5F000000, 0x5F000000, 0x5F000000}; /* th
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -323,8 +320,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -338,8 +334,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -468,7 +464,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -681,7 +677,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -846,7 +845,7 @@ set_box_title(text[])
     set_box_header(0, text);
 }
 
-/* Shows text, the position of the save in the album, in the footer of the box. */
+/* Shows text, the position of the selected item in the album, in the footer of the box. */
 set_box_counter(text[])
 {
     set_box_footer(text);
@@ -940,11 +939,9 @@ create_captions(shadow)
         g_caption_x2 = 0.546875 * screen_w;
         g_caption_y2 = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -1008,7 +1005,7 @@ set_caption_pos2(Float:x, Float:y)
     g_caption_y2 = y;
 }
 
-/* Loads the page of "LINK" link_id, or the built-in top menu with args for "top". */
+/* Loads the page of the LINK link_id, or the built-in top menu with args for "top". */
 load_page(link_id[], args[])
 {
     if (!strcmp(link_id, "top"))
@@ -1043,7 +1040,7 @@ apply_rot13_2(text[])
 /* Same as encode_base64 of misc.inc. */
 encode_base64_2(data[], len, out[], out_max)
 {
-    out_max = out_max * 4;
+    out_max = out_max * 4; /* redundant as written */
     new out_len;
     for (new i; i < len; i = i + 3)
     {
@@ -1119,8 +1116,7 @@ write_current_channel(channel[])
         avalSet("ChannelCategory", "GROUP-TOPMENU");
     }
     avalSet("CurrentCh", channel);
-    tries = 0;
-    for (; tries < 3; tries++)
+    for (tries = 0; tries < 3; tries++)
     {
         ret = avalWriteFile();
         if (ret >= 0)
@@ -1134,14 +1130,14 @@ write_current_channel(channel[])
 new Float:g_screen_w;
 new Float:g_screen_h;
 public camera_focus; /* the point the camera looks at */
-public camera_uptgt; /* unused, but part of the layout */
+public camera_uptgt; /* an object above the center; nothing looks at it */
 public focus_glowfly; /* the focus object */
 new g_active; /* g_mode_buttons or g_album: the one that takes the pad */
 new g_mode_buttons;
 new g_album;
 new g_default_icon;
 new g_broken_icon;
-new g_next_link[64]; /* the page to leave for: a "LINK" id or "top" */
+new g_next_link[64]; /* the page to leave for: a LINK id or "top" */
 new g_next_args[64];
 new g_quit;
 new g_disc_type; /* CDVD_* */
@@ -1156,13 +1152,13 @@ new g_line1[32];
 new g_line2[32];
 new g_line3[32];
 new g_line4[32];
-new g_album_busy = 1; /* the album is moving: circle and triangle wait */
+new g_album_busy = 1; /* the album is moving: circle and triangle do nothing */
 new g_sort_order; /* SORT_* */
 new g_sql[128];
 new g_ps1_disc_speed; /* DISC_SPEED_* */
 new g_ps1_texture_mapping; /* TEXTURE_* */
-new g_album_select; /* the selected game, kept across the pages in the aval file; -1 for none */
-new g_import_count; /* the import of the games has run this many times */
+new g_album_select; /* the selected game, kept across the pages in the aval variables; -1 for none */
+new g_import_count; /* 1 once an import of the games has ended: the next ones cannot be cancelled */
 
 main()
 {
@@ -1368,7 +1364,7 @@ go_back()
     }
 }
 
-/* The cross goes back to the page before. */
+/* The cross goes back: from the album to the radio buttons, from them to the top page. */
 on_push(button)
 {
     if (button == TAG("RDWN"))
@@ -1378,7 +1374,7 @@ on_push(button)
     }
 }
 
-/* Reloads the disc album when the disc changes, leaving it if there is no disc any more. */
+/* Reloads the disc album when the disc changes, leaving it when there is no disc or one is being detected. */
 on_disc_change(type)
 {
     g_disc_type = type;
@@ -1481,7 +1477,7 @@ on_buttons_focus(direction)
     SendMessage(g_active, TAG("FOCS"), TAG("RTRN"), 0, 0, 0);
 }
 
-/* Triangle on the disc album with a PS1 disc in the drive opens the PS1 settings. */
+/* Triangle on the radio button of the disc, with a PS1 disc in the drive, opens the PS1 settings. */
 on_buttons_push(button)
 {
     new cursor = GetPubVar(g_mode_buttons, "cursor");
@@ -1510,7 +1506,7 @@ on_buttons_push(button)
                 1.0);
         fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
         show_caption2(_, _, 0.0, 400.0, 0.0);
-        slide_camera(1);
+        slide_camera(MENU_SIDE_RIGHT);
         wait_ms(floatround(750.0, 0));
         new changed;
         new result;
@@ -1562,7 +1558,7 @@ on_buttons_push(button)
     SendMessage(g_active, TAG("PUSH"), 0, 0, 0, 0);
 }
 
-/* Sets the pad help of the radio buttons: triangle also for a PS1 disc. */
+/* Sets the pad help of the radio buttons: triangle also on the one of the disc, with a PS1 disc in the drive. */
 update_buttons_pad_help()
 {
     if (g_enter_album == 1)
@@ -1745,7 +1741,7 @@ on_album_push(button)
             AnimMoveHermite(g_focus_box, 0.7625 * g_screen_w - 300.0, 0.5 * g_screen_h, 0.0, 750.0, 0.0,
                     ANIM_FUNC_EXPONENT, 1.0);
             fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
-            slide_camera(1);
+            slide_camera(MENU_SIDE_RIGHT);
             wait_ms(floatround(750.0, 0));
             new manual_offset;
             if (ALBUM_HDD == g_album_mode)
@@ -1805,9 +1801,9 @@ on_album_push(button)
             else
             {
                 go_back();
-                new album_mode = g_album_mode;
+                new mode = g_album_mode;
                 g_album_mode--; /* differs from the mode, so that change_album reloads the album */
-                change_album(album_mode, 0, 1);
+                change_album(mode, 0, 1);
             }
             SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 1);
             SetSystemParam(SYS_ENABLE_NAVIMENU, 1);
@@ -1824,12 +1820,12 @@ update_album_info()
     {
         return;
     }
-    new old_idle = g_album_idle;
+    new was_idle = g_album_idle;
     new select = GetPubVar(g_album, "select");
     new idle = GetPubVar(g_album, "idle");
     g_album_idle = idle == 1;
     g_album_select = select;
-    if (g_album_idle != old_idle)
+    if (g_album_idle != was_idle)
     {
         if (g_album_idle)
         {
@@ -1994,7 +1990,7 @@ run_game_option(result)
     return 0;
 }
 
-/* Asks for the texture mapping of the PS1 driver and saves it in the aval file as PS1TextureMapping. */
+/* Asks for the texture mapping of the PS1 driver and saves it in the aval variables as PS1TextureMapping. */
 choose_texture_mapping()
 {
     new result;
@@ -2024,7 +2020,7 @@ choose_texture_mapping()
     return;
 }
 
-/* Asks for the disc speed of the PS1 driver and saves it in the aval file as PS1DiscSpeed. */
+/* Asks for the disc speed of the PS1 driver and saves it in the aval variables as PS1DiscSpeed. */
 choose_disc_speed()
 {
     new result;
@@ -2182,6 +2178,7 @@ add_to_navimenu()
     return result;
 }
 
+/* Creates the radio buttons of the albums: the hard disk and the disc. */
 create_mode_buttons()
 {
     new buttons;
@@ -2238,7 +2235,7 @@ create_album(count, select)
     return album;
 }
 
-/* Replaces album with the one of mode, item select selected; returns its number of items, negative on an error. */
+/* Replaces album with the one of mode, item select selected; returns its number of items, -1 if it was cancelled. */
 load_album(&album, mode, select)
 {
     SetSystemParam(SYS_PADHELP, 0);
@@ -2264,7 +2261,7 @@ load_album(&album, mode, select)
         get_tag_attr("TEXT", "msggame_reading_data", "value", text, 64);
         show_caption2(text, _, 1.0, 400.0, 0.0);
         SetSystemParam(SYS_PADHELP, 0);
-        wait_ms(400.0);
+        wait_ms(400.0); /* NOTE: bug: the bits of the float overflow in wait_ms, which does not wait at all */
     }
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
@@ -2325,7 +2322,7 @@ create_album_item(path, index, count)
             new icon_path[256];
             new title[256];
             new jackets[16];
-            datGetData(index, COL_IMAGE_COUNT, jackets, 16);
+            datGetData(index, COL_IMAGE_COUNT, jackets, 16); /* redundant as written */
             jackets = "1";
             datGetData(index, COL_RESOURCE_PATH, icon_path, 256);
             datGetData(index, COL_TITLE, title, 256);
@@ -2389,7 +2386,7 @@ show_album_error(count)
         get_tag_attr("TEXT", "msggame_error_notplaydisc", "value", line1, 32);
     }
     set_caption_pos2(0.546875 * g_screen_w, 0.5 * g_screen_h);
-    if (strlen(line2) > 0)
+    if (strlen(line2) > 0) /* redundant as written */
     {
         show_caption2(line1, line2, 1.0, 400.0, 0.0);
     }
@@ -2401,9 +2398,9 @@ show_album_error(count)
 }
 
 /*
- * Lists the games of album mode: for the HDD album runs the import of the games (cross cancels it the first time)
- * and queries the game database, adding the row of the sort order if it is missing; for the disc album checks for a
- * PlayStation disc. Returns the number of games, -1 if the import was cancelled.
+ * Lists the games of album mode: imports those of the HDD album (the cross cancels it, until one import has ended) and
+ * queries the game database, or checks for a PlayStation disc. Returns their number, 0 on a database error, -1 if the
+ * import was cancelled.
  */
 query_album(mode)
 {
@@ -2496,7 +2493,7 @@ query_album(mode)
             {
                 datGetData(0, COL_CONTENT_TYPE, g_sql, 128);
                 g_sort_order = atoi(g_sql);
-                if (g_sort_order < 0 || g_sort_order > 1)
+                if (g_sort_order < SORT_NEWEST || g_sort_order > SORT_OLDEST)
                 {
                     g_sort_order = SORT_NEWEST;
                 }
@@ -2601,10 +2598,10 @@ dim_album()
     SendMessage(g_album, TAG("FADE"), 0.25, 400.0, 0, 0);
 }
 
-/* Moves the camera to the left (dir 0) or to the right for a menu. */
+/* Moves the camera to the left or to the right (dir: MENU_SIDE_*) for a menu. */
 slide_camera(dir)
 {
-    if (0 == dir)
+    if (MENU_SIDE_LEFT == dir)
     {
         AnimMoveHermite(Camera(0), -280.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, -280.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
@@ -2745,11 +2742,11 @@ Float:get_node_x(node)
 /* Returns the y of node of the album curve: 0. */
 Float:get_node_y(node)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     return 0.0 * n;
 }
 
-/* Returns the z of node of the album curve: -400 per node, -380 per node before the selected one. */
+/* Returns the z of node of the album curve: -400 for each node after the selected one, 380 for each before it. */
 Float:get_node_z(node)
 {
     new Float:n = float(node);
@@ -2849,7 +2846,7 @@ boot_disc()
 /* Reboots into the PlayStation disc in the drive, with the disc speed and texture mapping settings. */
 boot_ps1_disc()
 {
-    new plain[4][32];
+    new plain[4][32]; /* the arguments of the reboot: the DES keys, the options, the boot command, the boot path */
     new encoded[4][64];
     new texture_mapping;
     new disc_speed;
@@ -2930,13 +2927,13 @@ boot_ps1_disc()
     encoded[1] = "";
     encoded[2] = "";
     encoded[3] = "";
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64_2(cipher, len, encoded[i], 64);
         apply_rot13_2(encoded[i]);
     }
+    /* Argument 0 has the keys in Base64, the others are encrypted with them, in Base64 and ROT13. */
     switch (count)
     {
         case 3:
@@ -2962,9 +2959,9 @@ boot_ps1_disc()
 /* Reboots into the PlayStation 2 disc in the drive. */
 boot_ps2_disc()
 {
-    new plain[4][32];
+    new plain[4][32]; /* the arguments of the reboot: the DES keys, the options, the boot command, the boot path */
     new encoded[4][64];
-    new option;
+    new options;
     new len;
     new cipher[256];
     new i;
@@ -2974,14 +2971,14 @@ boot_ps2_disc()
     {
         case 0:
         {
-            option = 0x500;
+            options = 0x500;
         }
         case 1:
         {
-            option = 0x400;
+            options = 0x400;
         }
     }
-    sprintf(plain[1], "Opt%08x", option);
+    sprintf(plain[1], "Opt%08x", options);
     g_disc_type = get_cdvd_type2();
     switch (g_disc_type)
     {
@@ -3086,8 +3083,7 @@ boot_ps2_disc()
     encode_base64_2(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 4;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64_2(cipher, len, encoded[i], 64);
@@ -3109,7 +3105,7 @@ boot_ps2_disc()
  */
 boot_game_disc(path[], boot[])
 {
-    new plain[4][32];
+    new plain[4][32]; /* the arguments of the reboot: the DES keys, the boot command, the boot path, path */
     new encoded[4][64];
     new len;
     new cipher[256];
@@ -3244,8 +3240,7 @@ boot_game_disc(path[], boot[])
     encode_base64_2(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 4;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64_2(cipher, len, encoded[i], 64);
@@ -3264,7 +3259,7 @@ boot_game_disc(path[], boot[])
 /* Starts what the SYSTEM.CNF of the partition of the selected game boots; returns a negative value if it cannot. */
 boot_selected_game()
 {
-    new plain[3][32];
+    new plain[3][32]; /* the arguments of the reboot: the DES keys, the boot command, the boot path */
     new encoded[3][64];
     new partition[64];
     new buffer[64];
@@ -3272,7 +3267,7 @@ boot_selected_game()
     new i;
     new type;
     new select = GetPubVar(g_album, "select");
-    datGetData(select, COL_INSTALL_DATE, buffer, 64);
+    datGetData(select, COL_INSTALL_DATE, buffer, 64); /* redundant as written */
     datGetData(select, COL_URI, partition, 64);
     type = err10026(partition, plain[2], buffer);
     if (type < 0)
@@ -3319,8 +3314,7 @@ boot_selected_game()
     encode_base64_2(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 3;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], buffer);
         encode_base64_2(buffer, len, encoded[i], 64);
@@ -3352,7 +3346,7 @@ show_message(msg[])
     Destroy(dialog);
 }
 
-/* Shows msg for life ms. */
+/* Shows msg in a confirm_moment, which stays on the screen and does not use life. */
 show_moment(msg[], life)
 {
     sprintf(g_args, "msg=%s", msg);
@@ -3402,7 +3396,7 @@ ask_yes_no_notice(msg[], yes[], no[])
     return answer;
 }
 
-/* Records the album and the selected game in the aval file for the next visit. */
+/* Records the album and the selected game in the aval variables for the next visit. */
 save_album_state()
 {
     new value[4];

@@ -67,4 +67,3 @@ stock get_isp_value(index, field, value[], maxlen)
     }
     return -1;
 }
-

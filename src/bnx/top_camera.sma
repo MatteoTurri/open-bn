@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/top_camera.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The camera of the top page: moves to the item of top_list it is told to look at, sways slowly in front of it,
- * shows its label, and flies into it with a glow when it is opened.
+ * and flies into it with a glow when it is opened.
  */
 
 #include <core>
@@ -102,7 +102,7 @@ release_bg_camera(animate, duration)
 
 #include "dom.inc"
 
-/* Runs on a plane of the camera: on "INTO" (target, duration) it flares up in front of target and fades. */
+/* Runs on a plane of the camera: on "INTO" (target, duration) it flares up from behind target and fades. */
 public channel_glowup()
 {
     new self = Self();
@@ -151,7 +151,7 @@ public channel_glowup()
 public Float:best_dist; /* the distance of the 2D display from the camera */
 public pad_enable; /* the camera has nearly arrived: the list may take the pad */
 
-/* Runs on the camera: moves to the item it is told to look at, sways in front of it and shows its label. */
+/* Runs on the camera: moves to the item it is told to look at and sways in front of it. */
 public camera_main()
 {
     new sway;
@@ -159,7 +159,7 @@ public camera_main()
     new old_target;
     new look_at = CreateNull(Scene(0));
     new up = CreateNull(Scene(0));
-    new preload;
+    new preload; /* never set, so the target gets no "LOAD" */
     new label_received;
     new near;
     new settled;
@@ -203,13 +203,13 @@ public camera_main()
         new Float:b;
         new Float:c;
         /*
-         * "RSET" back home; "DIST" view; "LOOK" target: move in front of it; "FRST" target, duration and "BACK"
-         * target, duration, start distance: the first look at the list and the return to it; "INTO" target,
-         * duration: fly into it; "LOFF" hides the label; "FLON" turns the preload off.
+         * "RSET": back home; "DIST" (view); "LOOK" (target): move in front of it; "FRST" (target, duration) and "BACK"
+         * (target, duration, start distance): the first look at the list and the return to it; "INTO" (target,
+         * duration): fly into it.
          */
         while (RecvMessage(msg, a, b, c))
         {
-            if (msg == TAG("FLON"))
+            if (msg == TAG("FLON")) /* never sent */
             {
                 preload = 0;
             }
@@ -371,14 +371,14 @@ public camera_main()
                 pad_enable = 0;
                 near = 0;
             }
-            if (msg == TAG("LOFF"))
+            if (msg == TAG("LOFF")) /* never sent */
             {
                 AnimColor(label, 0.0, 0.0, 0.0, 0.0, 250.0, 0.0, ANIM_FUNC_LINEAR);
                 label_received = 0;
             }
         }
         new str[256];
-        /* "LABL" text: the label of the item, shown when the camera is nearly there. */
+        /* "LABL" (text): the label of the item; never sent. */
         while (RecvMessageStr(msg, str, 256))
         {
             if (msg == TAG("LABL"))
@@ -388,7 +388,7 @@ public camera_main()
                 copy_string(label_text, str, 256);
             }
         }
-        label_received = 0;
+        label_received = 0; /* so the label below is never shown */
         new Float:old_progress = progress;
         progress = AnimGetCurrTime(Self(), ANIM_MOVE);
         if ((progress > 0.8 || ANIM_DONE == AnimGetState(Self(), ANIM_MOVE)) && VIEW_CLOSE == view)

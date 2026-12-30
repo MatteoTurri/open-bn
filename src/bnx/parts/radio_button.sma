@@ -138,7 +138,7 @@ main()
         }
         /*
          * A direction past the ends asks the manager to move the focus ("FOCS"); the circle on an enabled button
-         * selects it ("CHNG" select), another button is a press ("PUSH" select, button).
+         * selects it and sends "CHNG" (select); another button is a press and sends "PUSH" (select, button).
          */
         if (active && !pushed && !changed)
         {
@@ -268,7 +268,7 @@ update_color(Float:duration, Float:delay)
             color[2] = 0.999;
             color[3] = 1.0;
             color[3] = 1.0; /* redundant as written */
-            if (active && cursor == i)
+            if (active && cursor == i) /* redundant as written */
             {
                 color[3] = 1.0;
             }
@@ -327,7 +327,7 @@ receive_focus(direction)
     show_pad_help();
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the focus; the colors stay the same. */
 lose_focus()
 {
     active = 0;

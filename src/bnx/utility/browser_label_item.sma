@@ -96,7 +96,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {

@@ -44,7 +44,7 @@ main()
         new msg;
         new Float:alpha;
         new Float:duration;
-        /* "FADE" (alpha, duration) and the string "UTF8": the text to show, "" for none */
+        /* "FADE" (alpha, duration) and the string "UTF8": the text to show, "" for none. */
         if (RecvMessage(msg, alpha, duration))
         {
             if (msg == TAG("FADE"))

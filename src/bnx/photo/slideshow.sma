@@ -128,11 +128,9 @@ create_captions(shadow)
         g_caption_x = 0.546875 * screen_w;
         g_caption_y = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -191,7 +189,7 @@ set_caption_pos(Float:x, Float:y)
     g_caption_y = y;
 }
 
-/* Keeps the alpha of the task bar (SYS_FG_ALPHA) on the alpha of its object, which "FADE" (alpha, time) fades. */
+/* Keeps the alpha of the task bar (SYS_FG_ALPHA) on the alpha of its object, which "FADE" (alpha, duration) fades. */
 public taskbar_manager()
 {
     for (; ; )
@@ -364,9 +362,8 @@ main()
         SendMessage(toolbar, TAG("ENBL"), BUTTON_PAUSE, 0, 0, 0);
     }
     /*
-     * Each photo is a full_screen object (a view): it answers "REDY" (a: 1 if broken) when decoded and "FNSH" when it
-     * ends. The next view is made while one is shown and takes its place when it is due. The views and the toolbar
-     * send "PUSH" (a: the button index, b: the button); select moves the focus between the view and the toolbar.
+     * The photos are full_screen objects (views), each made while the last one is shown: "REDY" (1 if broken) once
+     * decoded, "FNSH" at the end. Views and toolbar send "PUSH" (index, button).
      */
     for (; ; )
     {

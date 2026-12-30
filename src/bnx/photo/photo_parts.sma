@@ -87,11 +87,9 @@ create_captions(shadow)
         g_caption_x = 0.546875 * screen_w;
         g_caption_y = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -141,7 +139,7 @@ show_caption(line1[] = "", line2[] = "", Float:target_a, Float:duration, Float:d
     AnimColor(g_caption_labels[outgoing][1], 0.7843, 0.7843, 0.7843, 0.0, 0.5 * duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
-public camera_focus;     /* the object camera_main keeps the camera on */
+public camera_focus;     /* the point the camera looks at */
 public decstate;         /* the photo, DECSTATE_* */
 
 /* Same as set_caption_pos of misc.inc. */
@@ -161,11 +159,7 @@ public camera_main()
     }
 }
 
-/*
- * The large photo under the cursor of the thumbnails. "DCDE" (url) decodes and shows a photo, "ROT" (quarter turns)
- * rotates it, "BUSY" hides it, "FADE" (alpha, time) fades it; "SLEP" (alpha, time, keep) stops the script, fading the
- * photo out unless keep, and "WAKE" (alpha, time, clear) resumes it.
- */
+/* The large photo under the cursor of the thumbnails, with a caption while it is looked for or if it is broken. */
 public photo_focused_main()
 {
     new Float:screen_w;
@@ -192,8 +186,9 @@ public photo_focused_main()
         new c;
         new url[256];
         /*
-         * "SLEP" (alpha, duration, c: 0 drops the image) and "WAKE" (alpha, duration, c: nonzero clears the caption)
-         * stop and resume the part; "BUSY" hides the image; "FADE" (alpha, duration); "ROT" (quarter turns).
+         * "SLEP" (alpha, duration, whether to keep the photo) and "WAKE" (alpha, duration, whether to clear the
+         * caption) stop and resume the script; "BUSY" hides the photo; "FADE" (alpha, duration); "ROT" (quarter turns);
+         * "DCDE" (url) shows a photo.
          */
         if (FindMessage(TAG("SLEP"), a, b, c))
         {

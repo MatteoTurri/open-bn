@@ -19,4 +19,3 @@ stock pack_color_bytes(packed[], bytes[])
         }
     }
 }
-

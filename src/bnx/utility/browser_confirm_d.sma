@@ -272,7 +272,7 @@ main()
                 AnimColor(g_message, 0.7843, 0.7843, 0.7843, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
             }
         }
-        /* Every 30 frames: a card that is gone, of another type or in error (-1, -2) is flagged. */
+        /* Every 32 frames: a card that is gone or was changed is flagged. */
         if (check_card || check_card2)
         {
             if (frames > 30)

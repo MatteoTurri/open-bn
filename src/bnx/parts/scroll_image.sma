@@ -138,7 +138,7 @@ show_part(x, y, w, h)
     }
 }
 
-/* Fades to meta_alpha in duration ms, after delay ms. */
+/* Fades to alpha times meta_alpha in duration ms, after delay ms. */
 fade(Float:duration, Float:delay)
 {
     AnimColor(Self(), 1.0, 1.0, 1.0, meta_alpha * alpha, duration, delay, ANIM_FUNC_LINEAR);

@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailprogressbar.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A progress bar 300 pixels long that follows progress, for mailprogresswindow: it is shown and hidden
- * with "FADE" IN/OUT (with the fade time in ms) and follows progress while shown.
+ * The progress bar of mailprogresswindow, 300 pixels long: it follows progress while shown, and is shown and
+ * hidden with "FADE" (IN/OUT, duration).
  */
 
 #include <core>
@@ -166,7 +166,7 @@ public main()
             AnimMoveLine(g_objHighlight, 300.0 * -0.5 - 300.0 * -0.5 * progress / 100, 0.5, 0.0, move_time, 0.0,
                     ANIM_FUNC_LINEAR);
             AnimScale(g_objFill, 300.0 * progress / 100, 10.0, 1.0, move_time, 0.0, ANIM_FUNC_LINEAR);
-            /* the fill is drawn cap_w ahead; shorter than its cap it is hidden */
+            /* The fill is drawn cap_w ahead; shorter than its cap it is hidden. */
             static Float:cap_w = 10.0;
             AnimMoveLine(g_objFill, 300.0 * -0.5 - 300.0 * -0.5 * progress / 100 + cap_w, 0.0, 0.0, move_time, 0.0,
                     ANIM_FUNC_LINEAR);

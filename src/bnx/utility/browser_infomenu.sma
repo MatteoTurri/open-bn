@@ -91,16 +91,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -116,16 +114,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -406,7 +402,7 @@ public info_menu_core()
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size(screen_w, screen_h);
-    new title_label;
+    new title_label; /* always 0: no title is created */
     new menu;
     new scroll_bar;
     new manager;
@@ -443,7 +439,7 @@ public info_menu_core()
     new free_blocks;
     new formatted;
     new status;
-    /* A memory card that is gone or in error (-1, -2) closes the page with the window variable BRMCEJECT. */
+    /* A memory card that is gone or was changed closes the page with the window variable BRMCEJECT. */
     if (device_mode == DEVMODE_MC)
     {
         get_card_info(mc_port, mc_slot, type, free_blocks, formatted, status);
@@ -560,7 +556,7 @@ public info_menu_core()
         {
             break;
         }
-        /* Every 30 frames: a card that is gone, of another type or in error closes the page. */
+        /* Every 32 frames: a card that is gone or was changed closes the page. */
         if (device_mode == DEVMODE_MC)
         {
             if (frames > 30)
@@ -745,7 +741,10 @@ get_return_title(group[], id[], title[])
     }
 }
 
-/* Sets title, group and id of the menu that result leads to from item index; INFOMENU_ERROR if there is none. */
+/*
+ * Sets title, group and id of the menu that result leads to from item index; an INFOMENU_BACK without one becomes
+ * INFOMENU_ERROR.
+ */
 apply_result(&result, index, title[], group[], id[])
 {
     if (result == INFOMENU_RETITLE)
@@ -798,7 +797,7 @@ apply_result(&result, index, title[], group[], id[])
     }
 }
 
-/* Creates an info_item for label (with an edit field if edit is set), in a shadowed label, 320 pixels wide. */
+/* Creates the info_item of label; edit is its edit mode ("string", ...), any other word for none. */
 create_info_item(parent, label[], edit[])
 {
     new args[128];
@@ -844,7 +843,7 @@ load_save_info(side, result, mode, title[], group[], id[], &selected)
 {
     new ret;
     new buf[64];
-    ret = side;
+    ret = side; /* takes the parameters the function does not use */
     ret = result;
     ret = mode;
     ret = selected;
@@ -854,7 +853,7 @@ load_save_info(side, result, mode, title[], group[], id[], &selected)
     ret = 0;
     switch (mode)
     {
-        case 0:
+        case INFOMENU_MODE_GROUP:
         {
             ret = 0;
             new url[256];
@@ -937,7 +936,7 @@ load_save_info(side, result, mode, title[], group[], id[], &selected)
             SetLocalScale(backdrop, 640.0, 480.0, 1.0);
             SetColor(backdrop, 1.0, 1.0, 1.0, 0.0);
             AnimColor(backdrop, 1.0, 1.0, 1.0, 1.0, 500.0, 0.0, ANIM_FUNC_LINEAR);
-            /* the backdrop takes the background colors of the icon */
+            /* The backdrop takes the background colors of the icon. */
             static colors[4];
             GetOptionP(thumb, TAG("COL4"), colors, 4);
             SetOptionP(backdrop, TAG("COL4"), colors, 4);
@@ -1048,7 +1047,7 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     }
     switch (mode)
     {
-        case 0:
+        case INFOMENU_MODE_GROUP:
         {
             new device;
             new mc_type;
@@ -1440,25 +1439,25 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
         printf("infomenu btn RRGT\n");
         switch (mode)
         {
-            case 0:
+            case INFOMENU_MODE_GROUP:
             {
             }
         }
-        mode = 0;
+        mode = INFOMENU_MODE_GROUP;
         result = INFOMENU_STAY;
     }
     if (button == TAG("RDWN"))
     {
         switch (mode)
         {
-            case 0:
+            case INFOMENU_MODE_GROUP:
             {
                 printf("infomenu btn RDWN\n");
                 if (thumb)
                 {
                     AnimColor(thumb, 1.0, 1.0, 1.0, 0.0, 300.0, 0.0, ANIM_FUNC_LINEAR);
                 }
-                mode = 0;
+                mode = INFOMENU_MODE_GROUP;
                 result = INFOMENU_CLOSE;
             }
         }
@@ -1470,7 +1469,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
 }
 
 /*
- * Copies the arguments BR* into window variables, shows the menu and leaves its outcome in the album variables
+ * Copies the arguments BR* into window variables, shows the menu and leaves its outcome in the aval variables
  * InfoStatusMC (NONE, or MCEJECT when the card was removed) and InfoStatus (NONE or ERROR).
  */
 public main()
@@ -1493,7 +1492,7 @@ public main()
         GetArg("BRDAMAGED", value, 64);
         set_wnd_var_int("BRDAMAGED", atoi(value));
     }
-    result = pop_info_menu("menu_title", "info_thumb", 0);
+    result = pop_info_menu("menu_title", "info_thumb", INFOMENU_SIDE_LEFT);
     new ejected;
     get_wnd_var_int("BRMCEJECT", ejected);
     if (ejected == 1)

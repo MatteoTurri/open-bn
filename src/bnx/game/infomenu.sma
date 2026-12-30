@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/game/infomenu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The information page of a game: a general_menu of the TEXT elements of a group of the page (title, type, date,
- * size, ...), filled from the row "select" of the game database, with its icon. A menu item can open another menu.
+ * size, ...), filled from the row "select" of the game database, with its icon.
  */
 
 #include <core>
@@ -64,16 +64,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -89,16 +87,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -165,7 +161,7 @@ public info_menu_core()
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size6(screen_w, screen_h);
-    new title_label;
+    new title_label; /* always 0: no title is created */
     new menu;
     new scroll_bar;
     new manager;
@@ -448,7 +444,10 @@ get_return_title(group[], id[], title[])
     }
 }
 
-/* Sets title, group and id of the menu that result leads to from item index; INFOMENU_ERROR if there is none. */
+/*
+ * Sets title, group and id of the menu that result leads to from item index; an INFOMENU_BACK without one becomes
+ * INFOMENU_ERROR.
+ */
 apply_result(&result, index, title[], group[], id[])
 {
     if (result == INFOMENU_RETITLE)
@@ -501,7 +500,7 @@ apply_result(&result, index, title[], group[], id[])
     }
 }
 
-/* Creates an info_item for label (with an edit field if edit is set), in a shadowed label, 320 pixels wide. */
+/* Creates the info_item of label; edit is its edit mode ("string", ...), any other word for none. */
 create_info_item(parent, label[], edit[])
 {
     new args[128];
@@ -575,7 +574,7 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
     {
         datGetData(0, COL_CONTENT_TYPE, g_sql, 128);
         g_sort_order = atoi(g_sql);
-        if (g_sort_order < 0 || g_sort_order > 1)
+        if (g_sort_order < SORT_NEWEST || g_sort_order > SORT_OLDEST)
         {
             g_sort_order = SORT_NEWEST;
         }
@@ -608,7 +607,7 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
     AttachScript(thumb, "info_thumb", "info_thumb");
     SetColor(thumb, 1.0, 1.0, 1.0, 0.0);
     get_wnd_var_int2("select", select);
-    datGetData(select, COL_IMAGE_COUNT, jackets, 8);
+    datGetData(select, COL_IMAGE_COUNT, jackets, 8); /* redundant as written */
     datGetData(select, COL_RESOURCE_PATH, g_text, 64);
     datGetData(select, COL_TITLE, g_text2, 32);
     if (strlen(g_text2) < 1)
@@ -637,10 +636,7 @@ load_game_info(side, result, mode, title[], group[], id[], &selected)
     return extra_items;
 }
 
-/*
- * Sends "INFO" to item with the value its id names, read from the selected game: columns 3 size in MB, 4 title,
- * 5 name, 9 copyright, 12 date, 30 type.
- */
+/* Sends "INFO" to item with the value its id names, read from the row of the selected game. */
 fill_info_item(manager, item, side, mode, index, group[], text[])
 {
     new item_id[64];

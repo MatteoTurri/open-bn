@@ -23,7 +23,7 @@ const MODE_ERROR = 5;   /* shows the error of g_status */
 
 /* The pages, "page_<n>" in the XML. */
 const PAGE_NONE = -1;
-const PAGE_START = 0;          /* the first setup starts */
+const PAGE_START = 0;          /* the setup starts */
 const PAGE_PPPOE = 1;          /* whether to use PPPoE */
 const PAGE_USER_ID = 2;        /* the user id and the password of PPPoE */
 const PAGE_DHCP = 3;           /* whether the address is assigned automatically */
@@ -106,16 +106,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -131,16 +129,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -193,7 +189,7 @@ show_message_dialog(focus, msg[])
     Destroy(dialog);
 }
 
-/* Opens the dialog described by the "dialog" tag id, with the button select first. */
+/* Opens the dialog described by the dialog tag id, with the button select first. */
 open_id_dialog(focus, id[], cancelable, select)
 {
     new args[16];
@@ -220,7 +216,7 @@ ask_id_dialog(focus, id[], cancelable, select)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -675,7 +671,7 @@ get_prev_page(page)
     return page;
 }
 
-/* Answers "GET" for a control of a page: the radio menus answer whether their first button is on. */
+/* Answers "GET" for a control of a page; for a radio menu, the index of the button selected (0 for yes). */
 send_value(obj, id)
 {
     new text[64];
@@ -1015,9 +1011,8 @@ run_pages(page)
         new b;
         new text[64];
         /*
-         * From the page: "INFO" (text) for the information line, "FOCS" (direction) to go to the page before or
-         * after, "PUSH" (index, button), "LIST", "GET" (id) and "GTXT" (id); any other message is the new value
-         * of the control id, a number or a text.
+         * From the page: "INFO", "FOCS" (direction), "PUSH" (_, button), "LIST", "GET" (id), "GTXT" (id); any
+         * other message is the id of a control, with its new value.
          */
         if (RecvMessageStr(msg, text, 64))
         {
@@ -1125,7 +1120,7 @@ main()
         new screen_w;
         new screen_h;
         new screen_d;
-        wndGetScreen(0, screen_w, screen_h, screen_d);
+        wndGetScreen(WND_SELF, screen_w, screen_h, screen_d);
         g_center_x = 0.5 * float(screen_w);
         g_center_y = 0.5 * float(screen_h);
     }

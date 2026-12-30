@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailaedit.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The editor of an address book entry of the mailer: the name and the address, each edited with mailaddrskb;
- * with "mode" AEDIT_NEW a new entry, otherwise the entry g_select. The address page checks and stores it with "ACT".
+ * with "mode" AEDIT_NEW a new entry, otherwise the entry g_select. The mailer page checks and stores it with "ACT".
  */
 
 #include <core>
@@ -136,13 +136,13 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the address page: holds the textures, gets "SHWT" when ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: holds the textures, gets "SHWT" when ready and "ACWT" after "ACT" */
 public g_focus; /* unused, but part of the layout */
 public g_active; /* 1 while the editor takes the pad */
 public g_blink; /* the cursor blinks */
 public g_select; /* the entry edited */
 public g_line; /* the field of the cursor, FIELD_NAME or FIELD_ADDRESS */
-public g_overwrite; /* the entry with the same address, found by "ACT" "ACHK" */
+public g_overwrite; /* the entry with the same address, found by "ACT" ("ACHK") */
 new g_objKeyboard; /* the mailaddrskb object of the edit in progress */
 new g_objTitle;
 new g_objCursor; /* the frame on the selected line */
@@ -150,7 +150,7 @@ new g_objGrids[2];
 new g_objLabels[2];
 new g_objTexts[2];
 new g_szValues[2][32]; /* the name and the address */
-new g_bBlinkOn;
+new g_bBrighten; /* the next step of the blink brightens the cursor */
 
 main()
 {
@@ -232,7 +232,7 @@ main()
     pos[2] = atof(value);
     for (new i; i < 2; i++)
     {
-        if (0 == i)
+        if (FIELD_NAME == i)
         {
             get_tag_attr("TEXT", "msgmailer_addredit_item_name", "value", value, 16);
         }
@@ -309,10 +309,9 @@ main()
         new arg;
         new extra;
         /*
-         * "FOCS" IN/OUT, "BLNK" IN/OUT, "FADE" IN/OUT/DIM, and "ACT", answered with "ACWT": "ACHK" checks the entry (0
-         * good, 1 empty, 2 no address, 3 the address is in entry g_overwrite), "AEDT" stores it, "ANEW" adds it, "AORW"
-         * stores it over g_overwrite and removes the entry edited. Then "FNIS"/"FNIB" from mailaddrskb with the edited
-         * text.
+         * "FOCS" (IN/OUT), "BLNK" (IN/OUT), "FADE" (IN/OUT/DIM), and "ACT", answered with "ACWT": "ACHK" checks the
+         * entry (answers an AEDIT_CHECK_*), "AEDT" stores it, "ANEW" adds it, "AORW" stores it over g_overwrite,
+         * removes g_select and answers the new g_overwrite. Then "FNIS"/"FNIB" from mailaddrskb with the edited text.
          */
         while (RecvMessage(msg, what, arg, extra))
         {
@@ -418,13 +417,13 @@ main()
             {
                 new Float:color[4];
                 new Float:alpha = 1.0;
-                if (!g_bBlinkOn)
+                if (!g_bBrighten)
                 {
                     alpha = 0.5;
                 }
                 GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
                 AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkTime, 0.0, ANIM_FUNC_LINEAR);
-                g_bBlinkOn = g_bBlinkOn ^ 1;
+                g_bBrighten = g_bBrighten ^ 1;
             }
         }
         sleep;
@@ -474,14 +473,14 @@ MoveCursor(line)
     SetPos(g_objCursor, pos[0], grid_pos[1], pos[2], 0);
 }
 
-/* Shows the cursor and starts its blink, or stops it. */
+/* Shows the cursor blinking, or hides it. */
 SetBlink(on)
 {
     Hide(g_objCursor);
     if (on)
     {
         g_blink = 1;
-        g_bBlinkOn = 0;
+        g_bBrighten = 0;
         Show(g_objCursor);
         new Float:color[4];
         GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
@@ -497,6 +496,7 @@ SetBlink(on)
     }
 }
 
+/* Takes the pad, with its pad help, or leaves it. */
 SetActive(active)
 {
     if (active)
@@ -517,7 +517,7 @@ EditLine(line)
     SetBlink(0);
     new args[32];
     g_objKeyboard = CreateNull(Self());
-    if (0 == line)
+    if (FIELD_NAME == line)
     {
         sprintf(args, "mode=%d;input=%d;opt=%d;type=%d;limit=%d;line=%d;", SKB_KEYBOARD_HIRAGANA, SKB_INPUT_DEFAULT, 0,
                 SKB_LENGTH_BYTES, 128, line);

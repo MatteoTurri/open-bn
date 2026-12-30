@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/maildlgok.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A mailer message box with an OK button (label: argument "ok"), shown and hidden by the mailer page;
- * the circle button answers it.
+ * A mailer message box with an OK button (label: argument "ok"); the circle button answers it. The mailer page
+ * declares it, but no script opens it.
  */
 
 #include <core>
@@ -208,7 +208,7 @@ main()
         new msg;
         new what;
         new Float:duration;
-        /* From the manager: "FADE" IN/OUT with the fade time in ms, "FOCS" IN/OUT. */
+        /* From the manager: "FADE" (IN/OUT, duration), "FOCS" (IN/OUT). */
         while (RecvMessage(msg, what, duration))
         {
             if (msg == TAG("FADE"))
@@ -306,6 +306,7 @@ FadeWindow(Float:alpha, Float:duration)
     AnimColor(g_button_label, g_flTextRed, g_flTextGreen, g_flTextBlue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
+/* Shows the circle in the pad help. */
 ShowPadHelp()
 {
     SetSystemParam(SYS_PADHELP, PADHELP_CIRCLE);

@@ -63,9 +63,9 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 #include "dom.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -76,7 +76,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -129,7 +129,7 @@ enum
 /* Values of g_ring_move_pattern. */
 enum
 {
-    RINGMOVE_MAIN,  /* the top page: the first plane of each ring, the focused one brighter */
+    RINGMOVE_MAIN,  /* the top page: the first plane of each ring, brighter with the focus (RING_WHATSNEW: dimmer) */
     RINGMOVE_OPEN,  /* a section is open: the planes of its ring spread out, the other rings fade */
     RINGMOVE_RETURN /* back to the top page: the planes gather, then RINGMOVE_MAIN */
 };
@@ -152,12 +152,12 @@ new g_ring_planes[4][16];
 new Float:g_ring_alpha_pow[4][16];
 new Float:g_ring_pos[4][4];     /* x, y, z and scale */
 new Float:g_ring_color[4][4];
-new g_menu_pos[4][4];
+new g_menu_pos[4][4]; /* unused, but part of the layout */
 new Float:g_ring_rot[4][3];
 new Float:g_ring_premove[4][4]; /* where the planes go first when the section opens, if not 0, 0, 0 */
 new Float:g_ring_extension[4][4]; /* the line along which the planes spread */
 new Float:g_move_speed_to[4];   /* delay between the planes, in ms */
-new Float:g_move_speed_ret[4];
+new Float:g_move_speed_ret[4]; /* unused, but part of the layout */
 new g_menu_num[4];              /* planes of each ring, 16 at most */
 new g_ring_move_pending;
 new g_premove_pending[4];
@@ -278,7 +278,7 @@ read_ring_params()
     g_menu_num[0] = floatround(value, 1);
     g_ring_num[0] = g_menu_num[0];
     g_ring_num_backup[0] = g_menu_num[0];
-    /* "make the value of [IMG] [img_Ring_...] [...] in the XML smaller"; both warnings test menunum */
+    /* "make the value of [IMG] [img_Ring_...] [...] in the XML smaller"; both warnings test menunum. */
     if (g_menu_num[0] >= 16)
     {
         printf("XMLの[IMG]\t[img_Ring_WNew]\t[offset\t]\tの数値を小さくしてください");
@@ -581,7 +581,7 @@ main()
     }
     new cover;
     new cover_fading;
-    /* a black cover over the screen until "STRT" */
+    /* A black cover over the screen until "STRT". */
     cover = CreatePlane(Disp2D(0));
     SetColor(cover, 0.0, 0.0, 0.0, 1.0);
     SetPos(cover, 320.0, 224.0, 0.0, 0);
@@ -592,7 +592,7 @@ main()
     SetPos(g_cloud, 0.0, 0.0, -20000.0 * 1.0, 0);
     LookAt(g_cloud, Scene(0), 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0);
     SetLocalScale(g_cloud, 1.5 * 10000.0, 1.5 * 10000.0, 1.5 * 10000.0);
-    /* NOTE: bug: "CDW\t" has a tab where the option "CDW " has a space: the cloud ignores it */
+    /* "CDW\t" has a tab where the option "CDW " has a space: the cloud keeps its default jitter, also 0. */
     SetOptionP(g_cloud, TAG("CDW\t"), g_cloud_jitter, 4);
     SetOptionI(g_cloud, TAG("CLID"), cloud_id);
     SetOptionI(g_cloud, TAG("ZSRT"), ZSORT_BACKGROUND);
@@ -631,7 +631,7 @@ main()
     SetTexture(layer3, imgTexID(), 0, -1);
     SetOptionI(layer3, TAG("ALPH"), BLEND_ADD);
     SetColor(layer3, 1.0, 1.0, 1.0, 1.0);
-    /* the window behind the pages, colored by the open section */
+    /* The window behind the pages, colored by the open section. */
     g_window = CreatePlane(Disp2D(0));
     LookAt(g_window, Camera(0), 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0);
     SetColor(g_window, 1.0, 1.0, 1.0, 0.0);
@@ -690,12 +690,12 @@ main()
                 SetScale(g_ring_planes[ring][i], g_ring_pos[ring][3], g_ring_pos[ring][3], g_ring_pos[ring][3]);
                 SetOptionI(g_ring_planes[ring][i], TAG("ZSRT"), ZSORT_NONE);
                 SetOptionI(g_ring_planes[ring][i], TAG("ALPH"), BLEND_ALPHA);
-                if (0 == ring && 0 == i)
+                if (RING_WHATSNEW == ring && 0 == i)
                 {
                     SetColor(g_ring_planes[ring][i], g_ring_color[ring][0], g_ring_color[ring][1],
                             g_ring_color[ring][2], g_ring_color[ring][3]);
                 }
-                else if (0 == ring)
+                else if (RING_WHATSNEW == ring)
                 {
                     SetColor(g_ring_planes[ring][i], g_ring_color[ring][0], g_ring_color[ring][1],
                             g_ring_color[ring][2], 0.5);
@@ -711,7 +711,7 @@ main()
     for (; ; )
     {
         spin_rings();
-        /* the main window closed while the camera followed it */
+        /* The main window closed while the camera followed it. */
         if (!wndGetScene(WND_MAIN) && main_scene && linked)
         {
             main_scene = 0;
@@ -1024,7 +1024,7 @@ main()
                 cover_fading = 0;
             }
         }
-        /* follow the camera of the main window from its pose at "CRCT" */
+        /* Follow the camera of the main window from its pose at "CRCT". */
         if (wndGetScene(WND_MAIN))
         {
             if (linked)
@@ -1075,7 +1075,7 @@ load_image(&tex, id[], &width, &height)
     return 1;
 }
 
-/* Turns the rings, ends RINGMOVE_RETURN once its moves are over, and fades the planes to the focus. */
+/* Turns the rings but the first, ends RINGMOVE_RETURN once its moves are over, and fades the planes to the focus. */
 spin_rings()
 {
     if (g_ring_move_pattern == RINGMOVE_RETURN && tickcount() > g_ring_move_tick[0] + floatround(500.0, 1)
@@ -1087,7 +1087,7 @@ spin_rings()
     }
     for (new ring; ring < 4; ring++)
     {
-        if (0 == ring)
+        if (RING_WHATSNEW == ring)
         {
             continue;
         }
@@ -1108,8 +1108,7 @@ spin_rings()
     new index;
     for (new ring; ring < 4; ring++)
     {
-        index = 0;
-        for (; index < g_menu_num[ring]; index++)
+        for (index = 0; index < g_menu_num[ring]; index++)
         {
             if (0 != index && tickcount() > 500.0 + g_ring_move_tick[ring])
             {
@@ -1320,7 +1319,7 @@ move_rings()
                     AnimColor(g_ring_planes[0][i], g_ring_color[0][0], g_ring_color[0][1], g_ring_color[0][2],
                             g_ring_color[0][3], 500.0, 0.0, ANIM_FUNC_LINEAR);
                 }
-                else if (RING_WHATSNEW != g_cur_ring && RING_WHATSNEW == ring)
+                else if (RING_WHATSNEW != g_cur_ring && RING_WHATSNEW == ring) /* redundant as written */
                 {
                     AnimColor(g_ring_planes[0][i], g_ring_color[0][0], g_ring_color[0][1], g_ring_color[0][2],
                             g_ring_color[0][3], 500.0, 0.0, ANIM_FUNC_LINEAR);

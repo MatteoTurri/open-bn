@@ -135,4 +135,3 @@ stock read_quoted_body(folder, index, body[], maxlen, quote_mark[], head[], tail
     }
     return ret;
 }
-

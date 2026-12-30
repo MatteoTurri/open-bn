@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/feegaguide/dialogbox.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The message box of the guide pages: an image with one line of text over the dimmed page, closed with circle.
+ * The message box of the guide pages: an image with one line of text over the blurred page, closed with circle.
  */
 
 #include <core>
@@ -29,9 +29,9 @@ wait_message(msg, &a, &b=0, &c=0, &d=0)
 #include "string.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -42,7 +42,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());

@@ -76,16 +76,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -101,16 +99,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -541,8 +537,8 @@ append_member_args(args[], maxlen)
 #include "misc.inc"
 
 /*
- * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the size
- * in pixels given by border (left, right, top, bottom).
+ * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the
+ * size in pixels given by border (left, right, top, bottom).
  */
 create_frame_plane(parent, rect[], zsort, color, texture, Float:tex_w, Float:tex_h, Float:border[] = {0, 0, 0, 0})
 {
@@ -599,8 +595,7 @@ find_child_tag3(parent, tag[], attr[], value[])
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(parent, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -692,7 +687,7 @@ load_page(link_id[], args[] = "", direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -723,8 +718,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -847,8 +842,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(domRoot(), g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -924,7 +918,7 @@ load_se(index)
 
 #include "background.inc"
 
-/* Plays the BGM element bgm_<index> from the start, loading it unless the player has the same files. */
+/* Loads the BGM element bgm_<index> and plays it from the start, unless the player already plays the same files. */
 play_bgm(index)
 {
     printf("MIDI No. = %d\n", index);
@@ -940,21 +934,21 @@ play_bgm(index)
     xmlMakeFullPath(hd, 256);
     xmlMakeFullPath(sq, 256);
     new info[256];
-    soundGetInfo(5, info, 256);
+    soundGetInfo(SNDINFO_BGM_STATE, info, 256);
     if (0 != info[0])
     {
         new changed;
-        soundGetInfo(0, info, 256);
+        soundGetInfo(SNDINFO_BGM_BD, info, 256);
         if (strcmp(info, bd))
         {
             changed = 1;
         }
-        soundGetInfo(1, info, 256);
+        soundGetInfo(SNDINFO_BGM_HD, info, 256);
         if (strcmp(info, hd))
         {
             changed = 1;
         }
-        soundGetInfo(2, info, 256);
+        soundGetInfo(SNDINFO_BGM_SQ, info, 256);
         if (strcmp(info, sq))
         {
             changed = 1;
@@ -975,7 +969,7 @@ play_bgm(index)
 
 #include "sysconf.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
@@ -1008,7 +1002,7 @@ run_eds_request(request, page_id[], focus_obj, arrows[], cancelable)
     SystemCommand(SYSCMD_BUSY, 1);
     if (cancelable == 1)
     {
-        /* the label of the cross button: "Abort" */
+        /* The label of the cross button: "Abort". */
         new label[16];
         label{0} = 0xE4;
         label{1} = 0xB8;
@@ -1118,7 +1112,7 @@ new g_no_inquiry_tail[1];
 new g_default_game_id[1]; /* empty: without the arguments GameID and GamePasswd */
 new g_default_game_passwd[1];
 
-/* Splits an inquiry ID into its first and last 4 characters; both empty if it is shorter than 8. */
+/* Splits an inquiry ID into its first 4 characters and the next 4; both empty if it is shorter than 8. */
 split_inquiry_id(inquiry_id[], head[], tail[], head_max, tail_max)
 {
     if (strlen(inquiry_id) < 8)
@@ -1237,7 +1231,7 @@ create_title2(text_id[])
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the texts,
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the texts,
  * and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -1305,8 +1299,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels2(buttons);
-    node = domFirstChild(dialog_node, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(dialog_node, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -1329,8 +1322,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(dialog_node, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -1353,8 +1345,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(dialog_node, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -1446,8 +1437,7 @@ build_device_menu(&menu)
     }
     menu = domAddTag(domRoot(), "menu");
     domSetData(menu, "id", "menu_device");
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -1494,8 +1484,7 @@ wait_eds_with_dialog2(focus_obj, dialog_id[])
     len = domGetData(dialog_node, g_type_attr2, buf, 128);
     args = "";
     append_string(args, "msg=", 512);
-    node = domFirstChild(dialog_node, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(dialog_node, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -1557,8 +1546,7 @@ get_ready_devices()
     {
         sleep;
     }
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -1624,7 +1612,7 @@ new g_ticket[64];
 new g_service_cursor; /* the item chosen in g_service_menu */
 new g_device; /* where the ID was read from (EDS_DEVICE_*) */
 new g_text[12288]; /* the arguments of the pages; also the information of the game */
-new g_service_menu; /* the "menu" element select_game: the services of the member */
+new g_service_menu; /* the menu element select_game: the services of the member */
 new g_device_cursor; /* the item chosen in the menu of the devices */
 new g_device_menu; /* the menu element of the devices */
 new g_game_id[64]; /* the arguments GameID and GamePasswd */
@@ -1645,6 +1633,10 @@ main()
     }
 }
 
+/*
+ * Unless the arguments unloadBGP and unloadBGM are 1, loads the background and starts the BGM; reads the game from the
+ * arguments and fetches the information before the first page.
+ */
 init_page()
 {
     new ret;
@@ -1832,8 +1824,8 @@ fetch_information()
 }
 
 /*
- * Logs in with g_psbb_id and g_password and gets the services of the member into g_service_menu; returns 1
- * when done. A wrong ID or password goes back to the certificate page, other errors leave.
+ * Logs in with g_psbb_id and g_password and gets the services of the member into g_service_menu; returns 1 when done.
+ * A wrong ID or password goes back to the certificate page, a cancel to the page shown before; other errors leave.
  */
 fetch_services()
 {
@@ -1945,7 +1937,7 @@ update_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1996,7 +1988,7 @@ open_certificate_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "psbbid" or "password" and STR give the new value, right logs in when both
+ * The messages of the ed_page: "PARM" ("psbbid" or "password") and "STR" give the new value, right logs in when both
  * are valid, triangle opens the registration page, cross leaves.
  */
 update_certificate_page()
@@ -2024,7 +2016,7 @@ update_certificate_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross, "RUP" triangle). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2105,8 +2097,8 @@ open_device_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "item0" and VAL give the item of the device chosen, circle reads the ID
- * from it, cross offers to leave. The page opens again when the devices ready change.
+ * The messages of the ed_page: "PARM" ("item0") and "VAL" give the item of the device chosen, circle reads the ID from
+ * it, cross offers to leave. The page opens again when the devices ready change.
  */
 update_device_page()
 {
@@ -2128,7 +2120,7 @@ update_device_page()
         }
         return;
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -2184,7 +2176,7 @@ update_device_page()
     }
 }
 
-/* Reads the ID saved on the device of the menu item and logs in with it; the device page again on a failure. */
+/* Reads the ID saved on the device of the menu item and logs in with it; if it is not read, the device page again. */
 load_saved_id(item)
 {
     new ok;
@@ -2245,8 +2237,8 @@ open_select_service_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "item0" and VAL give the item of the service chosen, right opens the
- * service, circle its details, cross leaves.
+ * The messages of the ed_page: "PARM" ("item0") and "VAL" give the item of the service chosen, right opens the service,
+ * circle its details, cross leaves.
  */
 update_select_service_page()
 {
@@ -2255,7 +2247,7 @@ update_select_service_page()
     new b;
     new c;
     new name[64];
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -2348,7 +2340,7 @@ update_service_detail_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2469,8 +2461,8 @@ load_card_id(device)
 }
 
 /*
- * Deletes the ID saved on the memory card device and leaves the page; returns 1 when deleted. When the card is missing
- * or was changed, it says so and the page stays.
+ * Deletes the ID saved on the memory card device and leaves the page, also on an error; when the card is missing or was
+ * changed, it says so and returns 0.
  */
 remove_bad_card_id(device)
 {
@@ -2572,7 +2564,7 @@ load_hdd_id(device)
     return ok;
 }
 
-/* Deletes the ID saved on the hard disk device and leaves the page; returns 1 when deleted. */
+/* Deletes the ID saved on the hard disk device and leaves the page, also on an error. */
 remove_bad_hdd_id(device)
 {
     new status;

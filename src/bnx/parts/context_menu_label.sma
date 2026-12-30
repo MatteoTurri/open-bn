@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/context_menu_label.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * An item of context_menu: the value of the "TEXT" tag number "index" of the XML group "xml_group", on a dot, in
- * the color and alpha the menu gives its object.
+ * An item of context_menu: the value of the TEXT tag number "index" of the XML group "xml_group", in white, on a
+ * dot in the color the menu gives its object; both take the alpha of the object.
  */
 
 #include <core>

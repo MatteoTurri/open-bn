@@ -1,8 +1,8 @@
 /*
  * /opt0/bn/script/mailer/mailstedit.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The sort editor of the mailer: the sort key and the order of one folder (chosen by "mline" in the sort
- * menu), changed with up and down in two columns; "folder" and "line0" to "top3" are the list position
- * of each folder, which the sort updates.
+ * menu), changed with up and down in two columns; "folder" is the folder of the list, "line0" to "top3" the
+ * cursor row and the first line of each folder; the sort updates those of its folder.
  */
 
 #include <core>
@@ -158,7 +158,7 @@ FindItemIndex(node, id[])
 
 #include "mailline.inc"
 
-public g_manager; /* the sort page: gets "SHWT" when ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: gets "SHWT" when ready and "ACWT" after "ACT" */
 public g_focus; /* the focus object, moved onto the selected column */
 public g_active; /* 1 while the editor has the focus and takes the pad */
 public g_blink; /* unused, but part of the layout */
@@ -169,7 +169,7 @@ new g_objArrows[2]; /* above and below the selected column */
 new g_szKeyIds[3][16];
 new g_szOrderIds[2][16];
 new g_iFolder; /* the folder sorted */
-new g_iColumn; /* 0 the key, 1 the order */
+new g_iColumn; /* COLUMN_KEY or COLUMN_ORDER */
 new g_iChoices[2]; /* the choice of each column, an index into g_szKeyIds and g_szOrderIds */
 new g_iTops[4]; /* the first line shown of each folder */
 new g_iRows[4]; /* the cursor row of each folder */
@@ -332,7 +332,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* the focus must move to the selected column */
+        /* The focus must move to the selected column. */
         static refocus;
         if (repeated & PAD_UP && g_iChoices[g_iColumn] - 1 >= 0)
         {
@@ -377,8 +377,8 @@ main()
         new what;
         new arg;
         /*
-         * "FOCS" IN/OUT, "FADE" IN/OUT/DIM, and "ACT", answered with "ACWT": "SSET" sorts the folder, "LINE" reports
-         * the folder ("FOL") and the first line and cursor row of each folder ("L0" to "L3").
+         * "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM), and "ACT", answered with "ACWT": "SSET" sorts the folder, "LINE"
+         * reports the folder of the list ("FOL") and the first line and cursor row of each folder ("L0" to "L3").
          */
         while (RecvMessage(msg, what, arg))
         {

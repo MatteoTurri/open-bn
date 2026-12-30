@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/mailer/mailaddrskb.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The software keyboard of the address book editor: it edits the name (argument "line" 0) or the address
+ * The software keyboard of the address book editor: it edits the name (argument "line" FIELD_NAME) or the address
  * of an entry, with the keyboard settings in the arguments "mode", "input", "opt", "type" and "limit".
  */
 
@@ -9,6 +9,8 @@
 #include <float>
 
 #pragma dynamic 1000
+
+const FIELD_NAME = 0; /* as in mailaedit.sma */
 
 #include "tag.inc"
 
@@ -216,7 +218,7 @@ RunKeyboard(text[], kind, input_mode, flags, length_unit, max_length, line)
     SetOptionI(caption, TAG("HALN"), ALIGN_CENTER);
     SetOptionI(caption, TAG("VALN"), ALIGN_CENTER);
     SetOptionI(caption, TAG("FSIZ"), 15);
-    if (0 == line)
+    if (FIELD_NAME == line)
     {
         get_tag_attr("TEXT", "msgmailer_addredit_item_name", "value", value, 16);
     }
@@ -257,7 +259,7 @@ RunKeyboard(text[], kind, input_mode, flags, length_unit, max_length, line)
         sleep;
     }
     new skb;
-    if (0 == line)
+    if (FIELD_NAME == line)
     {
         skb = skbStart(edit, kind, input_mode, flags, length_unit, max_length, g_szNameForbidden, 0);
     }
@@ -272,7 +274,7 @@ RunKeyboard(text[], kind, input_mode, flags, length_unit, max_length, line)
     new ok;
     if (wait_skb() == 1)
     {
-        skbGetString(text, 128); /* NOTE: bug: maxlength counts cells, and text (g_szText) has 32 */
+        skbGetString(text, 128); /* text (g_szText) has 32 cells, enough for the 128 bytes of the limit */
         ok = 1;
     }
     new Float:color[4];

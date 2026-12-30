@@ -15,7 +15,7 @@
 const STATE_INFORMATION = 0;
 const STATE_CERTIFICATE = 1;
 const STATE_SERVICE_LIST = 2;
-const STATE_NONE = 3; /* before the first page */
+const STATE_NONE = 3; /* no page: the next one opens even if it is the same */
 
 #include "edclient.inc"
 
@@ -73,16 +73,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -98,16 +96,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -400,7 +396,7 @@ load_page(link_id[], args[], direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -431,8 +427,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -555,8 +551,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -618,7 +613,7 @@ load_image_resources2()
 
 #include "background.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
@@ -692,7 +687,7 @@ get_unload_bgp_arg()
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -760,8 +755,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -784,8 +778,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -808,8 +801,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -893,7 +885,7 @@ new g_cursor; /* the service chosen in the list */
 new g_service_menu; /* the menu element of the list */
 new g_input_valid; /* the PSBB ID and the password typed are well formed */
 new g_has_services;
-new g_info_error; /* the error of the information request, shown when the page is left */
+new g_info_error; /* EDS_STATUS_ERROR of fetch_information, told when the user goes on from the information page */
 new g_service_status; /* not 0: the service cannot be used */
 new g_text[12288];
 
@@ -908,6 +900,10 @@ main()
     }
 }
 
+/*
+ * Unless the argument unloadBGP is 1, loads the background; reads the game from the arguments and fetches the
+ * information before the first page.
+ */
 init_page()
 {
     new ret;
@@ -1004,7 +1000,7 @@ set_next_state(state)
     g_next_state = state;
 }
 
-/* Closes the client and leaves the page for the top page, or where "retflag" says. */
+/* Closes the client and leaves the page for the menu of LINK_TOP, or where "retflag" says. */
 quit_page()
 {
     edsClientExit();
@@ -1015,7 +1011,10 @@ quit_page()
     load_page("LINK_TOP", args, 0);
 }
 
-/* Gets the information of the server into the TEXT element mess_infomation; on an error, leaves. */
+/*
+ * Gets the information of the server into the TEXT element mess_infomation. EDS_STATUS_ERROR is kept in g_info_error;
+ * a cancel and the other errors leave.
+ */
 fetch_information()
 {
     new ret;
@@ -1135,8 +1134,7 @@ build_service_menu()
     g_service_menu = domAddTag(domRoot(), "menu");
     domSetData(g_service_menu, "id", "service_list");
     count = edsClientGetInt(AUTH_GROUP_COUNT);
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         if (edsClientEnter(i) < 0)
         {
@@ -1206,7 +1204,7 @@ update_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1284,7 +1282,7 @@ update_certificate_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1370,7 +1368,9 @@ update_service_list_page()
     new b;
     new c;
     new id[64];
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /*
+     * "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross, "RUP" triangle); "PARM", then "ID" and "VAL".
+     */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))

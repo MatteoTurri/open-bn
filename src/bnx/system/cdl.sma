@@ -30,7 +30,7 @@ const INST_ERROR = 4;
 const CHECK_OK = 1;
 const CHECK_SAME_VERSION = -100;  /* the same version is installed */
 const CHECK_LOWER_VERSION = -101; /* a newer version is installed */
-const CHECK_SAME_INSTALL = -200;  /* as CHECK_SAME_VERSION and CHECK_LOWER_VERSION, from the second check */
+const CHECK_SAME_INSTALL = -200;  /* the same two, for the data package; cdlCheckSync never returns them */
 const CHECK_LOWER_INSTALL = -201;
 const CHECK_NO_SPACE_DL = -300;   /* no room for the download */
 const CHECK_NO_SPACE_PAT = -301;  /* no room for the partition */
@@ -39,7 +39,7 @@ const CHECK_NO_SPACE_INST = -302; /* no room for the installation */
 /* States of cdlGetStatus: 1 while it downloads, a negative state is an error code. */
 const DL_DONE = 5;
 const DL_ABORTED = 6;
-const DL_ERR_LENGTH = -10004;     /* the body ended before its Content-Length */
+const DL_ERR_LENGTH = -10004;     /* the body is not as long as its Content-Length */
 const DL_ERR_HTTP_LENGTH = -1015; /* the same, from the HTTP library */
 
 const AUTH_NO_DATA = -27951; /* authGetStatus: the title has no DNAS data to authenticate */
@@ -78,16 +78,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -103,16 +101,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -246,7 +242,7 @@ show_message_nofocus(msg[])
     Destroy(dialog);
 }
 
-/* Shows msg until its dialog closes by itself. */
+/* Shows msg in a confirm_moment, which stays on the screen. */
 show_moment(msg[])
 {
     sprintf(g_dialog_args, "msg=%s", msg);
@@ -438,14 +434,13 @@ boot_game_disc(path[], boot[])
     encode_base64(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 4;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);
         apply_rot13(encoded[i]);
     }
-    /* Slot 0 has the keys in Base64, the others the arguments encrypted with them, in Base64 and ROT13. */
+    /* Argument 0 has the keys in Base64, the others are encrypted with them, in Base64 and ROT13. */
     err10022(0, encoded[0]);
     err10022(1, encoded[1]);
     err10022(2, encoded[2]);
@@ -509,8 +504,7 @@ boot_partition(partition[])
     encode_base64(plain[0], 16, encoded[0], 64);
     err10020();
     new count = 3;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], buffer);
         encode_base64(buffer, len, encoded[i], 64);
@@ -625,7 +619,7 @@ main()
 {
     SetSystemParam(SYS_ALERT_ILLEGAL_DISC, 0);
     SetSystemParam(SYS_ENABLE_NAVIMENU, 0);
-    SystemCommand(SYSCMD_HIDE_WINDOW, 1);
+    SystemCommand(SYSCMD_HIDE_BG, 1);
     cdlInit();
     cdlQueGetData(0, CDL_NEXTREF, g_nextref, 256);
     {
@@ -858,7 +852,7 @@ main()
                         new left_m = left / 60 % 60;
                         new left_h = left / 3600;
                         new text[64];
-                        append_string(text, g_time_left_text, 64);
+                        append_string(text, g_time_left_text, 64); /* redundant as written */
                         if (left_h > 0)
                         {
                             sprintf(text, "%s %d %s %d %s", g_time_left_text, left_h, g_hour_text, left_m,
@@ -1011,7 +1005,7 @@ main()
                     new left_m = left / 60 % 60;
                     new left_h = left / 3600;
                     new text[64];
-                    append_string(text, g_time_left_text, 64);
+                    append_string(text, g_time_left_text, 64); /* redundant as written */
                     if (left_h > 0)
                     {
                         sprintf(text, "%s %d %s %d %s", g_time_left_text, left_h, g_hour_text, left_m, g_minute_text);
@@ -1280,7 +1274,7 @@ show_error(msg[], code)
     SetSystemParamStr(SYS_STR_PADHELP_RD, g_quit_label);
 }
 
-/* The script of the thumbnail: decodes the image of IMG (url) into its texture, then ends. */
+/* The script of the thumbnail: decodes the image of "IMG" (url) into its texture, then ends. */
 public decode()
 {
     for (; ; )

@@ -32,7 +32,7 @@ stock run_eds_request(request, page_id[], focus_obj, arrows[], cancelable)
     SystemCommand(SYSCMD_BUSY, 1);
     if (cancelable == 1)
     {
-        /* the label of the cross button: "Abort" */
+        /* The label of the cross button: "Abort". */
         new label[16];
         label{0} = 0xE4;
         label{1} = 0xB8;
@@ -132,4 +132,3 @@ stock run_eds_request(request, page_id[], focus_obj, arrows[], cancelable)
     }
     return 0;
 }
-

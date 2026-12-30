@@ -187,4 +187,3 @@ stock set_pad_help_labels2(mask)
         SetSystemParamStr(SYS_STR_PADHELP_RL, label);
     }
 }
-

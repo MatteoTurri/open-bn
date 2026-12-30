@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/parts/dialog.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A modal dialog, described by the "dialog" tag of the page whose id is the argument "id" (root) or by its
+ * A modal dialog, described by the dialog tag of the page whose id is the argument "id" (root) or by its
  * arguments: a title, a message (a textbox, centered lines or a content script), up to two buttons for the type
  * "confirm" and a progress bar for the type "progress". The answer is left in select and canceled.
  */
@@ -51,16 +51,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -76,16 +74,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -140,7 +136,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
     SendMessage(obj, TAG("FOC2"), blinking, 0, 0, 0);
 }
 
-public root; /* the "dialog" tag that describes the dialog, or 0 to take its arguments */
+public root; /* the dialog tag that describes the dialog; 0: the one of the argument "id", else the arguments */
 public manager; /* unused, but part of the layout */
 public focus; /* the focus object */
 public padhelp; /* the buttons that answer: PADHELP_CIRCLE, PADHELP_CROSS */
@@ -151,7 +147,7 @@ public select; /* in: the button selected first; out: the button pressed */
 public se_open; /* when the dialog opens */
 public se_close; /* when it closes (no default) */
 public se_cursor; /* when the selection moves */
-public se_ok; /* when a button is pressed */
+public se_ok; /* when the circle answers */
 public se_cancel; /* when the cross cancels */
 public Float:width = 400.0; /* of the window, in pixels */
 public Float:height = 260.0; /* of the window, in pixels */
@@ -327,6 +323,7 @@ update_progress_bar(Float:duration)
     GetScale(g_bar_fill, fill_w);
     if (fill_w < 20.0)
     {
+        /* NOTE: bug: nothing fades the glow in, so it is never seen */
         AnimColor(g_bar_glow, 1.0, 1.0, 1.0, 0.0, duration, 0.0, ANIM_FUNC_LINEAR);
         AnimColor(g_bar_fill, 1.0, 1.0, 1.0, fill_w / 20.0, duration, 0.0, ANIM_FUNC_LINEAR);
     }
@@ -440,7 +437,7 @@ get_setting(tag, name[], value[], maxlen)
 }
 
 /*
- * Gets the text of the next child name of root after tag (the "TEXT" tag of its id if it has one), or without
+ * Gets the text of the next child name of root after tag (the TEXT tag of its id if it has one), or without
  * root the argument name followed by index (name alone if index is negative). Returns 0 when there is none.
  */
 get_text(&tag=0, name[], text[], index, maxlen)
@@ -803,7 +800,10 @@ main()
     }
 }
 
-/* Fades the window and everything on it to alpha over duration ms; the selected button label is the brighter. */
+/*
+ * Fades the window and what is on it, except the fill and the glow of the bar, to alpha over duration ms; the selected
+ * button label is the brighter.
+ */
 fade_dialog(Float:alpha, Float:duration)
 {
     AnimColor(g_window, red, green, blue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);

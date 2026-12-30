@@ -82,7 +82,7 @@ main()
             g_date_fields = {2, 1, 0};
         }
     }
-    /* g_shadow_colors is at address 0: these ask for the local time, like the ones below */
+    /* g_shadow_colors is at address 0: these ask for the local time, like the ones below. */
     date(year, month, day, g_shadow_colors);
     time(hour, minute, second, g_shadow_colors);
     for (new i; i < 7; i++)
@@ -128,7 +128,7 @@ main()
         new msg;
         new Float:alpha;
         new Float:duration;
-        /* "FADE" (alpha, duration) */
+        /* "FADE" (alpha, duration). */
         while (RecvMessage(msg, alpha, duration))
         {
             if (msg == TAG("FADE"))

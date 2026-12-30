@@ -2,7 +2,8 @@
  * /opt0/bn/script/music/progress_window.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A window with up to three lines of message (arguments "msg", "msg2", "msg3") and a progress bar, optionally a
  * percent text (argument "percent", a format of progress and progress2) and a cancel with the cross button
- * (argument "cancel"). The script ends when progress reaches 100 or the cross is pressed.
+ * (argument "cancel"). The script ends when progress reaches 100 or the cross is pressed; with the argument "breakflag"
+ * the cross sets ProgressCancelFlag instead.
  */
 
 #include <core>
@@ -67,14 +68,14 @@ new g_base;
 new g_window;
 new g_glow;
 new g_progress_bar;
-public Float:border_left; /* the window extends this much to the left */
+public Float:border_left; /* the window is this much wider on the left */
 new g_message;
 new g_message2;
 new g_message3;
 new g_percent;
 new g_has_percent = 1;
 new g_has_cancel;
-new g_break_flag; /* the cross does not end the script, it sets ProgressCancelFlag in the aval file */
+new g_break_flag; /* the cross does not end the script, it sets ProgressCancelFlag in the aval variables */
 
 #include "string.inc"
 

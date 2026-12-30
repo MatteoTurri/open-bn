@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/combo_box.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A drop-down list of an edclient form: the text chosen, and on circle the "text" children of the menu element of
+ * A drop-down list of an edclient form: the text chosen, and on circle the text children of the menu element of
  * argument "menu_id" below it, g_iVisible lines at a time; circle again confirms it ("CHNG" to the manager).
  */
 
@@ -92,7 +92,7 @@ main()
     }
 }
 
-/* Reads the text of argument "text" and counts the "text" children of the menu of argument "menu_id". */
+/* Reads the text of argument "text" and counts the text children of the menu of argument "menu_id". */
 Init()
 {
     new text[64];
@@ -108,8 +108,7 @@ Init()
     {
         g_tagMenu = domFindTag(domRoot(), "menu", text, 0);
         new node;
-        node = domFirstChild(g_tagMenu);
-        for (; node; node = domNext(node))
+        for (node = domFirstChild(g_tagMenu); node; node = domNext(node))
         {
             domGetTagName(node, text, 64);
             if (0 != strcmp("text", text))
@@ -162,7 +161,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the list the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the list the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -258,8 +257,7 @@ UpdateNavigate()
         SendMessage(g_objManager, TAG("PUSH"), 0, TAG("RRGT"), 0, 0);
         g_bActive = 0;
         g_iMode = MODE_CHOOSE;
-        i = 0;
-        for (; i < listSize(); i++)
+        for (i = 0; i < listSize(); i++)
         {
             Destroy(listGetAt(i));
         }
@@ -267,8 +265,7 @@ UpdateNavigate()
         {
             new first = g_iSelected - g_iCursor;
             y = g_flListInterval;
-            i = 0;
-            for (; i < g_iVisible; i++)
+            for (i = 0; i < g_iVisible; i++)
             {
                 new label;
                 GetItemText(first + i, text, 64);
@@ -283,8 +280,7 @@ UpdateNavigate()
         {
             AnimColor(g_objLabel, 0.215, 0.708, 0.999, 1.0 * 0.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
-        i = 0;
-        for (; i < listSize(); i++)
+        for (i = 0; i < listSize(); i++)
         {
             AnimColor(listGetAt(i), 0.215, 0.708, 0.999, 1.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
@@ -333,8 +329,7 @@ UpdateChoose()
         {
             AnimColor(g_objLabel, 0.215, 0.708, 0.999, 1.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
-        i = 0;
-        for (; i < listSize(); i++)
+        for (i = 0; i < listSize(); i++)
         {
             AnimColor(listGetAt(i), 0.215, 0.708, 0.999, 1.0 * 0.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
@@ -352,8 +347,7 @@ UpdateChoose()
         {
             AnimColor(g_objLabel, 0.215, 0.708, 0.999, 1.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
-        i = 0;
-        for (; i < listSize(); i++)
+        for (i = 0; i < listSize(); i++)
         {
             AnimColor(listGetAt(i), 0.215, 0.708, 0.999, 1.0 * 0.0, g_flSpeed, 0.0, ANIM_FUNC_LINEAR);
         }
@@ -396,8 +390,7 @@ UpdateChoose()
                 listInsert(0, label);
                 AnimColor(listGetLast(), 0.215, 0.708, 0.999, 1.0 * 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                 y = g_flListInterval;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + float(g_iFontSize);
@@ -457,8 +450,7 @@ UpdateChoose()
                 listAddLast(label);
                 AnimColor(listGetAt(0), 0.215, 0.708, 0.999, 1.0 * 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                 y = g_flListInterval - float(g_iFontSize);
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + float(g_iFontSize);
@@ -513,8 +505,7 @@ GetItemText(index, text[], maxlen)
     new tag_name[64];
     text{0} = 0;
     n = 0;
-    node = domFirstChild(g_tagMenu);
-    for (; node; node = domNext(node))
+    for (node = domFirstChild(g_tagMenu); node; node = domNext(node))
     {
         domGetTagName(node, tag_name, 64);
         if (0 != strcmp("text", tag_name))
@@ -539,8 +530,7 @@ FindItem(menu, text[])
     new value[64];
     new len;
     n = 0;
-    node = domFirstChild(menu);
-    for (; node; node = domNext(node))
+    for (node = domFirstChild(menu); node; node = domNext(node))
     {
         domGetTagName(node, value, 64);
         if (0 != strcmp("text", value))

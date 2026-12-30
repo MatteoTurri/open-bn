@@ -2,7 +2,7 @@
  * /opt0/bn/script/mailer/mailseditdetail.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The detailed settings of the mailer (authentication, keeping mail on the server, ports, POP before
  * SMTP, SMTP authentication with its user and password) as a list under a title (argument "top"),
- * and a button that restores the defaults. Choices are made by the settings page, which reattaches the
+ * and a button that restores the defaults. Choices are made by the mailer page, which reattaches the
  * script with "edit" (the item) and "parts" (the choice); the texts are edited here with mailsetskb.
  */
 
@@ -169,7 +169,7 @@ FindItemIndex(node, id[])
 
 #include "focus.inc"
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready and "ACWT" after "ACT" */
+public g_manager; /* the mailer page: gets "SHWT" when ready, "DLG" ("DDEF") for the defaults and "ACWT" after "ACT" */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_iSetMenu; /* the selected item */
@@ -192,7 +192,7 @@ new g_iDefaultItem; /* the item shown as the button that restores the defaults *
 
 #include "pfs.inc"
 
-/* Like fit_button_to_label, for the label of the default item. */
+/* Like fit_button_to_label of focus.inc, for the label of the default item. */
 FitDefaultButtonToLabel(&Float:button_w, &Float:button_h)
 {
     for (new rect[5]; ; )
@@ -441,7 +441,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -511,9 +511,9 @@ main()
         new what;
         new arg;
         /*
-         * "FOCS" IN/OUT, "FADE" IN/OUT/DIM, "ACT" "PART" (answered with "ACWT" and the arguments of the choices of the
-         * item) and "ACT" "DEFT" (restore the defaults, then "ACWT"); then "FNIS"/"FNIB" from mailsetskb with the
-         * edited text.
+         * "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM), "ACT" ("PART"), answered with "ACWT" and the arguments of the choices
+         * of the item, and "ACT" ("DEFT"), which restores the defaults and answers "ACWT"; then "FNIS"/"FNIB" from
+         * mailsetskb with the edited text.
          */
         while (RecvMessage(msg, what, arg))
         {
@@ -659,7 +659,7 @@ FadeDim()
     FadeItems(g_flDimAlpha, float(400), 0.0);
 }
 
-/* Gives the list the pad and the pad help, or takes them away with the focus. */
+/* Gives the list the pad and its pad help, or takes the pad and the focus away. */
 SetActive(active)
 {
     if (active)
@@ -875,7 +875,7 @@ EditText(text[], password, title[])
     SendMessageStr(g_objKeyboard, TAG("INIT"), text);
 }
 
-/* Ends the edit of the selected text item: on ok stores text in the preferences and restarts the mailer. */
+/* Ends the edit of the selected text item: on ok stores text in the preferences and saves them. */
 FinishEdit(text[], ok)
 {
     if (ok)

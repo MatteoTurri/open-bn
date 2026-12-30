@@ -35,7 +35,7 @@ const STATE_CARD_REINPUT = 18;
 const STATE_SECURITY_CODE = 19;
 const STATE_CODE_REINPUT = 20;
 const STATE_COMPLETE = 21;
-const STATE_NONE = 22; /* before the first page */
+const STATE_NONE = 22; /* no page: the next one opens even if it is the same */
 
 /* Values of g_payment: the ids of the payments of a charge on the server. */
 const PAYMENT_REGISTERED_CARD = 0; /* the card registered for the member */
@@ -99,16 +99,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -124,16 +122,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -426,7 +422,7 @@ load_page(link_id[], args[], direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -457,8 +453,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -581,8 +577,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -644,12 +639,12 @@ load_image_resources2()
 
 #include "background.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
 new g_client_version[] = "1.0.0";
-new g_default_period[] = "200201"; /* the first period of the card, YYYYMM */
+new g_default_period[] = "200201"; /* YYYYMM: the card period until fetch_agreement sets it */
 
 #include "edsreq.inc"
 
@@ -674,8 +669,7 @@ is_valid_scratch_no(scratch_no[])
     {
         return 0;
     }
-    i = 0;
-    for (; scratch_no{i}; i++)
+    for (i = 0; scratch_no{i}; i++)
     {
         c = scratch_no{i};
         if (c == 'I' || c == 'O' || c == 'l')
@@ -701,7 +695,7 @@ is_valid_scratch_no(scratch_no[])
 
 #include "date.inc"
 
-/* Splits an inquiry ID into its first and last 4 characters; both empty if it is shorter than 8. */
+/* Splits an inquiry ID into its first 4 characters and the next 4; both empty if it is shorter than 8. */
 split_inquiry_id(inquiry_id[], head[], tail[], head_max, tail_max)
 {
     if (strlen(inquiry_id) < 8)
@@ -777,7 +771,7 @@ get_unload_bgp_arg()
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -845,8 +839,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -869,8 +862,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -893,8 +885,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -1003,7 +994,7 @@ new g_charge_chosen;
 new g_payment_cursor;
 new g_has_payments;
 new g_payment_chosen;
-/* The "menu" elements of the services, the charges and the payments. */
+/* The menu elements of the services, the charges and the payments. */
 new g_service_menu;
 new g_charge_menu;
 new g_payment_menu;
@@ -1016,7 +1007,7 @@ new g_security_code_valid;
 new g_scratch_no_valid;
 new g_game_id[64];
 new g_game_passwd[64];
-new g_info_error; /* the error of the information request, shown when the page is left */
+new g_info_error; /* EDS_STATUS_ERROR of fetch_information, told when the user goes on from the information page */
 new g_group_status; /* not 0: the GameID and GamePasswd were refused */
 new g_service_status; /* not 0: the service cannot be used */
 new g_text[12288];
@@ -1285,7 +1276,7 @@ set_next_state(state)
     g_next_state = state;
 }
 
-/* Closes the client and leaves the page for the top page, or where "retflag" says. */
+/* Closes the client and leaves the page for the menu of LINK_TOP, or where "retflag" says. */
 quit_page()
 {
     edsClientExit();
@@ -1377,7 +1368,10 @@ build_contents_args(args[], maxlen)
     append_string(args, line, maxlen);
 }
 
-/* Gets the information of the purchase and of the service into their TEXT elements; on an error, leaves. */
+/*
+ * Gets the information of the purchase and of the service into their TEXT elements; EDS_STATUS_ERROR is kept in
+ * g_info_error, the other errors leave.
+ */
 fetch_information()
 {
     new ret;
@@ -1489,8 +1483,8 @@ fetch_services()
 }
 
 /*
- * Builds the menu element select_service from the services of the answer: a service bought is marked, one under another
- * needs that one bought, one bought without an end is shown disabled; returns their number.
+ * Builds the menu element select_service from the services of the answer; returns their number. A new service under
+ * another needs that one bought; one bought without an end is shown disabled, or left out when it is under another.
  */
 build_service_menu()
 {
@@ -1515,8 +1509,7 @@ build_service_menu()
     }
     g_service_menu = domAddTag(domRoot(), "menu");
     domSetData(g_service_menu, "id", "select_service");
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         if (edsClientEnter(i) < 0)
         {
@@ -1552,8 +1545,7 @@ build_service_menu()
         }
         if (SERVICE_STATUS_NEW == status && is_child == 1)
         {
-            item = domFirstChild(g_service_menu, g_any_child2);
-            for (; item; item = domNext(item, g_any_next2))
+            for (item = domFirstChild(g_service_menu, g_any_child2); item; item = domNext(item, g_any_next2))
             {
                 domGetTagName(item, buf, 64);
                 if (0 != strcmp("item", buf))
@@ -1580,6 +1572,7 @@ build_service_menu()
                 }
                 break;
             }
+            /* NOTE: bug: item is 0 when the parent is not in the menu, and domGetData stops the script */
             domGetData(item, "status", buf, 64);
             if (SERVICE_STATUS_BOUGHT != atoi(buf))
             {
@@ -1653,8 +1646,8 @@ build_service_menu()
 }
 
 /*
- * Gets the agreement of the service and the date of the server, which sets the default card period and its years; on an
- * error, leaves.
+ * Gets the agreement of the service and the date of the server, which sets the default card period and its years;
+ * returns 1, or 0 back on the charge page when canceled; leaves on the other errors.
  */
 fetch_agreement()
 {
@@ -1722,7 +1715,10 @@ fetch_agreement()
     return 1;
 }
 
-/* Gets the charges of the service g_service_id into g_charge_menu; on an error, leaves. */
+/*
+ * Gets the charges of the service g_service_id into g_charge_menu; returns 1, or 0 back on the service page when
+ * canceled; leaves on the other errors.
+ */
 fetch_charges()
 {
     new ret;
@@ -1795,8 +1791,7 @@ build_charge_menu()
         quit_page();
         return 0;
     }
-    i = 0;
-    for (; i < count; i++)
+    for (i = 0; i < count; i++)
     {
         if (edsClientEnter(i) < 0)
         {
@@ -1838,8 +1833,7 @@ build_charge_menu()
         domSetData(node, "value", g_text);
         new payment_count = edsClientGetInt(CHARGE_PAYMENT_COUNT);
         new payments;
-        j = 0;
-        for (; j < payment_count; j++)
+        for (j = 0; j < payment_count; j++)
         {
             if (edsClientEnter(j) < 0)
             {
@@ -2087,8 +2081,8 @@ read_wm_order()
 }
 
 /*
- * Pays the order with the scratch number typed; returns 1 when paid. Without enough balance, or for another scratch
- * number, goes to the page to add one; the other errors leave.
+ * Pays the order with the scratch number typed; returns 1 when paid. A number refused is typed again; without enough
+ * balance or a usable number, goes to the page to add one; the other errors leave.
  */
 send_wm_payment()
 {
@@ -2606,7 +2600,7 @@ update_buy_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2664,7 +2658,7 @@ update_service_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2743,7 +2737,7 @@ update_certificate_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2817,7 +2811,7 @@ update_everytime_explain_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2867,7 +2861,7 @@ update_regular_explain_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2930,7 +2924,7 @@ update_select_service_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": a the row, b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (row, button: "RRGT" circle, "RDWN" cross, "RUP" triangle). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3070,7 +3064,7 @@ update_service_detail_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3116,7 +3110,7 @@ update_agreement_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3183,7 +3177,7 @@ update_select_charge_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": a the row, b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (row, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3276,8 +3270,8 @@ build_payment_menu()
 }
 
 /*
- * Opens the menu of the payments; when the member has a registered card, first asks with DIALOG_PAYMENT_REGIST_CARD
- * whether to pay with it.
+ * Opens the menu of the payments; when the member has a registered card, asks over it with DIALOG_PAYMENT_REGIST_CARD
+ * whether to pay with that card.
  */
 open_select_payment_page()
 {
@@ -3300,6 +3294,7 @@ open_select_payment_page()
         new choice = pop_dialog(g_focus, "DIALOG_PAYMENT_REGIST_CARD");
         if (0 == choice)
         {
+            /* NOTE: bug: g_card_typed stays 1 if a card was typed before: the payment then offers to register it */
             g_payment = PAYMENT_REGISTERED_CARD;
             close_ed_page(g_page, g_focus, SLIDE_OUT_LEFT);
             new ok = send_order(g_payment);
@@ -3331,7 +3326,7 @@ update_select_payment_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": a the row, b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (row, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3443,7 +3438,7 @@ update_contents_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3531,7 +3526,7 @@ update_confirm_page()
     new c;
     new id[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -3610,7 +3605,7 @@ update_wm_contents_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3662,7 +3657,7 @@ update_wm_confirm_page()
     new c;
     new id[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -3756,7 +3751,7 @@ update_scratch_no_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3829,7 +3824,7 @@ update_add_scratch_no_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3886,7 +3881,7 @@ update_regist_notice_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -3960,7 +3955,7 @@ update_card_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -4043,7 +4038,7 @@ update_card_reinput_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -4109,7 +4104,7 @@ update_security_code_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -4167,7 +4162,7 @@ update_security_code_page()
     }
 }
 
-/* Opens the security code page again after the payment refused the code. */
+/* Opens the security code page again after the payment refused the code, or for the card typed again. */
 open_code_reinput_page()
 {
     sprintf(g_text, "securitycode=%s;", g_security_code);
@@ -4195,7 +4190,7 @@ update_code_reinput_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -4260,7 +4255,7 @@ update_complete_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);

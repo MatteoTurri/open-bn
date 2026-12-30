@@ -1,5 +1,5 @@
 /*
- * The message text and the button label of a dialog, drawn with alpha blending.
+ * The message text and the button label of a dialog, drawn additively.
  */
 
 /* Creates the textbox of a dialog message, text_w by text_h pixels, drawn additively. */
@@ -31,4 +31,3 @@ stock create_button_label_add(parent, Float:x, Float:y)
     SetOptionF(label, TAG("ZOFS"), 2.0);
     return label;
 }
-

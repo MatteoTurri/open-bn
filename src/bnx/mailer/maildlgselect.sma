@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/maildlgselect.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A mailer question box with three buttons (labels: arguments "yes", "no" and "ret"), shown and
- * hidden by the mailer page: left and right choose, the circle button presses, the cross button answers "ret".
+ * A mailer question box with three buttons (labels: arguments "yes", "no" and "ret"): left and right choose, the
+ * circle button presses, the cross button answers "ret". The mailer page declares it, but no script opens it.
  */
 
 #include <core>
@@ -130,7 +130,7 @@ public dlg_enable; /* 1 while the dialog is shown and takes the pad */
 
 #include "button.inc"
 
-/* Like fit_button_to_label, for the label of button index. */
+/* Waits until the label of button index has laid out its text, then enlarges button_w and button_h to hold it. */
 FitButtonsToLabel(index, &Float:button_w, &Float:button_h)
 {
     for (new rect[5]; ; )
@@ -225,17 +225,17 @@ main()
         new Float:button_w;
         new Float:button_h;
         new Float:button_x;
-        FitButtonsToLabel(0, button_w, button_h);
+        FitButtonsToLabel(SELECT_YES, button_w, button_h);
         button_x = -73.0 - 0.5 * button_w;
         SetPos(g_objButtons[SELECT_YES], button_x, 78.0, 0.0, 0);
         SetPos(g_objButtonLabels[SELECT_YES], button_x, 78.0, 0.0, 0);
         SetScale(g_objButtons[SELECT_YES], button_w, button_h, 1.0);
-        FitButtonsToLabel(1, button_w, button_h);
+        FitButtonsToLabel(SELECT_NO, button_w, button_h);
         button_x = -25.0;
         SetPos(g_objButtons[SELECT_NO], button_x, 78.0, 0.0, 0);
         SetPos(g_objButtonLabels[SELECT_NO], button_x, 78.0, 0.0, 0);
         SetScale(g_objButtons[SELECT_NO], button_w, button_h, 1.0);
-        FitButtonsToLabel(2, button_w, button_h);
+        FitButtonsToLabel(SELECT_RET, button_w, button_h);
         button_x = 23.0 + 0.5 * button_w;
         SetPos(g_objButtons[SELECT_RET], button_x, 78.0, 0.0, 0);
         SetPos(g_objButtonLabels[SELECT_RET], button_x, 78.0, 0.0, 0);
@@ -249,7 +249,7 @@ main()
         new msg;
         new what;
         new Float:duration;
-        /* From the manager: "FADE" IN/OUT with the fade time in ms, "FOCS" IN/OUT. */
+        /* From the manager: "FADE" (IN/OUT, duration), "FOCS" (IN/OUT). */
         while (RecvMessage(msg, what, duration))
         {
             if (msg == TAG("FADE"))
@@ -390,7 +390,7 @@ main()
 FadeWindow(Float:alpha, Float:duration)
 {
     AnimColor(g_objWindow, red, green, blue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
-    if (0 == select)
+    if (SELECT_YES == select)
     {
         AnimColor(g_objButtonLabels[SELECT_YES], g_flTextRed, g_flTextGreen, g_flTextBlue, alpha, duration, 0.0,
                 ANIM_FUNC_LINEAR);
@@ -422,6 +422,7 @@ FadeWindow(Float:alpha, Float:duration)
     AnimColor(g_objButtons[SELECT_RET], 1.0, 1.0, 1.0, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
+/* Shows the circle and the cross in the pad help. */
 ShowPadHelp()
 {
     SetSystemParam(SYS_PADHELP, PADHELP_CIRCLE | PADHELP_CROSS);

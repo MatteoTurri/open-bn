@@ -157,7 +157,7 @@ main()
         }
         /*
          * A direction asks the manager to move the focus ("FOCS"); the circle opens the keyboard (argument "title")
-         * and an edit is a change ("CHNG"); another button is a press ("PUSH" 0, button).
+         * and an edit is a change ("CHNG"); another button is a press: "PUSH" (0, button).
          */
         if (active && !pushed && !changed)
         {

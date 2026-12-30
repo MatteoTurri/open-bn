@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/system/about.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The about page: the version over the title image, then the credits scrolling up (up and down change the
- * speed) until their end or cross.
+ * The about page: the version over the title image, then the credits scrolling up (down doubles the speed, up
+ * goes back) until their end or cross.
  */
 
 #include <core>
@@ -37,16 +37,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -62,16 +60,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -136,7 +132,7 @@ new g_version_label;
 
 main()
 {
-    SystemCommand(SYSCMD_HIDE_WINDOW, 1);
+    SystemCommand(SYSCMD_HIDE_BG, 1);
     SetSystemParam(SYS_FG_ALPHA, 0);
     new Float:screen_w;
     new Float:screen_h;

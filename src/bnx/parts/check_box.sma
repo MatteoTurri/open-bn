@@ -87,8 +87,9 @@ main()
             }
         }
         /*
-         * A direction asks the manager to move the focus ("FOCS"); the circle toggles the box ("CHNG" checked),
-         * another button is a press ("PUSH" checked, button). Both wait for the manager to echo the message.
+         * A direction asks the manager to move the focus ("FOCS"); the circle toggles the box and sends "CHNG"
+         * (checked); another button is a press and sends "PUSH" (checked, button). Both wait for the manager to echo
+         * the message.
          */
         if (active)
         {

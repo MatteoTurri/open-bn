@@ -12,7 +12,7 @@ stock get_curve_pos(curve, Float:t, node_count, &Float:x, &Float:y, &Float:z)
 new Float:g_screen_width2;
 new Float:g_screen_height2;
 new Float:g_screen_depth2;
-/* Same as get_screen_size, with globals of its own. */
+/* Same as get_screen_size of text.inc, with globals of its own. */
 stock get_screen_size2(&Float:screen_w, &Float:screen_h)
 {
     GetScreen(Camera(0), g_screen_width2, g_screen_height2, g_screen_depth2);
@@ -172,7 +172,7 @@ stock apply_rot13(text[])
     }
 }
 
-/* Like create_button, white and with resource texture 28. */
+/* Like create_button of button.inc, white and with the texture RES_BUTTON0. */
 stock create_button_textured(parent, Float:x, Float:y)
 {
     new button = CreatePlane3x3(parent);
@@ -228,7 +228,7 @@ stock set_caption_pos(Float:x, Float:y)
     g_caption_y = y;
 }
 
-/* Same as send_label_focus. */
+/* Same as send_label_focus of sysconf.inc. */
 stock send_label_focus2(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Float:move_time, smoothing,
         blinking)
 {
@@ -241,10 +241,10 @@ stock send_label_focus2(obj, target, z_offset, Float:sharp, Float:extra_w, Float
     SendMessage(obj, TAG("FOC2"), blinking, 0, 0, 0);
 }
 
-/* Encodes len bytes of data in Base64 into out (out_max cells); returns the number of characters. */
+/* Encodes len bytes of data in Base64 into out, whose size out_max is not checked; returns the number of characters. */
 stock encode_base64(data[], len, out[], out_max)
 {
-    out_max = out_max * 4;
+    out_max = out_max * 4; /* redundant as written */
     new out_len;
     for (new i; i < len; i = i + 3)
     {
@@ -295,4 +295,3 @@ stock unpack_color(color, &Float:r, &Float:g, &Float:b, &Float:a)
     b = float(color >> 8 & 0xFF) / 255.0;
     a = float(color & 0xFF) / 255.0;
 }
-

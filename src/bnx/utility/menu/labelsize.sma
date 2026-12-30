@@ -19,7 +19,7 @@ main()
     new rect[5];
     for (; ; )
     {
-        /* a valid flag, then the x, y, width and height of the text in 1/64 pixel */
+        /* A valid flag, then the x, y, width and height of the text in 1/64 pixel. */
         GetOptionP(Self(), TAG("RECT"), rect, 5);
         if (rect[0])
         {

@@ -18,7 +18,7 @@ const ATTR_SETTINGS = 256;  /* the row that keeps the sort order, in content_typ
 const CONTENT_REAL = 259; /* RealMedia, played by the RealPlayer */
 const CONTENT_PSS = 260;  /* a .pss or .psm movie */
 
-/* The fields of datGetData for a row of sce_movie (select *: the column number plus one). */
+/* The fields of datGetData for a row of sce_movie (select *: the columns, counted from 1). */
 const COL_TITLE = 1;
 const COL_ALBUM_NAME = 2;
 const COL_CREATE_DATE = 3;

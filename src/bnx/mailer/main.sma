@@ -28,8 +28,8 @@ const DLG_CANCEL = 7;  /* after the cancel button, asks whether to stop the tran
 
 /* Where the page of a setting was opened from (g_iSetEditFrom). */
 const SEDIT_FROM_MENU = 0;
-const SEDIT_FROM_PART = 1; /* back from the editor of one item */
-const SEDIT_FROM_BOOT = 2; /* the first setup, at the start */
+const SEDIT_FROM_PART = 1; /* back from the editor of an item, with the value chosen there */
+const SEDIT_FROM_BOOT = 2; /* at the start: not set up yet, or a password that cannot be decoded */
 
 /* Results of AskSaveDraft. */
 const DRAFT_SAVED = 0;
@@ -47,8 +47,8 @@ const CONFIRM_NOSPACE = -2;
 /* Bits of GetBootFlags. */
 const BOOT_NOSPACE = 0x02;
 const BOOT_NOTSET = 0x04; /* the mailer has not been set up */
-const BOOT_FATAL = 0x08;
-const BOOT_NGPASS = 0x10; /* wrong password */
+const BOOT_FATAL = 0x08; /* mx_Init failed, or the account cannot be read */
+const BOOT_NGPASS = 0x10; /* a stored password cannot be decoded */
 
 const MAX_ADDR = 999; /* entries of the address book */
 
@@ -96,16 +96,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -121,16 +119,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -282,7 +278,7 @@ new g_szItemId[64];
 /* Decodes the image at url into a kept texture; tex and its size stay as they are on an error. */
 DecodeTexture(url[], &tex, &Float:tex_w, &Float:tex_h)
 {
-    imgDecStart(url, 256, 256, 0, 100, 0); /* asked at 256x256, in the default image mode */
+    imgDecStart(url, 256, 256, 0, 100, 0); /* asked at 256x256, as a 32-bit texture */
     new status = imgDecSync();
     while (IMG_DONE != status)
     {
@@ -456,7 +452,7 @@ public g_OptDele; /* the selected mail is not locked and can be deleted */
 public s_bSecondFlg; /* unused, but part of the layout */
 public g_blink; /* unused, but part of the layout */
 new g_objFocus;
-new g_objPage; /* the page that has the focus */
+new g_objPage; /* the current page */
 new g_objOpt;
 new g_bOptShown;
 new g_iOptMenu; /* the item chosen in the option menu (mailopt) */
@@ -752,7 +748,7 @@ OpenProgressDialog(msg_id[], focus, fade_time, type)
     get_tag_attr("TEXT", msg_id, "value", text, 128);
     replace_all(msg, text, "\\n", "\n", 128);
     get_tag_attr("TEXT", "msgmailer_common_cancel", "value", cancel, 8);
-    sprintf(args, "msg=%s;cancel=%s;percent=%s;", msg, cancel, "%");
+    sprintf(args, "msg=%s;cancel=%s;percent=%s;", msg, cancel, "%"); /* a lone "%" prints nothing: no percentage */
     new dialog = CreateNull(g_objDimmer);
     AttachScript(dialog, _, "mailprogresswindow", args);
     SetPubVar(dialog, "manager", Self());
@@ -812,7 +808,8 @@ UpdateProgress(state, done, total, dialog)
 
 /*
  * Sends the mail at queue_line of the queue (-1: the whole queue) showing the progress in dialog; count gets the
- * mail reached of mail_total, new_no the number of the last mail sent. Returns 0 when it was cancelled.
+ * mails sent of mail_total, new_no the number of the last one (in the queue if it failed). Returns 0 when it was
+ * cancelled.
  */
 RunSend(&count, &mail_total, dialog, focus, queue_line, &new_no=-1)
 {
@@ -863,7 +860,7 @@ RunSend(&count, &mail_total, dialog, focus, queue_line, &new_no=-1)
 }
 
 /*
- * Receives the mail showing the progress in dialog; count gets the mail reached of mail_total, over_count the
+ * Receives the mail showing the progress in dialog; count gets the mails received of mail_total, over_count the
  * mails left on the server over the size limit. Returns 0 when it was cancelled.
  */
 RunRecv(&count, &mail_total, dialog, focus, &over_count)
@@ -1018,8 +1015,7 @@ AskYesNo(msg_id[], select, focus, page)
 
 /*
  * Asks whether to leave the mail being written, then whether to save it as a draft (through page when it is the
- * write page). Returns DRAFT_SAVED, DRAFT_DROPPED or DRAFT_STAY; error gets
- * ERR_NOSPACE, index the line of the draft.
+ * write page). Returns DRAFT_SAVED, DRAFT_DROPPED or DRAFT_STAY; error gets ERR_NOSPACE, index the line of the draft.
  */
 AskSaveDraft(select, focus, page, &error, &index)
 {
@@ -1791,9 +1787,9 @@ main()
         new b;
         new c;
         /*
-         * From the pages: "FOCS", "FADE" and "BLNK" with a IN, OUT or DIM are ignored; "DLG" with a "DDEF" asks to
-         * restore the default settings, with a "WEXT" the write page b asks whether to write the body ("ACWT" to b
-         * with the answer in its g_bdwrite).
+         * "DLG" (question, sender): "DDEF" from mailseditdetail, whether to restore the default settings; "WEXT" from
+         * the keyboard mailwriteskb, whether to drop the body edited, with the answer in its g_bdwrite before "ACWT".
+         * "FOCS", "FADE" and "BLNK" are ignored.
          */
         while (RecvMessage(msg, a, b, c))
         {
@@ -1867,10 +1863,7 @@ main()
     Shutdown();
 }
 
-/*
- * Asks the list, read or sort page for its folder and the line of each folder ("LINE"); it answers "FOL",
- * "L0" to "L3" (top, line) and "ACWT".
- */
+/* Asks the list, read or sort page for its folder and the line of each folder ("LINE"), until its "ACWT". */
 FetchLines()
 {
     if (g_bListShown || g_bReadShown || g_bSortEditShown)
@@ -1881,7 +1874,7 @@ FetchLines()
         new b;
         for (; ; )
         {
-            /* "FOL": a the folder; "L0" to "L3": a the top line and b the line of that folder. */
+            /* "FOL" (folder); "L0" to "L3" (top line, line of that folder). */
             while (RecvMessage(msg, a, b))
             {
                 if (msg == TAG("FOL"))
@@ -1974,7 +1967,7 @@ IsAddrPick()
     return 0;
 }
 
-/* Opens the option menu (mailopt) with the items (OptBit) of the page hist (SCREEN_*). */
+/* Opens the option menu (mailopt) with items (OptBit); hist is SCREEN_ADDR for the layout of the address book. */
 ShowOpt(items, hist)
 {
     SaveAddrState();
@@ -2137,7 +2130,10 @@ HideRead()
     }
 }
 
-/* Opens the write page (mailwrite) in mode (WRITE_*), with the recipients, subject and body kept here. */
+/*
+ * Opens the write page (mailwrite) in mode (WRITE_*); WRITE_ADD_ADDR, WRITE_RETURN and WRITE_FROM_ARGS send it the
+ * recipients, subject and body kept here ("BYCR": a body that gets the signature).
+ */
 ShowWrite(mode)
 {
     if (!g_bWriteShown)
@@ -2355,8 +2351,8 @@ HideSet()
 }
 
 /*
- * Opens the page of setting set_item; coming back from the editor of an item (SEDIT_FROM_PART) it gets
- * edit_item and part_value, the value chosen there.
+ * Opens the page of setting set_item with the cursor on edit_item; with SEDIT_FROM_PART the item gets part_value,
+ * the value chosen in its editor.
  */
 ShowSetEdit(set_item, from, edit_item, part_value)
 {
@@ -2623,7 +2619,7 @@ ShowSortEdit()
     }
 }
 
-/* Closes the sort page, sorting the folders first when it was closed with circle. */
+/* Closes the sort page, sorting its folder first when it was closed with circle. */
 HideSortEdit()
 {
     if (g_bSortEditShown)
@@ -2631,6 +2627,7 @@ HideSortEdit()
         SendMessage(g_objSortEdit, TAG("FOCS"), TAG("OUT"), 0, 0, 0);
         SendMessage(g_objSortEdit, TAG("FADE"), TAG("OUT"), 0, 0, 0);
         wait_ms(400);
+        /* NOTE: bug: still set by an earlier circle, it also sorts when the page is left through the global menu */
         if (g_bSortApply)
         {
             SendMessage(g_objSortEdit, TAG("ACT"), TAG("SSET"), 0, 0, 0);
@@ -2747,7 +2744,7 @@ ReadArgs()
     new found;
     if (GetArg("to", value, 32768))
     {
-        /* NOTE: bug: maxlen is given in characters, but DecodeUrl takes cells: it may write past the buffer. */
+        /* NOTE: bug: maxlen is given in characters, but DecodeUrl takes cells: it may write past the buffer */
         DecodeUrl(value, g_szTo, 984);
         found = 1;
     }
@@ -2764,7 +2761,7 @@ ReadArgs()
     return found;
 }
 
-/* Returns the BOOT_* problems found by mx_Init. */
+/* Returns the BOOT_* problems found at the start. */
 GetBootFlags()
 {
     new flags;
@@ -2840,7 +2837,7 @@ CheckBoot()
     return 1;
 }
 
-/* The same for a start with arguments, where every problem quits; returns 1 when the mail can be written. */
+/* Like CheckBoot for a start with arguments, where every problem quits; returns 1 when the mail can be written. */
 CheckBootWrite()
 {
     new flags = GetBootFlags();
@@ -3024,8 +3021,9 @@ RunGblMenu()
 }
 
 /*
- * Lets the current page be left: asks to save the mail being written, warns about missing basic settings.
- * Returns 1 to stay; with reopen it goes back to the list or the mail being read (the drafts when it saved).
+ * Before the page is left: asks to save the mail being written, warns about missing basic settings. Returns 1 to
+ * stay, or when the mailer quits (disk full). With reopen it shows the drafts after a save, the list or the mail
+ * being read after a drop.
  */
 ConfirmLeave(reopen)
 {
@@ -3318,6 +3316,7 @@ OnCircle()
             mx_GetPref("INTERVAL", old_interval);
             sprintf(value_text, unit_fmt, old_interval);
             sprintf(old_text, "%s %s", label, value_text);
+            /* The label of the item in the kept arguments of its editor gets the new interval. */
             replace_all(part_args, g_szPartArgs, old_text, new_text, 64);
             mx_SetPref("INTERVAL", new_interval);
             mx_Restart();
@@ -3473,7 +3472,7 @@ OnCross()
     }
 }
 
-/* Triangle on the current page: opens its option menu. */
+/* Triangle on the current page: opens its option menu, or the interval of the mail check on its item. */
 OnTriangle()
 {
     if (g_objPage == g_objAddr && !IsAddrPick())

@@ -47,7 +47,7 @@ public main()
         new msg;
         new Float:alpha;
         new Float:duration;
-        /* "FADE" (alpha, duration) and the string "IMAG": the url of the image to show */
+        /* "FADE" (alpha, duration) and the string "IMAG": the url of the image to show. */
         if (RecvMessage(msg, alpha, duration))
         {
             if (msg == TAG("FADE"))
@@ -88,14 +88,14 @@ public main()
         if (decoding)
         {
             new status = poll_image_decode();
-            if (status == 1)
+            if (status == IMG_DONE)
             {
                 SetTexture(Self(), imgTexID(), 0, -1);
                 AnimColor(Self(), 1.0, 1.0, 1.0, 1.0, float(750), 0.0, ANIM_FUNC_ANGULER);
                 fading_in = 1;
                 decoding = 0;
             }
-            else if (status == -1)
+            else if (status == IMG_FAILED)
             {
                 decoding = 0;
             }

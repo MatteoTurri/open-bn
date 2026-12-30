@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/utility/browser_fileinfo.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * The information on the selected save of the file browser (the source BRSRCURL): its titles, size, date, kind
- * and the operations it allows, drawn as text textures, in a short form beside the album or a full list.
+ * The information on the selected save of the file browser (the source BRSRCURL): its titles, size, date, kind and the
+ * operations it does not allow, drawn as text textures, in a short form beside the album or a full list.
  */
 
 #include <core>
@@ -96,7 +96,8 @@ public main()
         new Float:b;
         new c;
         /*
-         * "FADE" (alpha, duration): fades the labels, the titles in yellow; "LOAD": reads the save again; "MODE" (mode)
+         * "FADE" (alpha, duration): fades the labels, the titles in yellow; "LOAD": reads the save again;
+         * "MODE" (0: the short form, else the list).
          */
         while (RecvMessage(msg, a, b, c))
         {
@@ -184,7 +185,7 @@ create_labels()
 }
 
 /*
- * Reads the information of the save BRSRCURL; returns 1, or 0 on failure, which counts it as damaged. The address
+ * Reads the information of the save BRSRCURL; returns 1, or 0 on failure, and then "FADE" shows nothing. The address
  * 1248 given to svdatGetInfoData for the directory is g_file_name[256].
  */
 load_info()

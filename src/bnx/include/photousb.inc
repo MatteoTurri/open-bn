@@ -197,7 +197,7 @@ stock export_photo_to_usb(focus_obj, item)
     }
     progress_win = open_progress_window("msgphoto_pict_checkin", "msgphoto_warn_external_device_eject",
             "msgphoto_warn_console_power");
-    new db = open_album_db(4, 0);
+    new db = open_album_db(PHOTOS_LIBRARY, 0);
     printf("new db opened %d\n", db);
     if (db < 0)
     {
@@ -463,4 +463,3 @@ stock export_photo_to_usb(focus_obj, item)
     }
     return ret;
 }
-

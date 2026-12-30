@@ -110,7 +110,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -310,7 +310,7 @@ public info_item()
         sprintf(label, "%s", label); /* redundant as written */
         SetOptionI(obj, TAG("ALPH"), alpha_blend);
         SetOptionI(obj, TAG("FONT"), FontID(0));
-        SetOptionI(obj, TAG("FONT"), FontID(0));
+        SetOptionI(obj, TAG("FONT"), FontID(0)); /* redundant as written */
         SetOptionI(obj, TAG("HALN"), ALIGN_RIGHT);
         SetOptionI(obj, TAG("VALN"), ALIGN_CENTER);
         SetOptionS(obj, TAG("UTF8"), label);

@@ -101,8 +101,8 @@ main()
         new a;
         new Float:b;
         /*
-         * "FOCS" (from): takes the cursor; "FADE" (alpha, time); "ENBL" (item, enabled); "ERUP" (item, triangle shown);
-         * "PUSH": the manager is done with the last push.
+         * "FOCS" (from): takes the cursor; "FADE" (alpha, duration); "ENBL" (item, enabled); "ERUP" (item, triangle
+         * shown); "PUSH": the manager is done with the last push.
          */
         if (RecvMessage(msg, a, b))
         {
@@ -258,7 +258,7 @@ update_colors(Float:duration, Float:delay)
         new Float:r = 0.215;
         new Float:g = 0.708;
         new Float:b = 0.999;
-        if (active && cursor == i)
+        if (active && cursor == i) /* redundant as written */
         {
             alpha = 1.0;
         }
@@ -281,7 +281,10 @@ update_colors(Float:duration, Float:delay)
     }
 }
 
-/* Takes the cursor coming from the direction from ("FRST", UP, "DOWN", "LEFT", "RIGT"), or gives it up ("FOUT"). */
+/*
+ * Takes the cursor coming from the direction from ("UP", "DOWN", "LEFT", "RIGT"), at first ("FRST") or given back
+ * ("RTRN"), or gives it up ("FOUT").
+ */
 enter_focus(from)
 {
     active = 1;
@@ -317,7 +320,7 @@ enter_focus(from)
     update_pad_help(g_enabled[cursor], g_up_enabled[cursor]);
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the cursor; the colors stay the same. */
 leave_focus()
 {
     active = 0;

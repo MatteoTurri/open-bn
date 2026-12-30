@@ -113,9 +113,9 @@ new g_objWindow;
 new g_objGlow;
 new g_objMessage;
 new g_bMessageShown;
-public dlg_active; /* set by the manager; cleared when the user answers */
+public dlg_active; /* set by the manager; cleared when the cross button closes the box */
 public dlg_enable; /* 1 while the dialog is shown and takes the pad */
-public pad_active; /* 1 while the cross button may close the box ("FOCS" IN) */
+public pad_active; /* 1 while the cross button may close the box, after "FOCS" (IN) */
 
 #include "misc.inc"
 
@@ -123,7 +123,7 @@ main()
 {
     new message[128];
     GetArg("msg", message, 128);
-    new ok_label[8];
+    new ok_label[8]; /* unused, but part of the layout */
     if (!GetArg("ok", ok_label, 8))
     {
         copy_string(ok_label, "OK", 8);
@@ -173,8 +173,8 @@ main()
         new what;
         new Float:duration;
         /*
-         * From the manager: "FADE" IN/IN2/OUT with the fade time in ms (IN2 hides the pad help), "FOCS" IN/OUT to
-         * let the box take the pad or not.
+         * From the manager: "FADE" (IN/IN2/OUT, duration; IN2 hides the pad help), "FOCS" (IN/OUT) to let the
+         * box take the pad or not.
          */
         while (RecvMessage(msg, what, duration))
         {
@@ -274,6 +274,7 @@ FadeWindow(Float:alpha, Float:duration)
     AnimColor(g_objWindow, red, green, blue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
+/* Shows the cross in the pad help. */
 ShowPadHelp()
 {
     SetSystemParam(SYS_PADHELP, PADHELP_CROSS);

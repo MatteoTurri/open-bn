@@ -28,7 +28,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
     SendMessage(obj, TAG("FOC2"), blinking, 0, 0, 0);
 }
 
-public owner; /* gets "PUSH" (index, button: RUP, "RDWN" or "RLFT") and "SCRL" (yview, dir) */
+public owner; /* gets "PUSH" (index, button: "RUP", "RDWN" or "RLFT") and "SCRL" (yview, dir) */
 public focus; /* the focus frame */
 public padhelp; /* the pad help buttons (PADHELP_* bits) */
 public size; /* number of items */
@@ -49,7 +49,7 @@ new g_cells[27];
 new g_backs[27];
 new g_icons[27];
 new g_busy_frames = 60; /* frames left before idle is set */
-new g_cleanup_wait; /* frames after a scroll before the tiles below the view are hidden */
+new g_cleanup_wait; /* frames after a scroll before the 18 tiles out of the view are hidden */
 new g_icon_files[1024]; /* the number of the icon file (/opt0/cache/ictmpNNNN) of each item, -1 for none */
 new g_shown_files[27]; /* the number of the icon file shown on each tile */
 
@@ -63,7 +63,7 @@ main()
     }
 }
 
-/* Computes the last row of the view, clears the icon files and creates the tiles. */
+/* Computes the last position of the view, clears the icon files and creates the tiles. */
 init_grid()
 {
     if (size <= 0)
@@ -88,13 +88,13 @@ init_grid()
     move_cursor(cursor);
 }
 
-/* Handles the messages and the pad, hides the tiles left below the view after a scroll, and keeps idle. */
+/* Handles the messages and the pad, hides the tiles out of the view after a scroll, and keeps idle. */
 update()
 {
     new msg;
     new a;
     new b;
-    /* "FOCS" (command), "FADE" (alpha, duration), "PUSH": the owner is done, "LOAD" (index, number of the icon file) */
+    /* "FOCS" (command), "FADE" (alpha, duration), "PUSH": the owner is done, "LOAD" (index, number of the icon). */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -173,9 +173,7 @@ fade_view(Float:alpha, duration)
     }
 }
 
-/*
- * "FOCS": "LEFT", "RIGT", UP and "DOWN" (the cursor goes to the first or last item), "FRST", "FOUT" (the focus leaves).
- */
+/* "FOCS": "FOUT" leaves the focus, the others take it: "UP" on the first item, "DOWN" on the last one. */
 handle_focus(cmd)
 {
     if (cmd == TAG("LEFT"))
@@ -321,8 +319,9 @@ handle_pad()
 }
 
 /*
- * Moves the cursor to index: the old tile sinks and dims, the new one rises; an index in the row past the last
- * item goes to the last item. Scrolls the view when the cursor leaves it; returns whether the cursor moved.
+ * Moves the cursor to index: the old tile sinks and dims, the new one rises; an empty place of the last row leads to
+ * the last item or, from that item, to the one above the place. Scrolls the view when the cursor leaves it; returns
+ * whether the cursor moved.
  */
 move_cursor(index)
 {
@@ -459,7 +458,7 @@ update_icon(index, reload)
     }
 }
 
-/* The order in which the tiles of a new row appear, from the column of the cursor. */
+/* The order in which the tiles of a new row appear, by the column of the cursor, which comes last. */
 new g_column_order[3][3] = {{2, 1}, {0, 2, 1}, {0, 1, 2}};
 
 /* Scrolls the view by one row (dir -1 up, 1 down) and tells the owner. */
@@ -592,7 +591,7 @@ show_cell(index, dir, Float:duration)
             AnimMoveHermite(cell, x, -y, z, duration, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         }
     }
-    new Float:alpha = 0.8;
+    new Float:alpha = 0.8; /* NOTE: bug: also for the selected tile, which stays dim after a scroll */
     SetColor(cell, 1.0, 1.0, 1.0, 0.0);
     AnimColor(cell, 1.0, 1.0, 1.0, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
     SetColor(back, 1.0, 1.0, 1.0, 0.0);
@@ -618,6 +617,7 @@ hide_cell(index, dir, Float:duration)
     }
 }
 
+/* Hides the cell of icon index and its back. */
 remove_cell(index)
 {
     new slot = (index + 27) % 27;
@@ -632,6 +632,7 @@ leave_focus()
     move_cursor(cursor);
 }
 
+/* Shows the pad help of padhelp. */
 show_pad_help()
 {
     SetSystemParam(SYS_PADHELP, padhelp);

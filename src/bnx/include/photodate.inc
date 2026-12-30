@@ -118,7 +118,7 @@ stock get_photo_field(index, field, text[], album_kind, server, maxlen)
     {
         ret = datGetData(index, column, text, maxlen);
     }
-    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME)
+    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME) /* redundant as written */
     {
     }
     if (field == FIELD_DATE)
@@ -129,4 +129,3 @@ stock get_photo_field(index, field, text[], album_kind, server, maxlen)
     }
     return ret;
 }
-

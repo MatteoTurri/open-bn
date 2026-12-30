@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailline.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A line of the message list of the mailer: an icon with the state of the message, the sender, the
- * subject and the date, filled and faded by the list.
+ * A line of the message list of the mailer: an icon with the state of the message, the sender (the recipient out of
+ * the inbox), the subject and the date, filled and faded by the list.
  */
 
 #include <core>
@@ -130,8 +130,9 @@ main()
         new what;
         new Float:duration;
         /*
-         * "FADE" IN1 (fade in lit), IN2, OUT or DIM with the time in ms, "COL" NOR/MAT (normal or lit text, at the
-         * cursor); then the texts "SUBJ", "FROM", "DATE" and "READ" (the state of the message, see ShowStatusIcon).
+         * "FADE" (IN1, IN2, OUT or DIM, duration; IN1 fades in lit), "COL" (NOR or MAT, duration: normal or lit text,
+         * at the cursor); then the texts "SUBJ", "FROM", "DATE" and "READ" (the state of the message, see
+         * ShowStatusIcon).
          */
         while (RecvMessage(msg, what, duration))
         {

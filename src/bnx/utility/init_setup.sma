@@ -92,7 +92,7 @@ wait_scnf2()
 
 #include "disc.inc"
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -168,7 +168,7 @@ fade_in_background(Float:fade_time)
 /* Decodes len Base64 characters of src into dest; returns the number of bytes. */
 decode_base64(src[], len, dest[], maxlen)
 {
-    maxlen = maxlen * 4;
+    maxlen = maxlen * 4; /* redundant as written */
     new out;
     new size;
     new end;
@@ -177,8 +177,7 @@ decode_base64(src[], len, dest[], maxlen)
         new values[4];
         new bytes[1];
         new j;
-        j = 0;
-        for (; j < 4; j++)
+        for (j = 0; j < 4; j++)
         {
             if (!src{i + j})
             {
@@ -288,8 +287,8 @@ copy_block(dest[], src[])
 }
 
 /*
- * Encrypts or decrypts one 64-bit block (two cells, low word first) with DES. err10101 takes the permutations
- * by their address in the data: 56 is g_des_pc1, 344 to 1112 the parts of g_des_tables.
+ * Encrypts or decrypts one 64-bit block (two cells, low word first) with DES. err10101 takes the permutations by
+ * their address in the data: 56 is PC-1; 344 PC-2, 536 IP, 792 E, 984 P and 1112 the inverse of IP.
  */
 des_block(out[], in[], key[], decrypt)
 {
@@ -308,8 +307,7 @@ des_block(out[], in[], key[], decrypt)
     c[0] = cd[1] >> 4 & 0x0FFFFFFF;
     d[1] = 0;
     d[0] = (cd[0] >> 8 & g_masks[23] | cd[1] << 24) & 0x0FFFFFFF;
-    round = 0;
-    for (; round < 16; round++)
+    for (round = 0; round < 16; round++)
     {
         rotate_half(c, g_des_tables[round]);
         rotate_half(d, g_des_tables[round]);
@@ -329,8 +327,7 @@ des_block(out[], in[], key[], decrypt)
     left[0] = 0;
     right[1] = block[0];
     right[0] = 0;
-    round = 0;
-    for (; round < 16; round++)
+    for (round = 0; round < 16; round++)
     {
         tmp[1] = 0;
         tmp[0] = 0;
@@ -349,8 +346,7 @@ des_block(out[], in[], key[], decrypt)
         tmp[1] = tmp[1] >> 16 & g_masks[15];
         block[1] = 0;
         block[0] = 0;
-        i = 0;
-        for (; i < 8; i++)
+        for (i = 0; i < 8; i++)
         {
             block[1] |= g_des_sboxes[7 - i][get_sbox_index(tmp[0] & 0x3F)] << i * 4;
             tmp[0] = tmp[0] >> 6 & g_masks[25] | tmp[1] << 26;
@@ -390,7 +386,7 @@ decode_boot_args(src[], count[], args[][], maxlen)
 {
     new j;
     new pos;
-    new key[2] = {0xDDB14339, 0xCB54312D};
+    new key[2] = {0xDDB14339, 0xCB54312D}; /* redundant as written */
     new size;
     new word[16];
     while (' ' != (word{j++} = src{pos++}))
@@ -449,8 +445,7 @@ decode_boot_args(src[], count[], args[][], maxlen)
             printf("base64 dec_size %d data %08x%08x\n", size, word[1], word);
         }
         new blocks = (size + 7 & -8) >> 3;
-        block = 0;
-        for (; block < blocks; block++)
+        for (block = 0; block < blocks; block++)
         {
             new cipher[2];
             new out[2];
@@ -638,7 +633,10 @@ check_isp()
     return;
 }
 
-/* Goes to the system update if the network allows it, else records why not in UpdateErrorFlag. */
+/*
+ * Goes to the system update if the network is set and up and no ISP settings wait to be installed, else records why not
+ * in UpdateErrorFlag.
+ */
 check_sysupdate()
 {
     new mode;
@@ -667,7 +665,10 @@ check_sysupdate()
     return;
 }
 
-/* Marks the setup as running and goes to the top page, without booting the disc if disc_boot is 0. */
+/*
+ * Goes to the top page, without booting the disc if disc_boot is 0; with InitSetup set, the next run of this page skips
+ * the steps.
+ */
 go_to_top(disc_boot)
 {
     avalSet("InitSetup", "Running");
@@ -686,7 +687,10 @@ go_to_top(disc_boot)
     return;
 }
 
-/* Goes back to the page left for the browser, or to the top page (without booting the disc in the init mode 1). */
+/*
+ * Goes back to the page that the native play left for RealPlayer, or to the top page (without booting the disc in the
+ * init mode 1).
+ */
 finish_setup()
 {
     new buf1[64]; /* unused, but part of the layout */
@@ -711,14 +715,14 @@ finish_setup()
     go_to_top(1);
 }
 
-/* Shows the file system error, deletes the aval file and goes to the top page. */
+/* Shows the file system error and goes to the top page. */
 report_fsck_error(disc_boot)
 {
     show_fsck_error();
     delete_aval_and_go_top(1, disc_boot);
 }
 
-/* Deletes the aval file (on a file system error, showing it if not error_shown) and goes to the top page. */
+/* Goes to the top page; avalDeleteFile does nothing, so its file system error never comes. */
 delete_aval_and_go_top(error_shown, disc_boot)
 {
     new ret = avalDeleteFile();
@@ -739,7 +743,7 @@ is_browser_boot(arg[])
     if (0 == strcmp("BootError", arg) || 0 == strcmp("BootClock", arg) || 0 == strcmp("BootOpening", arg)
             || 0 == strcmp("Initialize", arg) || 0 == strcmp("BootWarning", arg) || 0 == strcmp("BootIllegal", arg))
     {
-        return 0;
+        return 0; /* redundant as written */
     }
     return 0;
 }
@@ -759,7 +763,7 @@ show_fsck_error()
     get_tag_attr("TEXT", "msgutil_error_fsck4", "value", line4, 32);
     sprintf(msg, "%s%s\n%s%s", line1, line2, line3, line4);
     get_tag_attr("TEXT", "msgutil_common_ok", "value", ok_label, 32);
-    new ret = show_msgbox(0, msg, "", "", 0);
+    new ret = show_msgbox(MSGBOX_INFO, msg, "", "", 0);
     return ret;
 }
 
@@ -776,7 +780,7 @@ resume_page()
 
 /*
  * Sets the init mode from the boot arguments in the kernel command line: 1 to boot into the browser, else 0 (also
- * when they cannot be read, deleting the aval file).
+ * when they cannot be read).
  */
 read_boot_mode()
 {

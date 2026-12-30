@@ -19,9 +19,9 @@
 #include "string.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -32,7 +32,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -76,8 +76,8 @@ public TerminateThread()
 public Float:target_y = -1.0; /* unused, but part of the layout */
 
 /*
- * Renders the string of the "TEXT" message it receives as the texture of its object, at most "width" pixels wide,
- * with the arguments "fontsize" and "align" (ALIGN_LEFT puts the left edge of the text on the object's origin).
+ * Renders the string of its "TEXT" message onto its object at the size "fontsize", squeezed to "width" pixels when it
+ * is wider; "align" puts its left edge (ALIGN_LEFT) or its center (ALIGN_CENTER) at x 0 of the parent.
  */
 public StrTexDecWait()
 {

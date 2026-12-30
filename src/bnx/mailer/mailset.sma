@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/mailer/mailset.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The menu of the mailer settings: the groups of settings (basic, receiving, details, mail creation) as
- * a list; the settings page opens the group of the selected item.
+ * a list; the mailer page opens the group of the selected item.
  */
 
 #include <core>
@@ -125,7 +125,7 @@ FindItemIndex(node, id[])
     }
 }
 
-public g_manager; /* the settings page: gets "SHWT" when the list is ready */
+public g_manager; /* the mailer page: gets "SHWT" when the list is ready */
 public g_focus; /* the focus object, moved onto the selected item */
 public g_active; /* 1 while the list has the focus and takes the pad */
 public g_blink; /* unused, but part of the layout */
@@ -209,7 +209,7 @@ main()
         {
             PadState(held, pressed, released, repeated, -1);
         }
-        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step */
+        /* refocus: the focus must move to the selected item; last_repeat: time of the last auto-repeat step. */
         static refocus;
         static last_repeat;
         if (pressed & PAD_UP || (repeated & PAD_UP && tickcount() - last_repeat > 70))
@@ -240,7 +240,7 @@ main()
         new msg;
         new what;
         new arg;
-        /* "FOCS" IN/OUT, "FADE" IN/OUT/DIM. */
+        /* "FOCS" (IN/OUT), "FADE" (IN/OUT/DIM). */
         while (RecvMessage(msg, what, arg))
         {
             if (msg == TAG("FOCS"))

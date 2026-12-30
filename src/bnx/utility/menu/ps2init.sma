@@ -62,16 +62,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -87,16 +85,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -182,7 +178,7 @@ start_top_page(keep_history)
     }
 }
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -251,13 +247,13 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
     SendMessage(obj, TAG("FOC2"), blinking, 0, 0, 0);
 }
 
-/* Opens the dialog script with its arguments args at the center of the screen and returns its object. */
+/* Same as open_dialog of string.inc. */
 open_dialog(args[])
 {
     new screen_w;
     new screen_h;
     new screen_d;
-    wndGetScreen(0, screen_w, screen_h, screen_d);
+    wndGetScreen(WND_SELF, screen_w, screen_h, screen_d);
     new dialog = CreateNull(Disp2D(0));
     SetPos(dialog, 0.5 * float(screen_w), 0.5 * float(screen_h), 0.0, 0);
     AttachScript(dialog, _, "dialog", args);
@@ -678,8 +674,7 @@ find_menu_item(menu_id[], index)
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     if (node)
     {
-        node = domFirstChild(node, "item");
-        for (; node && index; node = domNext(node, "item"), index--)
+        for (node = domFirstChild(node, "item"); node && index; node = domNext(node, "item"), index--)
         {
         }
     }
@@ -820,7 +815,7 @@ run_value_menu(group, item, scroll_bar, focus, title)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (index, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -873,7 +868,7 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
     {
         new pos = GetPubVar(menu, "scroll_pos");
         SetPubVar(scroll_bar, "top", float(pos) / count);
-        SetPubVar(scroll_bar, "length", float(7) / count);
+        SetPubVar(scroll_bar, "length", float(7) / count); /* NOTE: bug: the time zone menu shows 8 rows */
         SendMessage(scroll_bar, TAG("FADE"), 1.0, float(400), 0, 0);
     }
     new active = menu;
@@ -893,7 +888,7 @@ run_timezone_menu(group, item, scroll_bar, focus, title)
         new a;
         new b;
         new c;
-        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH": a is the index, b the button. */
+        /* From the menu: "FOCS" and "CHNG" are answered at once; "PUSH" (id of the city, button). */
         if (RecvMessage(msg, a, b, c))
         {
             if (active == menu)
@@ -999,7 +994,10 @@ run_clock_set(group, item, scroll_bar, focus, title)
     Destroy(clock_set);
 }
 
-/* Creates the menu of the values of an item (list), on the current one; count gets the number of values. */
+/*
+ * Creates the menu of the values of an item (list), on the current one; count gets the number of values before an empty
+ * one, and does not change without one.
+ */
 create_value_menu(group, item, parent, focus, &count)
 {
     new menu = CreateNull(parent);
@@ -1011,8 +1009,7 @@ create_value_menu(group, item, parent, focus, &count)
     sprintf(menu_id, "sysconf_value_%d_%d", group, item);
     new node = domFindTag(domRoot(), "menu", menu_id, 0);
     node = domFirstChild(node, "item");
-    i = 0;
-    for (; node; node = domNext(node, "item"), i++)
+    for (i = 0; node; node = domNext(node, "item"), i++)
     {
         domGetData(node, "value", labels[i], 64);
         if (!strlen(labels[i]))

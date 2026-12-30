@@ -30,7 +30,7 @@ native edsClientRemove(device);
 native edsClientPoll();
 /* Reads the saved ID: EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD. */
 native edsClientLoad(device);
-/* Saves EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD; with bit 0x8000 in device it replaces an ID saved already. */
+/* Saves EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD; EDS_SAVE_REPLACE in device replaces an ID saved already. */
 native edsClientSave(device);
 /* Returns nonzero while the last operation runs; then eds_result is its result. */
 native edsClientSync(&eds_result);

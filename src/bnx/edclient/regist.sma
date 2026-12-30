@@ -28,7 +28,7 @@ const STATE_SECURITY_CODE = 11;
 const STATE_CONTENTS = 12;
 const STATE_SEND_CONFIRM = 13;
 const STATE_COMPLETE = 14;
-const STATE_NONE = 15; /* before the first page */
+const STATE_NONE = 15; /* no page: the next one opens even if it is the same */
 
 #include "edclient.inc"
 
@@ -86,16 +86,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -111,16 +109,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -413,7 +409,7 @@ load_page(link_id[], args[] = "", direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -444,8 +440,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -568,8 +564,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -631,7 +626,7 @@ load_image_resources2()
 
 #include "background.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
@@ -649,8 +644,7 @@ get_char_length(byte)
     {
         return 1;
     }
-    len = 6;
-    for (; len > 0; len--)
+    for (len = 6; len > 0; len--)
     {
         if (byte & mask == mask & 0xFF)
         {
@@ -675,8 +669,7 @@ is_katakana_name(name[])
         return 0;
     }
     count = 0;
-    i = 0;
-    for (; name{i}; )
+    for (i = 0; name{i}; )
     {
         c = name{i};
         char_len = get_char_length(c);
@@ -735,8 +728,7 @@ is_valid_date(date_text[])
     {
         return 0;
     }
-    i = 0;
-    for (; i < len; i++)
+    for (i = 0; i < len; i++)
     {
         c = date_text{i};
         if (!(c >= '0' && c <= '9'))
@@ -810,8 +802,7 @@ is_valid_zipcode(zip[])
     }
     new i;
     new c;
-    i = 0;
-    for (; zip{i}; i++)
+    for (i = 0; zip{i}; i++)
     {
         c = zip{i};
         if (c >= '0' && c <= '9')
@@ -837,7 +828,7 @@ is_not_empty3(text[])
 
 #include "date.inc"
 
-/* Splits an inquiry ID into its first and last 4 characters; both empty if it is shorter than 8. */
+/* Splits an inquiry ID into its first 4 characters and the next 4; both empty if it is shorter than 8. */
 split_inquiry_id(inquiry_id[], head[], tail[], head_max, tail_max)
 {
     if (strlen(inquiry_id) < 8)
@@ -1016,7 +1007,7 @@ get_mail_hope_arg()
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -1084,8 +1075,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -1108,8 +1098,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -1132,8 +1121,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -1234,7 +1222,7 @@ new g_mail_addr_typed;
 new g_card_valid;
 new g_security_code_valid;
 new g_retry_count; /* the registration requests refused: more than 5 leave the page */
-new g_info_error; /* the error of the information request, shown when the page is left */
+new g_info_error; /* EDS_STATUS_ERROR of fetch_information, told when the user goes on from the information page */
 new g_service_status; /* not 0: the service cannot be used */
 new g_text[12288];
 
@@ -1444,7 +1432,10 @@ set_next_state(state)
     g_next_state = state;
 }
 
-/* Closes the client and leaves the page with load_page, adding the argument member_focus to args. */
+/*
+ * Closes the client and leaves for the page of the LINK link_id with args and member_focus; unless direct, where
+ * "retflag" says.
+ */
 quit_page(link_id[] = "LINK_TOP", args[] = "", direct)
 {
     edsClientExit();
@@ -1470,7 +1461,10 @@ ask_abort()
     }
 }
 
-/* Gets the information of the server into the TEXT element mess_infomation; on an error, leaves. */
+/*
+ * Gets the information of the server into the TEXT element mess_infomation; returns 1, or 0 back on the start page when
+ * canceled. EDS_STATUS_ERROR is kept in g_info_error, the other errors leave.
+ */
 fetch_information()
 {
     new ret;
@@ -1508,7 +1502,8 @@ fetch_information()
 
 /*
  * Gets the texts of the agreement and the date of the server, which sets the default birthday and the years of the
- * birthday and of the card period; on an error, leaves.
+ * birthday and of the card period; returns 1, or 0 back on the information page when canceled; leaves on the other
+ * errors.
  */
 fetch_agreement()
 {
@@ -1780,7 +1775,7 @@ update_regist_start_page()
     new c;
     new id[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -1854,7 +1849,7 @@ update_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1937,7 +1932,7 @@ update_agreement_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2026,7 +2021,7 @@ update_personal_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2122,7 +2117,7 @@ update_password_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2220,7 +2215,7 @@ update_mail_addr_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2310,7 +2305,7 @@ update_mail_send_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2371,7 +2366,7 @@ update_zip_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2421,7 +2416,7 @@ update_card_notice_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2495,7 +2490,7 @@ update_card_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2555,7 +2550,7 @@ update_code_explain_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2621,7 +2616,7 @@ update_security_code_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2749,7 +2744,7 @@ update_contents_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2811,7 +2806,7 @@ update_send_confirm_page()
     new c;
     new id[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -2901,7 +2896,7 @@ update_complete_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2932,8 +2927,8 @@ update_complete_page()
 }
 
 /*
- * Asks with DIALOG_KEEP_CONFIRM and DIALOG_SAVE_CONFIRM whether to save the new ID; on yes opens LINK_ID_NEW with the
- * member arguments, the PSBB ID and the password, else asks to leave.
+ * Asks whether the member has noted the new ID (DIALOG_KEEP_CONFIRM; on no the page stays), then whether to save it:
+ * on yes opens LINK_ID_NEW with the member arguments, the PSBB ID and the password, on no asks to leave.
  */
 offer_id_save()
 {

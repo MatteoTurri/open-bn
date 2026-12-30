@@ -72,8 +72,8 @@ new g_focused; /* the object to frame, 0 for none */
 new g_class;   /* "LABL" to frame the text of a label */
 new Float:g_zoffs;
 new Float:g_sharpness = 0.5;   /* margin of the corners of the frame */
-new Float:g_offs_width = 60.0; /* added to the size of the object */
-new Float:g_offs_height = 60.0;
+new Float:g_offs_width = 60.0; /* added to the width of the object */
+new Float:g_offs_height = 60.0; /* added to the height of the object */
 new g_smooth = 1; /* animate the moves; without it the frame jumps */
 new Float:g_move_time = 150.0;
 new g_blink = 1;
@@ -130,7 +130,7 @@ main()
     {
         if (FindMessage(TAG("KILL")))
         {
-            /* the frame shrinks, fades out and destroys itself */
+            /* The frame shrinks, fades out and destroys itself. */
             AnimScale(Self(), 10.0, 10.0, 10.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
             AnimColor(Self(), 1.0, 1.0, 1.0, 0.0, 1200.0, 0.0, ANIM_FUNC_ANGULER);
             wait_ms(1200);
@@ -292,15 +292,15 @@ update_margin()
     SetOptionP(Self(), TAG("MGN"), frame_margin, 4);
 }
 
-new g_brighten = 1; /* the next blink brightens the frame */
+new g_bright = 1; /* the next blink dims the frame */
 new Float:g_drift_pos[3];
 new Float:g_drift_home[3];
 new Float:g_drift_velocity[3];
 /* Values of g_move_phase. */
 enum
 {
-    MOVE_SHRINKING, /* on the way */
-    MOVE_GROWING    /* on the object */
+    MOVE_SHRINKING, /* first half of the move */
+    MOVE_GROWING    /* second half */
 };
 
 new g_move_phase;
@@ -391,7 +391,7 @@ run_animation()
 
 start_stay()
 {
-    g_brighten = 0;
+    g_bright = 0;
 }
 
 /* Blinks the frame, a color animation at a time. */
@@ -399,20 +399,20 @@ animate_stay()
 {
     if (ANIM_DONE == AnimGetState(Self(), ANIM_COLOR) && g_blink)
     {
-        if (g_brighten)
+        if (g_bright)
         {
-            g_brighten = 0;
+            g_bright = 0;
             AnimColor(Self(), 1.0, 1.0, 1.0, 0.8 * g_base_alpha, 1200.0, 0.0, ANIM_FUNC_ANGULER);
         }
         else
         {
-            g_brighten = 1;
+            g_bright = 1;
             AnimColor(Self(), 1.0, 1.0, 1.0, 1.2 * g_base_alpha, 1200.0, 0.0, ANIM_FUNC_ANGULER);
         }
     }
 }
 
-/* Shrinks the frame. */
+/* Shrinks the frame and fades it out. */
 start_hidden()
 {
     AnimScale(Self(), 20.0, 20.0, 20.0, 100.0, 0.0, ANIM_FUNC_LINEAR);

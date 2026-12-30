@@ -36,7 +36,7 @@ native photoDateGetFromDB(const date_str[], maxlength, date_notation, time_notat
 native photoSJIStoUTF8(const dest[], const src[]);
 native photoUTF8toSJIS(const dest[], const src[]);
 
-/* Same as send_focus, with a Float z_offset. */
+/* Same as send_focus of dom.inc, with a Float z_offset. */
 send_focus_float_z(obj, target, Float:z_offset, Float:sharp, Float:extra_w, Float:extra_h, Float:move_time, smoothing,
         blinking)
 {
@@ -122,7 +122,7 @@ init_grid()
     move_cursor(cursor);
 }
 
-/* Handles "FOCS" (how), "FADE" (alpha, time), "PUSH" (the owner is done) and "CURS" (index), and decodes a step. */
+/* Handles "FOCS" (how), "FADE" (alpha, duration), "CURS" (index) and "PUSH": the owner is done; decodes a step. */
 update_grid()
 {
     new msg;
@@ -525,7 +525,10 @@ read_pad()
     }
 }
 
-/* Moves the cursor to index (past the end: the last photo), scrolling a row if needed; returns whether it moved. */
+/*
+ * Moves the cursor to index, scrolling a row if needed: an empty place of the last row leads to the last photo or, from
+ * that photo, to the one above the place; a place below the last row leads nowhere. Returns whether it moved.
+ */
 move_cursor(index)
 {
     if (index < 0)

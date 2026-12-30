@@ -22,9 +22,9 @@
 #include "string.inc"
 
 public Terminate; /* the object whose thread (TerminateThread) leaves the page */
-public isTerminate; /* set by CallTerminate: TerminateThread leaves the page */
+public isTerminate; /* TerminateThread leaves the page once it is set */
 
-/* Goes back to the top menu and closes the scene. */
+/* Goes back to the top menu and stops the main script of the page. */
 public terminate()
 {
     printf("******************************\n");
@@ -35,7 +35,7 @@ public terminate()
     Abort(Scene(0));
 }
 
-/* Stops this script and tells TerminateThread to leave the page. */
+/* Stops this script at once: the loop, which would set isTerminate, is never reached. */
 public CallTerminate()
 {
     Abort(Self());
@@ -76,7 +76,7 @@ public TerminateThread()
     Abort(Scene(0));
 }
 
-public manager; /* told "DCOK" once the image is decoded */
+public manager; /* told "DCOK" once the image is decoded or every attempt has failed */
 public focus;   /* the focus object */
 public active;  /* has the focus */
 public cursor; /* unused, but part of the layout */
@@ -192,8 +192,8 @@ focus_out()
 }
 
 /*
- * Decodes the image url onto obj, trying read_num times, and tells the manager "DCOK" in any case. The object
- * shrinks to the aspect of the image, or with expand off takes the size of the image.
+ * Decodes the image url, if there is one, onto obj in at most read_num attempts and tells the manager "DCOK", also
+ * when all failed. The object shrinks to the aspect of the image, or with expand off takes its size.
  */
 decode_texture(obj, url[], width, height, image_mode)
 {

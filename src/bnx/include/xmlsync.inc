@@ -33,4 +33,3 @@ stock wait_skb()
     }
     return 0;
 }
-

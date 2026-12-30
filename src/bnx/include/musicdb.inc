@@ -1,5 +1,5 @@
 /*
- * The albums of the music pages, the values of the aval file that the music scripts pass to each other
+ * The albums of the music pages, the values of the aval variables that the music scripts pass to each other
  * (MusicAlbumMode, MusicAlbumNo, MusicChannelMode, ...) and the fields of the queries of the music database.
  */
 

@@ -43,10 +43,7 @@ get_screen_size(&Float:screen_w, &Float:screen_h)
     screen_h = g_screen_height;
 }
 
-/*
- * Gets the position of the display point (screen_x, screen_y) in the space of rel (by default the parent, else this
- * object).
- */
+/* Same as map_screen_point of dom.inc, with an assertion. */
 map_screen_point(&Float:x, &Float:y, &Float:z, Float:screen_x, Float:screen_y, rel)
 {
     assert 0 - screen_x;
@@ -113,7 +110,7 @@ main()
         new Float:fade;
         if (ANIM_DONE != AnimGetState(Self(), ANIM_TIMER))
         {
-            fade = AnimGetCurrTime(Self(), 4);
+            fade = AnimGetCurrTime(Self(), ANIM_TIMER);
             fade = g_fade_from + (g_fade_to - g_fade_from) * fade;
         }
         else
@@ -206,7 +203,7 @@ start_fade(kept_cube, Float:fade, duration, delay)
 {
     if (ANIM_DONE != AnimGetState(Self(), ANIM_TIMER))
     {
-        new Float:t = AnimGetCurrTime(Self(), 4);
+        new Float:t = AnimGetCurrTime(Self(), ANIM_TIMER);
         g_fade_from = g_fade_from + (g_fade_to - g_fade_from) * t;
     }
     AnimTimerManager(Self(), float(duration), float(delay), ANIM_FUNC_LINEAR);
@@ -334,6 +331,7 @@ get_cube_rot(cube, Float:elapsed, &Float:rx, &Float:ry, &Float:rz)
     rz = rz * (g_pi * 2) / 360.0;
 }
 
+/* Returns the sine of an angle in degrees. */
 Float:sin_deg(Float:degrees)
 {
     return sin(2 * degrees * g_pi / 360.0);

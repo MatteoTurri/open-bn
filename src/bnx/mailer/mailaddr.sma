@@ -70,8 +70,8 @@ new Float:g_flTitleRed = 0.902;
 new Float:g_flTitleGreen = 0.902;
 new Float:g_flTitleBlue = 0.215;
 new Float:g_flDimAlpha = 0.2;
-new Float:g_flBlinkOutTime = 1200.0;
-new Float:g_flBlinkInTime = 600.0;
+new Float:g_flBlinkTime = 1200.0; /* ms of each step of the blink of the cursor */
+new Float:g_flCursorFadeTime = 600.0;
 new g_iItemCount;
 new g_szItemId[64];
 
@@ -151,7 +151,7 @@ new g_objHeaderBg;
 new g_objScrollTimer;
 new g_iScrollDir;
 new g_iScrollCount; /* the lines added by the scroll in progress */
-new g_bBlinkOn;
+new g_bBrighten; /* the next step of the blink brightens the cursor */
 
 /* Creates a line of the address book (mailaline) under parent. */
 CreateLine(parent)
@@ -528,13 +528,13 @@ main()
             {
                 new Float:color[4];
                 new Float:alpha = 0.7;
-                if (!g_bBlinkOn)
+                if (!g_bBrighten)
                 {
                     alpha = 0.25;
                 }
                 GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
-                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkOutTime, 0.0, ANIM_FUNC_LINEAR);
-                g_bBlinkOn = g_bBlinkOn ^ 1;
+                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkTime, 0.0, ANIM_FUNC_LINEAR);
+                g_bBrighten = g_bBrighten ^ 1;
             }
         }
         sleep;
@@ -630,6 +630,7 @@ FadeDim()
     }
 }
 
+/* Moves the cursor frame onto line. */
 MoveCursor(line)
 {
     if (g_line != line)
@@ -648,7 +649,7 @@ SetBlink(on)
     if (on)
     {
         g_blink = 1;
-        g_bBlinkOn = 0;
+        g_bBrighten = 0;
         if (g_count)
         {
             Show(g_objCursor);
@@ -658,7 +659,7 @@ SetBlink(on)
             {
                 SetColor(g_objCursor, color[0], color[1], color[2], 0.25);
             }
-            AnimColor(g_objCursor, color[0], color[1], color[2], 0.7, g_flBlinkInTime, 0.0, ANIM_FUNC_SLOWER);
+            AnimColor(g_objCursor, color[0], color[1], color[2], 0.7, g_flCursorFadeTime, 0.0, ANIM_FUNC_SLOWER);
         }
     }
     else
@@ -667,7 +668,7 @@ SetBlink(on)
     }
 }
 
-/* Lights line_obj and dims the other lines, in step with a scroll in progress. */
+/* Lights line_obj and gives the other lines the normal color, in the time left of a fade of the page. */
 HighlightLine(line_obj)
 {
     if (g_count)
@@ -727,7 +728,7 @@ SetActive(active)
     }
 }
 
-/* Sets the scroll bar to the visible part of the address book. */
+/* Sets the scroll bar to the visible part of the list. */
 UpdateScrollBar()
 {
     if (g_count)

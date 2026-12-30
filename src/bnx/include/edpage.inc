@@ -67,7 +67,7 @@ enum
     SERVICE_TICKET,
 };
 
-/* GROUP_ID, GROUP_PASSWD */
+/* GROUP_ID, GROUP_PASSWD. */
 const EDS_REQ_GET_GROUP_INFO = 0;
 enum
 {
@@ -76,14 +76,14 @@ enum
     GROUP_INFO_MESSAGE,
     GROUP_INFO_SG_MESSAGE,
 };
-/* GROUP_ID */
+/* GROUP_ID. */
 const EDS_REQ_GET_GROUP = 1;
 enum
 {
     GROUP_COUNT,
     GROUP_LIST, /* of services */
 };
-/* GROUP_ID, GROUP_PASSWD, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* GROUP_ID, GROUP_PASSWD, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_AUTH_GROUP = 2;
 enum
 {
@@ -98,7 +98,7 @@ enum
     AUTH_GROUP_COUNT,
     AUTH_GROUP_LIST,          /* of services */
 };
-/* SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_AUTH_SERVICE = 3;
 enum
 {
@@ -107,7 +107,7 @@ enum
     AUTH_SERVICE_END_DATE,
     AUTH_SERVICE_TICKET,
 };
-/* GROUP_ID, GROUP_PASSWD, SERVICE_ID */
+/* GROUP_ID, GROUP_PASSWD, SERVICE_ID. */
 const EDS_REQ_GET_SERVICE_INFO = 4;
 enum
 {
@@ -116,7 +116,7 @@ enum
     SERVICE_INFO_MESSAGE,
     SERVICE_INFO_AGREEMENT,
 };
-/* GROUP_ID, GROUP_PASSWD, SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID */
+/* GROUP_ID, GROUP_PASSWD, SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID. */
 const EDS_REQ_GET_SERVICE_SETTLEMENT = 5;
 enum
 {
@@ -153,7 +153,7 @@ enum
 };
 /*
  * GROUP_ID, GROUP_PASSWD, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, SERVICE_SETTLEMENT_ID, SETTLEMENT_END_TERM, STORE_ID,
- * PAYMENT_ID, CARD_NO, CARD_VALID_YM, ACCOUNT_ID, ACCOUNT_PASSWD
+ * PAYMENT_ID, CARD_NO, CARD_VALID_YM, ACCOUNT_ID, ACCOUNT_PASSWD.
  */
 const EDS_REQ_ORDER_SERVICE = 6;
 enum
@@ -165,7 +165,7 @@ enum
     ORDER_CARD_SECURITY_FLAG, /* 1: the card needs the security code */
     ORDER_BIRTH_MD_FLAG,
 };
-/* CARD_NO, CARD_VALID_YM, ORDER_NO */
+/* CARD_NO, CARD_VALID_YM, ORDER_NO. */
 const EDS_REQ_CHECK_CARD = 7;
 enum
 {
@@ -173,7 +173,7 @@ enum
     CHECK_CARD_CARD_SECURITY_FLAG,
     CHECK_CARD_BIRTH_MD_FLAG,
 };
-/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, ORDER_NO, SECURITY_CODE, BIRTH_MD */
+/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, ORDER_NO, SECURITY_CODE, BIRTH_MD. */
 const EDS_REQ_PURCHASE_SERVICE = 8;
 enum
 {
@@ -182,20 +182,20 @@ enum
     PURCHASE_COMMON_INQ_ID,
     PURCHASE_TICKET,
 };
-/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, ORDER_NO */
+/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, ORDER_NO. */
 const EDS_REQ_REGIST_CARD_INFO = 9;
 enum
 {
     REGIST_CARD_REGIST_STATUS,
 };
-/* nothing: the information of the page cancel */
+/* No fields: the information of the page cancel. */
 const EDS_REQ_GET_QUIT_INFO = 10;
 enum
 {
     QUIT_INFO_SERVICE_STATUS,
     QUIT_INFO_MESSAGE,
 };
-/* GROUP_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* GROUP_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_GET_QUIT_SERVICE = 11;
 enum
 {
@@ -203,20 +203,20 @@ enum
     QUIT_SERVICES_COUNT,
     QUIT_SERVICES_LIST, /* of the services of the member */
 };
-/* SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* SERVICE_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_QUIT_SERVICE = 12;
 enum
 {
     QUIT_SERVICE_QUIT_STATUS,
 };
-/* nothing: the information of the pages history and service_list */
+/* No fields: the information of the pages history and service_list. */
 const EDS_REQ_GET_HISTORY_INFO = 13;
 enum
 {
     HISTORY_INFO_SERVICE_STATUS,
     HISTORY_INFO_MESSAGE,
 };
-/* GROUP_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* GROUP_ID, AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_GET_HISTORY = 14;
 enum
 {
@@ -238,14 +238,14 @@ enum
     SALES_TAX_AMOUNT,
     SALES_TAX_PRICE,
 };
-/* MEMBER_STATUS: the information of the pages regist, change and quit */
+/* MEMBER_STATUS: the information of the pages regist, change and quit. */
 const EDS_REQ_GET_MEMBER_ADMIN_INFO = 15;
 enum
 {
     MEMBER_INFO_SERVICE_STATUS,
     MEMBER_INFO_MESSAGE,
 };
-/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD */
+/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD. */
 const EDS_REQ_GET_MEMBER = 16;
 enum
 {
@@ -262,7 +262,7 @@ enum
 };
 /*
  * AUTH_SYSTEM_ID, AUTH_PASSWD, CARD_NO, CARD_VALID_YM, SECURITY_CODE, ZIP_CODE, MAIL_ADDRESS, MAIL_REQUEST_FLAG,
- * FAMILY_NAME_KANA, GIVEN_NAME_KANA, BIRTH_YMD, SEX, DOMAIN_CHECK_FLAG
+ * FAMILY_NAME_KANA, GIVEN_NAME_KANA, BIRTH_YMD, SEX, DOMAIN_CHECK_FLAG.
  */
 const EDS_REQ_REGIST_MEMBER = 17;
 enum
@@ -271,26 +271,26 @@ enum
     REGIST_AUTH_ID,       /* the new PSBB ID */
     REGIST_COMMON_INQ_ID,
 };
-/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, SECURITY_CODE, DOMAIN_CHECK_FLAG and the NEW_ fields */
+/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD, SECURITY_CODE, DOMAIN_CHECK_FLAG and the NEW_ fields. */
 const EDS_REQ_CHANGE_MEMBER = 18;
 enum
 {
     CHANGE_CHANGE_STATUS, /* CHANGE_STATUS_* */
 };
-/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD: the end of the membership */
+/* AUTH_SYSTEM_ID, AUTH_ID, AUTH_PASSWD: the end of the membership. */
 const EDS_REQ_QUIT_MEMBER = 19;
 enum
 {
     QUIT_MEMBER_QUIT_STATUS, /* QUIT_STATUS_* */
 };
-/* nothing */
+/* No fields. */
 const EDS_REQ_GET_MEMBER_AGREEMENT = 20;
 enum
 {
     AGREEMENT_AGREEMENT,
     AGREEMENT_AGREEMENT_U12,
 };
-/* EC_AUTH_ID, EC_AUTH_PASSWD */
+/* EC_AUTH_ID, EC_AUTH_PASSWD. */
 const EDS_REQ_GET_EC_MEMBER = 21;
 enum
 {
@@ -318,9 +318,9 @@ enum
     WM_PURCHASE_COMMON_INQ_ID,
     WM_PURCHASE_TICKET,
 };
-/* ORDER_NO, WM_SESSION_ID; no answer: ends the WebMoney session of a payment not completed */
+/* ORDER_NO, WM_SESSION_ID; no answer: ends the WebMoney session of a payment not completed. */
 const EDS_REQ_STOP_WEB_MONEY = 23;
-/* GROUP_ID, GROUP_PASSWD */
+/* GROUP_ID, GROUP_PASSWD. */
 const EDS_REQ_GET_GROUP_CHARGE_INFO = 24;
 enum
 {
@@ -360,7 +360,7 @@ enum
     AUTH_STATUS_QUITTED, /* the membership has ended */
     AUTH_STATUS_ETC_NG,
 };
-/* OrderStatus */
+/* OrderStatus. */
 enum
 {
     ORDER_STATUS_OK,
@@ -390,7 +390,7 @@ enum
     PURCHASE_STATUS_WM_SYSTEM_NG,
     PURCHASE_STATUS_WM_CARD_OVER_NG,   /* no more scratch numbers can be added */
 };
-/* CheckStatus */
+/* CheckStatus. */
 enum
 {
     CHECK_STATUS_OK,
@@ -428,7 +428,7 @@ enum
     CHANGE_STATUS_SECURITY_NG,
     CHANGE_STATUS_DELETE_CARD_FAIL, /* the card could not be removed */
 };
-/* QuitStatus */
+/* QuitStatus. */
 enum
 {
     QUIT_STATUS_OK,
@@ -491,7 +491,7 @@ const EDS_INVALID_ID = -3006;      /* the saved ID cannot be encrypted or decryp
 const EDS_NO_CARD = -3007;         /* no PS2 memory card, or one that cannot be used */
 const EDS_UNFORMATTED = -3008;
 const EDS_NO_SPACE = -3009;
-const EDS_FILE_STATE = -3010;      /* load: there is no saved ID; save: there is one already, without bit 0x8000 */
+const EDS_FILE_STATE = -3010;      /* load: there is no saved ID; save: there is one, without EDS_SAVE_REPLACE */
 const EDS_BAD_VERSION = -3011;     /* the saved data is not "Billing-System Data Format:00000" */
 const EDS_CARD_CHANGED = -3012;    /* the memory card was changed */
 

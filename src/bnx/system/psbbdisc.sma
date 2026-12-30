@@ -51,6 +51,7 @@ new g_wait2[32];
 new g_power[32];
 new g_tray[32];
 
+/* Returns 0: err10032 checks nothing. */
 check_game_boot()
 {
     new result;
@@ -62,7 +63,7 @@ check_game_boot()
     return result;
 }
 
-/* Reboots into the game disc of that type; returns -1 if it cannot. */
+/* Reboots into the game disc of that type; returns -1, or -2 for an update disc, if it cannot. */
 boot_game(type)
 {
     new result = -1;
@@ -97,7 +98,7 @@ boot_game(type)
 }
 
 /*
- * Reboots into a PlayStation disc with the PS1DiscSpeed and PS1TextureMapping settings: download slot 0 gets the
+ * Reboots into a PlayStation disc with the PS1DiscSpeed and PS1TextureMapping settings: boot argument 0 gets the
  * new boot DES keys, the others the options, the boot mode and the boot path, encrypted.
  */
 boot_ps1_disc()
@@ -128,7 +129,7 @@ boot_ps1_disc()
             texture_mapping = 0;
         }
     }
-    if (disc_speed == 1)
+    if (disc_speed == 1) /* redundant as written */
     {
         disc_speed = 1;
     }
@@ -177,8 +178,7 @@ boot_ps1_disc()
     encoded[1] = "";
     encoded[2] = "";
     encoded[3] = "";
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);
@@ -281,8 +281,7 @@ boot_ps2_disc(type)
     err10020();
     sleep;
     new count = 4;
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);
@@ -299,7 +298,7 @@ boot_ps2_disc(type)
     return 0;
 }
 
-/* Shows msg for life ms. */
+/* Shows msg in a confirm_moment, which stays on the screen and does not use life. */
 show_moment(msg[], life)
 {
     new args[64];
@@ -315,7 +314,7 @@ show_moment(msg[], life)
     }
 }
 
-/* Fills the download slots of the reboot into a DVD video; returns -1 if there is no DVD player. */
+/* Sets the boot arguments that start a DVD video; returns -1 if there is no DVD player. */
 arm_dvd_boot()
 {
     new plain[2][32];
@@ -340,8 +339,7 @@ arm_dvd_boot()
     err10020();
     sleep;
     plain[1] = "BootDvdVideo";
-    i = 1;
-    for (; i < 2; i++)
+    for (i = 1; i < 2; i++)
     {
         len = err10021(plain[i], buffer);
         encode_base64(buffer, len, encoded[i], 64);
@@ -404,7 +402,7 @@ check_disc()
         result = check_game_boot();
         if (0 == result)
         {
-            g_boot_mode = BOOT_GAME;
+            g_boot_mode = BOOT_GAME; /* redundant as written */
         }
         else
         {

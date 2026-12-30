@@ -1,7 +1,8 @@
 /*
  * /opt0/bn/script/edclient/ed_page.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A page of the edclient pages: builds the "page" element page_id (a window, planes, texts and items, the parts
- * of edclient/), moves the focus among its items and tells the page script (g_objManager) what the user does.
+ * A page of the edclient pages: builds the page element page_id (a window, planes, texts and items, the parts
+ * of edclient/ and parts/), moves the focus among its items and tells the page script (g_objManager) what the user
+ * does.
  */
 
 #include <core>
@@ -11,7 +12,7 @@
 
 #include "edpage.inc"
 
-/* Directions of GetNextItem: the attributes of the "relation" element of an item. */
+/* Directions of GetNextItem: the attributes of the relation element of an item. */
 const DIR_UP = 0;
 const DIR_DOWN = 1;
 const DIR_LEFT = 2;
@@ -19,8 +20,8 @@ const DIR_RIGHT = 3;
 
 /* Values of g_iValueTypes: how the value of an item goes to the manager on "CHNG". */
 const VALUE_NONE = 0;
-const VALUE_STR = 1; /* "PARM" with its param, then "STR" with its text */
-const VALUE_VAL = 2; /* "PARM" with its param, then "VAL" with the value of the "CHNG" */
+const VALUE_STR = 1; /* "PARM" (param), then "STR" (text) */
+const VALUE_VAL = 2; /* "PARM" (param), then "VAL" (the value of the "CHNG") */
 
 #include "wait.inc"
 
@@ -50,16 +51,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -75,16 +74,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -122,7 +119,6 @@ replace_all(dest[], src[], from[], to[], maxlen)
 }
 
 /* Same as get_tag_attr2 of text.inc. */
-/* Same as get_tag_attr2 of text.inc. */
 get_tag_attr(tag[], id[], attr[], value[], maxlen)
 {
     if (0 == tag[0] || 0 == id[0])
@@ -147,8 +143,8 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 #include "pfs.inc"
 
 /*
- * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the size
- * in pixels given by border (left, right, top, bottom).
+ * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the
+ * size in pixels given by border (left, right, top, bottom).
  */
 create_frame_plane(parent, rect[], zsort, color, texture, Float:tex_w, Float:tex_h, Float:border[] = {0, 0, 0, 0})
 {
@@ -207,26 +203,22 @@ new g_bActive = 1; /* a page without items: 1 while it has the focus */
 new g_iCurrent;   /* the index of g_objCurrent */
 new g_iItemCount; /* the items: the parts that take the focus */
 new g_objItems[10];
-new g_tagItems[10];     /* their "item" elements */
-new g_tagRelations[10]; /* their "relation" elements: the items up, down, left and right */
+new g_tagItems[10];     /* their item elements */
+new g_tagRelations[10]; /* their relation elements: the items up, down, left and right */
 new g_iValueTypes[10];
 new g_iElementCount; /* the elements without focus: windows, planes, text labels and text boxes */
 new g_objElements[15];
 new g_tagElements[15];
 new Float:g_flElementColors[15][4]; /* their colors, faded by "FADE" */
-new g_tagPadHelp; /* the "pad_help" element of the page */
+new g_tagPadHelp; /* the pad_help element of the page */
 
-/*
- * Returns the first tag child of parent whose attribute attr is value (any, when both are empty), 0 if there is
- * none.
- */
+/* Same as find_child_tag of dom.inc; by default any tag child. */
 find_child_tag(parent, tag[], const attr[] = "", const value[] = "")
 {
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(parent, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -293,7 +285,7 @@ UpdateStatic()
     new a;
     new b;
     new c;
-    /* "FOCS": a "FRST", "RTRN" or "FOUT"; "FADE": a the alpha, b the duration. */
+    /* "FOCS" ("FRST", "RTRN" or "FOUT"); "FADE" (alpha, duration), both integers. */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -351,10 +343,9 @@ UpdateStatic()
 }
 
 /*
- * A page with items. "FOCS" from an item leaving in a direction moves the focus to the item there (or, with
- * none, passes the direction to the manager); "FOCS" from the manager gives or takes the focus. "PUSH" goes to
- * the manager, "CHNG" sends it the new value of the item, "CUSR" ("PARM", "ID" and "VAL") its cursor, and
- * "FADE" closes the page.
+ * A page with items. "FOCS" from an item moves the focus to the item in that direction or, with none, goes to the
+ * manager; from the manager it gives or takes the focus. "PUSH" goes to the manager, "CHNG" sends it the new value of
+ * the item, "CUSR" ("PARM", "ID" and "VAL") its cursor, and "FADE" closes the page.
  */
 UpdateItems()
 {
@@ -368,8 +359,8 @@ UpdateItems()
     new len;
     new node;
     /*
-     * "FOCS": a the direction, or "FRST", "RTRN" or "FOUT" from the manager; "PUSH": a the row and b the button, passed
-     * on; "CHNG": a the value; "CUSR": a the cursor; "FADE": a the alpha, b the duration.
+     * "FOCS" (direction, or "FRST", "RTRN" or "FOUT" from the manager); "PUSH" (row, button), passed on; "CHNG"
+     * (value); "CUSR" (cursor); "FADE" (alpha, duration), both integers.
      */
     while (RecvMessage(msg, a, b, c))
     {
@@ -499,7 +490,7 @@ UpdateItems()
 }
 
 /*
- * Creates the children of the "page" element page_id: its pad help, its elements and its items; focus is the
+ * Creates the children of the page element page_id: its pad help, its elements and its items; focus is the
  * focus plane of the items.
  */
 BuildPage(page_id[], focus)
@@ -510,8 +501,7 @@ BuildPage(page_id[], focus)
     new parent;
     new len;
     page = domFindTag(domRoot(), "page", page_id, 0);
-    node = domFirstChild(page, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(page, g_any_child); node; node = domNext(node, g_any_next))
     {
         parent = FindParent(node);
         domGetTagName(node, name, 64);
@@ -684,8 +674,7 @@ FindElement(id[])
     new i;
     new buf[64];
     new len;
-    i = 0;
-    for (; i < g_iElementCount; i++)
+    for (i = 0; i < g_iElementCount; i++)
     {
         len = domGetData(g_tagElements[i], "id", buf, 64);
         if (0 == len)
@@ -754,7 +743,7 @@ AddWindow(node, parent, rgba[])
     len = domGetData(node, "h", buf, 64);
     if (len == 1)
     {
-        /* NOTE: bug: the attribute h sets the width; the height stays 280. */
+        /* NOTE: bug: the attribute h sets the width; the height stays 280 */
         w = atof(buf);
     }
     rect[0] = x;
@@ -1079,7 +1068,7 @@ AddEditBox(node, parent, focus)
     {
         if (0 == strcmp("userid", buf))
         {
-            SetPubVar(obj, "mode", 1);
+            SetPubVar(obj, "mode", EDIT_MODE_USER_ID);
         }
         else if (0 == strcmp("password", buf))
         {
@@ -1087,19 +1076,19 @@ AddEditBox(node, parent, focus)
         }
         else if (0 == strcmp("katakana", buf))
         {
-            SetPubVar(obj, "mode", 3);
+            SetPubVar(obj, "mode", EDIT_MODE_KATAKANA);
         }
         else if (0 == strcmp("katakana_fixed", buf))
         {
-            SetPubVar(obj, "mode", 7);
+            SetPubVar(obj, "mode", EDIT_MODE_KATAKANA_FIXED);
         }
         else if (0 == strcmp("number", buf))
         {
-            SetPubVar(obj, "mode", 4);
+            SetPubVar(obj, "mode", EDIT_MODE_NUMBER);
         }
         else if (0 == strcmp("qwerty", buf))
         {
-            SetPubVar(obj, "mode", 9);
+            SetPubVar(obj, "mode", EDIT_MODE_QWERTY);
         }
     }
     len = domGetData(node, "size", buf, 64);
@@ -1138,8 +1127,7 @@ AddRadioButton(node, parent, focus)
         y = atof(buf);
     }
     n = 0;
-    child = domFirstChild(node, g_any_child);
-    for (; child; child = domNext(child, g_any_next))
+    for (child = domFirstChild(node, g_any_child); child; child = domNext(child, g_any_next))
     {
         domGetTagName(child, buf, 64);
         if (0 != strcmp("data", buf))
@@ -1814,7 +1802,7 @@ AddButton(node, parent, focus)
 }
 
 /*
- * Shows the pad help buttons of the "pad_help" element node, each with its label or the default one: circle "Enter",
+ * Shows the pad help buttons of the pad_help element node, each with its label or the default one: circle "Enter",
  * cross "Back", triangle "Option", square "Channel".
  */
 SetPadHelp(node)
@@ -1922,7 +1910,7 @@ SetPadHelp(node)
     SetSystemParam(SYS_PADHELP, mask);
 }
 
-/* Reads into mask the pad help buttons of the "pad_help" child of node; returns 0 if there is none. */
+/* Reads into mask the pad help buttons of the pad_help child of node; returns 0 if there is none. */
 GetPadHelp(node, &mask)
 {
     new buf[64];
@@ -1991,8 +1979,7 @@ FindItem(id[])
     new i;
     new buf[64];
     new len;
-    i = 0;
-    for (; i < g_iItemCount; i++)
+    for (i = 0; i < g_iItemCount; i++)
     {
         len = domGetData(g_tagItems[i], "id", buf, 64);
         if (0 == len)
@@ -2007,7 +1994,7 @@ FindItem(id[])
     return -1;
 }
 
-/* Returns the index of the item named by the "relation" element relation in the direction dir, -1 if none. */
+/* Returns the index of the item named by the relation element relation in the direction dir, -1 if none. */
 GetNextItem(relation, dir)
 {
     new id[64];

@@ -128,7 +128,7 @@ main()
         new b;
         /*
          * "FOCS" (direction); "PUSH": the manager has handled the last press; "FADE" (alpha, duration);
-         * "TEX" (index, texture): a new highlight for a button; "ENBL" (index, enabled)
+         * "TEX" (index, texture): a new highlight for a button; "ENBL" (index, enabled).
          */
         while (RecvMessage(msg, a, b))
         {
@@ -245,7 +245,7 @@ main()
             }
             else if (pressed & PAD_START)
             {
-                /* start shows the pause button pressed while the slide show plays, the start button otherwise */
+                /* Start shows the pause button pressed while the slide show plays, the start button otherwise. */
                 new mode = GetPubVar(manager, "slide_mode");
                 if (mode == SLIDE_PLAY)
                 {
@@ -297,6 +297,7 @@ press_button(button)
     g_pressed_button = button;
     if (g_pressed_button != cursor)
     {
+        /* NOTE: bug: the alphas are swapped: L1 and R1 light up a disabled button, not an enabled one */
         new Float:alpha = g_enabled[g_pressed_button] ? 0.15 : 1.0;
         AnimColor(g_layers[g_pressed_button][LAYER_HIGHLIGHT], 0.7843, 0.7843, 0.7843, alpha * g_meta_alpha, 50.0, 0.0,
                 ANIM_FUNC_LINEAR);

@@ -23,7 +23,7 @@ stock create_text_label(parent, Float:x, Float:y, Float:color[], font_size, text
     return label;
 }
 
-/* Like create_button, white. */
+/* Like create_button of button.inc, white. */
 stock create_button_white(parent, Float:x, Float:y)
 {
     new button = CreatePlane3x3(parent);
@@ -77,7 +77,7 @@ stock save_pad_help()
     GetSystemParamStr(SYS_STR_PADHELP_RR, g_pad_help_circle, 32);
 }
 
-/* Asks the background scene to follow the camera of the page. */
+/* Moves the camera of the background scene, once, by a fraction of the pose of the camera of the page. */
 stock adjust_bg_camera()
 {
     new scene = wndGetScene(WND_BG);
@@ -87,7 +87,7 @@ stock adjust_bg_camera()
     }
 }
 
-/* Same as open_dialog. */
+/* Same as open_dialog of string.inc. */
 stock open_dialog2(args[])
 {
     new screen_w;
@@ -257,7 +257,7 @@ stock clear_photo_tmp(progress_win, from, to)
         new error;
         if (wait_file_op(ret, error, progress_win, from, to) < 0)
         {
-            if (ret < 0)
+            if (ret < 0) /* NOTE: bug: ret is 1 when the deletion fails, and 0 is returned */
             {
                 return -2;
             }
@@ -288,8 +288,7 @@ stock is_valid_password(password[])
     new c;
     new has_digit;
     new has_letter;
-    i = 0;
-    for (; password{i}; i++)
+    for (i = 0; password{i}; i++)
     {
         c = password{i};
         if (c >= '0' && c <= '9')
@@ -311,4 +310,3 @@ stock is_valid_password(password[])
     }
     return has_digit == 1 && has_letter == 1 ? 1 : 0;
 }
-

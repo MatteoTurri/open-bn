@@ -130,7 +130,7 @@ main()
         new arg_c;
         while (RecvMessage(msg, arg_a, arg_b, arg_c))
         {
-            /* "FADE" alpha, duration (ms) */
+            /* "FADE" (alpha, duration). */
             if (msg == TAG("FADE"))
             {
                 new Float:alpha = arg_a;

@@ -1,5 +1,5 @@
 /*
- * A wait for the edclient server behind a dialog.
+ * A wait for an operation of edclient on a save device, behind a dialog.
  */
 
 #if !defined g_any_child2
@@ -11,8 +11,8 @@ new g_any_next2[1]; /* empty: any element */
 new g_dialog_tag[] = "dialog";
 new g_type_attr[4] = {0x74797065, 0, 0x64657669, 0x63650000}; /* "type", then "device" */
 /*
- * Shows the dialog dialog_id (the texts of its text elements) while waiting for the server; returns the result of
- * the request.
+ * Shows the dialog dialog_id (the texts of its text elements) until the operation that edclient runs (a save, a
+ * removal, a format) is over; returns its result.
  */
 stock wait_eds_with_dialog(focus_obj, dialog_id[])
 {
@@ -26,8 +26,7 @@ stock wait_eds_with_dialog(focus_obj, dialog_id[])
     len = domGetData(dialog_node, g_type_attr, buf, 128);
     args = "";
     append_string(args, "msg=", 512);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -74,4 +73,3 @@ stock wait_eds_with_dialog(focus_obj, dialog_id[])
     play_se(ED_SE_WAIT_CLOSE);
     return ret;
 }
-

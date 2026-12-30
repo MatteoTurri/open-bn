@@ -167,7 +167,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -302,7 +302,7 @@ get_curve_pos(curve, Float:t, node_count, &Float:x, &Float:y, &Float:z)
     GetPosHermite(curve, x, y, z, t, node_count);
 }
 
-/* Same as send_focus, with a Float z_offset. */
+/* Same as send_focus of dom.inc, with a Float z_offset. */
 send_focus(obj, target, Float:z_offset, Float:sharp, Float:extra_w, Float:extra_h, Float:move_time, smoothing, blinking)
 {
     if (!obj)
@@ -351,6 +351,7 @@ public thumb_item()
         {
             new ret;
             new status;
+            /* NOTE: bug: 1, 1 for the addresses of damaged and title1, nothing more: both go over the globals */
             ret = iconSync(handle, status, 1, 1);
             if (status == ICON_CARD_ERROR)
             {
@@ -433,7 +434,7 @@ public thumb_item()
             new Float:blue;
             new Float:alpha;
             GetColor(obj, red, green, blue, alpha);
-            /* the frame takes the alpha of the item, the icon a size in proportion to it */
+            /* The frame takes the alpha of the item, the icon a size in proportion to it. */
             SetColor(frame, 1.0, 1.0, 1.0, alpha);
             SetLocalScale(icon, 70.0 * alpha, 70.0 * alpha, 70.0 * alpha);
         }

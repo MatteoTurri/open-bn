@@ -56,4 +56,3 @@ stock set_wnd_var_str(name[], value[])
     }
     domSetData(node, "value", value);
 }
-

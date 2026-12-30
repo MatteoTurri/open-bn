@@ -42,4 +42,3 @@ stock split_short_year_month(date_text[], year_text[], month_text[], year_max, m
     copy_substring(year_text, 0, date_text, 2, 2, year_max);
     copy_substring(month_text, 0, date_text, 4, 2, month_max);
 }
-

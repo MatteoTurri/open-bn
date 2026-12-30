@@ -208,7 +208,7 @@ main()
         new msg;
         new what;
         new Float:duration;
-        /* From the manager: "FADE" IN/OUT with the fade time in ms, "FOCS" IN/OUT. */
+        /* From the manager: "FADE" (IN/OUT, duration), "FOCS" (IN/OUT). */
         while (RecvMessage(msg, what, duration))
         {
             if (msg == TAG("FADE"))
@@ -315,6 +315,7 @@ FadeWindow(Float:alpha, Float:duration)
     AnimColor(g_button_label, g_flTextRed, g_flTextGreen, g_flTextBlue, alpha, duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
+/* Shows the circle and the cross in the pad help. */
 ShowPadHelp()
 {
     SetSystemParam(SYS_PADHELP, PADHELP_CIRCLE | PADHELP_CROSS);

@@ -23,4 +23,3 @@ stock stop_player()
     while (PLAYER_STATE_STOPPED != state);
     return;
 }
-

@@ -74,7 +74,7 @@ new Float:g_screen_h;
 new g_video_icon;
 new g_image;
 new g_video_icon_len; /* length of the url of the video icon, 0 for none */
-new g_image_len;      /* length of the name of the image, 0 for none */
+new g_image_len;      /* length of the url of the image, 0 for none */
 new Float:g_head_pos[3][3];
 new g_head_font_sizes[3] = {15, 15, 15};
 
@@ -97,8 +97,9 @@ main()
         new Float:d;
         new str[256];
         /*
-         * "FADE", "FAD1" to "FAD3" (alpha); "FAD0" (alpha, duration); "FCOL", "FCL1" to "FCL3" (r, g, b, duration);
-         * "FOCS" (header index); "FOUT"; "OFS0" to "OFS2" (dx, dy, dz, duration); "FSZ0" to "FSZ2" (font size)
+         * "FADE", "FAD1" to "FAD3" (alpha), applied at the next change of color, text or image; "FAD0" (alpha,
+         * duration); "FCOL", "FCL1" to "FCL3" (r, g, b, duration); "FOCS" (header index); "FOUT"; "OFS0" to "OFS2"
+         * (dx, dy, dz, duration); "FSZ0" to "FSZ2" (font size).
          */
         while (RecvMessage(msg, a, b, c, d))
         {
@@ -190,7 +191,7 @@ main()
                 set_head_font_size(2, a);
             }
         }
-        /* "HED0" to "HED2" (text), "FOOT" (text), "ICN0" to "ICN2" (url), "VICN" (url), "CPYI" (image name) */
+        /* "HED0" to "HED2" (text), "FOOT" (text), "ICN0" to "ICN2" (url), "VICN" (url), "CPYI" (url). */
         while (RecvMessageStr(msg, str, 256))
         {
             if (msg == TAG("HED0"))
@@ -279,7 +280,7 @@ set_head(index, text[])
         {
             SetLocalScale(g_heads[index], 233.0 / float(rect[3] >> 6), 1.0, 1.0);
         }
-        rect[3] = floatround(233.0 * 64.0, 0);
+        rect[3] = floatround(233.0 * 64.0, 0); /* redundant as written */
     }
     else
     {
@@ -441,7 +442,7 @@ set_video_icon(url[])
     apply_colors(100.0, 0.0);
 }
 
-/* Replaces the scrolling image (a scroll_image object) with image; an empty name removes it. */
+/* Replaces the scrolling image (a scroll_image object) with the one at the url image; an empty url removes it. */
 set_image(image[])
 {
     g_image_len = strlen(image);

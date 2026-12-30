@@ -36,16 +36,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -61,16 +59,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -208,7 +204,7 @@ main()
         new msg[256];
         get_tag_attr("TEXT", "msgcom_error_certification_fail", "value", text, 256);
         replace_all(msg, text, "\\n", "\n", 256);
-        show_msgbox(0, msg, "", "", 0);
+        show_msgbox(MSGBOX_INFO, msg, "", "", 0);
     }
     g_defocus = CreateDefocus(Disp2D(0));
     SetPos(g_defocus, 320.0, 240.0, 0.0, 0);
@@ -324,7 +320,7 @@ main()
         new a;
         new b;
         new c;
-        /* "FOCS" (direction): the cursor leaves the active part, which moves the focus; "PUSH" (index, button) */
+        /* "FOCS" (direction): the cursor leaves the active part; "PUSH" (0 or checked, button) and "CHNG" go back. */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("FOCS"))

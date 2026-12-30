@@ -52,4 +52,3 @@ stock play_se(se)
 {
     soundSePlay(se, 127);
 }
-

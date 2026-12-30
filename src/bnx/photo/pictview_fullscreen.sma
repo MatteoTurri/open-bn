@@ -94,8 +94,8 @@ main()
     new focused;
     new faded_in;
     /*
-     * "FOCS" (a: "FRST" or "FOUT") takes or leaves the focus; "STRT" fades the photo in, "FNSH" fades it out and
-     * ends; after a "PUSH" the buttons wait for a "PUSH" back from the manager.
+     * "FOCS" ("FRST" or "FOUT"); "STRT" fades the photo in, "FNSH" out and ends; "PUSH": the manager has handled
+     * the last press.
      */
     for (; ; )
     {

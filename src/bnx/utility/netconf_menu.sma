@@ -1,8 +1,9 @@
 /*
  * /opt0/bn/script/utility/netconf_menu.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A vertical menu of up to ten labels (arguments "btn0" to "btn9", "interval" between them), the left column of
- * the network settings pages. Moving the cursor tells the manager the item under it ("CHNG" index, -1 for a
- * disabled one); the circle and the right button move the focus to the right, the other buttons are presses.
+ * A vertical menu of up to ten labels (arguments "btn0" to "btn9", "interval" between them): a choice of the
+ * network settings pages (the items of type "radio"). Moving the cursor sends the manager "CHNG" (index, or
+ * -1 for a disabled one); the circle and the right button move the focus to the right, the other buttons are
+ * presses.
  */
 
 #include <core>
@@ -288,7 +289,7 @@ receive_focus(direction)
     update_color(100.0, 0.0);
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the focus; the colors stay the same. */
 lose_focus()
 {
     active = 0;

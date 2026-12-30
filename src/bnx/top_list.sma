@@ -2,7 +2,7 @@
  * /opt0/bn/script/top_list.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The menus of the top page, one MENUGROUP element of the page at a time: an icon menu (icons on an arc that the
  * camera flies along) or a label menu (a list of labels with a crystal turning beside each). Pushing an item opens
- * its subgroup, a page or a command; the ISP channels of the top library are added to the group GROUP-ISPCH.
+ * its subgroup or its page; the ISP channels of the top library are added to the group GROUP-ISPCH.
  */
 
 #include <core>
@@ -20,8 +20,8 @@ const MENU_ICON = 1;
 const ORDER_LEFT = 0;
 const ORDER_RIGHT = 1;
 const ORDER_CENTER = 2; /* the first item in the middle, the next ones alternately on either side */
-const ORDER_CENTER_EVEN = 3; /* as ORDER_CENTER with an even count; get_order never returns it */
-const ORDER_CENTER_ODD = 4;  /* as ORDER_CENTER with an odd count; get_order never returns it */
+const ORDER_CENTER_EVEN = 3; /* as ORDER_CENTER with an even count; get_menu_order never returns it */
+const ORDER_CENTER_ODD = 4;  /* as ORDER_CENTER with an odd count; get_menu_order never returns it */
 
 /* Results of the label menu (g_label_result); 3 is tested with LABEL_OPEN but never set. */
 const LABEL_NONE = 0; /* the menu runs */
@@ -33,10 +33,10 @@ const LABEL_ROWS = 8;
 const LABEL_COLUMNS = 1;
 const LABEL_RING = 9;
 
-/* Modes of scroll_labels, show_row and hide_row: whether the crystal of a row flies in, and from where. */
+/* Modes of scroll_labels, show_row and hide_row: whether the crystal of a row flies in, and which way. */
 const ROW_STILL = 0;
-const ROW_FLY_FRONT = 1;
-const ROW_FLY_BACK = 2;
+const ROW_FLY_FRONT = 1; /* towards the viewer, from behind */
+const ROW_FLY_BACK = 2;  /* away from the viewer */
 
 /* Results of update_icon_menu. */
 const ICON_STAY = 0;
@@ -45,7 +45,7 @@ const ICON_NEXT_MENU = 2; /* another menu is to be shown */
 
 /* Types of the link of an item (get_item_link, open_link). */
 const LINK_DISABLED = -1;
-const LINK_COMMAND = 0;
+const LINK_COMMAND = 0; /* never followed: open_link is only called for the types above 0 */
 const LINK_PAGE = 1;
 const LINK_SUBGROUP = 9; /* open_link takes 8 and 6 for it too */
 
@@ -124,7 +124,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -510,8 +510,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(g_menu_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(g_menu_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -547,11 +546,12 @@ new g_media_detect;
 public init_status; /* INIT_* bits, read by top */
 
 /*
- * Adds ISP entry isp_index of version 1 to group, as an ITEM with its ID, NAME and URL, as its OPTION says;
- * returns 0, -1 on an error, ISPCH_NO_LIST.
+ * Adds ISP entry isp_index at the head of group as an ITEM, as its OPTION says, in place of the one with the same ID;
+ * a version above 1 is skipped. Returns 0, -1 on an error, ISPCH_NO_LIST.
  */
 add_isp_item(group, isp_index)
 {
+    /* NOTE: bug: the pairs of the earlier entries are not cleared, so a key missing in this one keeps their value */
     if (topIspOpen(isp_index))
     {
         return 0;
@@ -654,9 +654,9 @@ add_isp_item(group, isp_index)
 }
 
 /*
- * Fills the group GROUP-ISPCH with the ISP entries; returns 1, or a negative value when it has no entry: then the
- * item that leads to it (ISPCH_NO_LIST) or else the ISP-CHANNEL item of the top menu (ISPCH_NO_CHANNEL) is disabled;
- * ISPCH_FAILED when neither can be.
+ * Fills the group GROUP-ISPCH with the ISP entries; returns 1, or 0 without the group. With no entry, or one that asks
+ * for no list, disables the item that leads to the group (ISPCH_NO_LIST), or else the ISP-CHANNEL item of the top menu
+ * (ISPCH_NO_CHANNEL), or else fails (ISPCH_FAILED).
  */
 load_isp_channels()
 {
@@ -1125,7 +1125,7 @@ update_icon_menu()
                 g_view = VIEW_CLOSE;
             }
         }
-        else if (pressed & PAD_DOWN&& g_zoom_enabled)
+        else if (pressed & PAD_DOWN && g_zoom_enabled)
         {
             if (VIEW_CLOSE == g_view)
             {
@@ -1316,7 +1316,7 @@ get_slot(index, order)
     {
         if (0 == g_item_count % 2)
         {
-            index = index;
+            index = index; /* redundant as written */
         }
         else
         {
@@ -1350,7 +1350,7 @@ get_slot_item(slot, order)
     {
         if (0 == g_item_count % 2)
         {
-            slot = slot;
+            slot = slot; /* redundant as written */
         }
         else
         {
@@ -1368,7 +1368,7 @@ get_slot_item(slot, order)
     return slot;
 }
 
-/* Shows the label menu with item select selected, the rows flying in from the front if fly_in, else from behind. */
+/* Shows the label menu with item select selected; its crystals fly towards the viewer if fly_in, else away. */
 init_label_menu(select, fly_in)
 {
     SendMessage(Camera(0), TAG("RSET"), 0, 0, 0, 0);
@@ -1604,7 +1604,7 @@ select_label(index)
         {
             return 0;
         }
-        if (g_select != g_label_count - 1)
+        if (g_select != g_label_count - 1) /* redundant as written */
         {
             index = g_label_count - 1;
         }
@@ -1667,7 +1667,7 @@ select_label(index)
 
 /*
  * Scrolls the list to show 8 rows from top over duration ms: by one row the row planes are reused, else all 8 are
- * shown again; ROW_FLY_FRONT and ROW_FLY_BACK fly them in (show_row).
+ * shown again; ROW_FLY_FRONT and ROW_FLY_BACK fly their crystals in (show_row).
  */
 scroll_labels(top, Float:duration, mode)
 {
@@ -1805,7 +1805,7 @@ create_label_menu()
     }
 }
 
-/* Shows row index in its plane; ROW_FLY_FRONT or ROW_FLY_BACK also flies its crystal in from there. */
+/* Shows row index in its plane; ROW_FLY_FRONT and ROW_FLY_BACK also fly its crystal in. */
 show_row(index, mode, Float:duration)
 {
     new ring = (index + LABEL_RING) % LABEL_RING;
@@ -1980,8 +1980,8 @@ fade_out_labels(Float:duration)
 }
 
 /*
- * Updates the scroll bar and turns each crystal along its motion; a crystal shows through its row alpha, and the
- * one of the selected row glows.
+ * Updates the scroll bar and moves each crystal along its motion; a crystal fades with its row, and the one of the
+ * selected row glows.
  */
 animate_rows()
 {
@@ -2064,7 +2064,7 @@ animate_rows()
     }
 }
 
-new g_last_select;
+new g_last_select; /* unused, but part of the layout */
 
 /* Sets the point and the scale of the motions of the crystals for a list of count items. */
 set_crystal_layout(count)
@@ -2265,7 +2265,7 @@ get_crystal_rot(pattern, Float:phase, &Float:rx, &Float:ry, &Float:rz)
     rz = 0.017453289 * rz;
 }
 
-/* Starts the label menu on item select; with fly_in the crystals fly in from the front. */
+/* Starts the label menu on item select; with fly_in the crystals fly towards the viewer. */
 start_label_menu(select, fly_in)
 {
     init_label_menu(select, fly_in);
@@ -2279,7 +2279,7 @@ run_label_menu()
     return result;
 }
 
-/* Closes the label menu, keeping its selection in g_last_select; returns result. */
+/* Closes the label menu; returns result. */
 end_label_menu(result)
 {
     g_last_select = close_label_menu();
@@ -2406,7 +2406,7 @@ open_link(index, link_type, target[])
         avalSet("ChannelTransit", "OTHER_CHANNEL");
         sndBgmStop(1);
         SetPubVar(Parent(0), "enable_media_detect", 0);
-        xmlLoadSetOptionI(XMLOPT_TIMEOUT, 0);
+        xmlLoadSetOptionI(XMLOPT_FADEOUT_TIME, 0);
     }
     switch (link_type)
     {

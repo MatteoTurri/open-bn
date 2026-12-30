@@ -49,7 +49,7 @@ wait_message(msg, &a, &b, &c, &d)
     }
 }
 
-/* Gets the size of the virtual screen of camera 0. */
+/* Same as get_screen_size of text.inc, with an untagged screen_h. */
 get_screen_size(&Float:screen_w, &screen_h)
 {
     GetScreen(Camera(0), g_screen_width, g_screen_height, g_screen_depth);
@@ -108,7 +108,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {
@@ -251,7 +251,7 @@ public label_item()
         if (!fitted)
         {
             new rect[5];
-            /* a valid flag, then the x, y, width and height of the text in 1/64 pixel */
+            /* A valid flag, then the x, y, width and height of the text in 1/64 pixel. */
             GetOptionP(obj, TAG("RECT"), rect, 5);
             if (rect[0])
             {
@@ -262,7 +262,7 @@ public label_item()
                 new text_w = rect[3] >> 6;
                 if (text_w > max_w)
                 {
-                    /* squeezed down to 60%; past that the text is cut (W64, in 1/64 pixel) */
+                    /* Squeezed down to 60%; past that the text is cut ("W64 ", in 1/64 pixel). */
                     if (0.6 * float(text_w) >= float(max_w))
                     {
                         SetOptionI(obj, TAG("W64 "), floatround(64.0 * float(max_w) / 0.6, 0));

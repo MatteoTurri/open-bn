@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/edclient/menu_item3.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A vertical menu of an edclient page whose items are rows of several texts: the "item" children of the menu
- * element of argument "menu_id", each with "text" children placed by "x", "y" and "align_h". Circle marks the
+ * A vertical menu of an edclient page whose items are rows of several texts: the item children of the menu
+ * element of argument "menu_id", each with text children placed by "x", "y" and "align_h". Circle marks the
  * row and tells the manager.
  */
 
@@ -68,7 +68,7 @@ new g_objTimer; /* the timer of the scroll */
 new g_iRepeated;
 new g_iPressed;
 new g_objLabels[22]; /* the texts of the rows shown, 0 in a free slot */
-new g_tagTopItem; /* the "item" elements of the first and the last row shown */
+new g_tagTopItem; /* the item elements of the first and the last row shown */
 new g_tagBottomItem;
 new g_iPicked = -1; /* the item marked with circle, -1 for none; right is ignored until one is */
 new g_objMark; /* the plane that marks g_iPicked */
@@ -84,8 +84,8 @@ main()
 }
 
 /*
- * Counts the items of the menu of argument "menu_id", reads the size "w", "h" of a row and creates the g_iVisible rows
- * around g_iCurrent.
+ * Counts the items of the menu of argument "menu_id", reads the size "w", "h" of a row and creates g_iVisible rows
+ * from g_iCurrent, or the last ones.
  */
 Init()
 {
@@ -96,8 +96,7 @@ Init()
     GetArg("menu_id", text, 64);
     g_tagMenu = domFindTag(domRoot(), "menu", text, 0);
     g_iCount = 0;
-    node = domFirstChild(g_tagMenu, g_any_child3);
-    for (; node; node = domNext(node, g_any_next3))
+    for (node = domFirstChild(g_tagMenu, g_any_child3); node; node = domNext(node, g_any_next3))
     {
         domGetTagName(node, text, 64);
         if (0 != strcmp("item", text))
@@ -124,8 +123,7 @@ Init()
         g_flRowHeight = atof(text);
     }
     new Float:y;
-    i = 0;
-    for (; i < g_iVisible; i++)
+    for (i = 0; i < g_iVisible; i++)
     {
         new row;
         row = CreateNull(Self());
@@ -135,8 +133,7 @@ Init()
         y = y + g_flInterval;
         node = find_nth_child_tag2(g_tagMenu, "item", first + i);
         new text_node;
-        text_node = domFirstChild(node, g_any_child3);
-        for (; text_node; text_node = domNext(text_node, g_any_next3))
+        for (text_node = domFirstChild(node, g_any_child3); text_node; text_node = domNext(text_node, g_any_next3))
         {
             domGetTagName(text_node, text, 64);
             if (0 != strcmp("text", text))
@@ -228,8 +225,7 @@ Update()
                 SetLocalScale(row, g_flRowWidth, g_flRowHeight, 0.0);
                 listInsert(0, row);
                 y = 0.0;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + g_flInterval;
@@ -239,8 +235,7 @@ Update()
                 g_tagBottomItem = domPrev(g_tagBottomItem);
                 new node;
                 new label;
-                node = domFirstChild(g_tagTopItem, g_any_child3);
-                for (; node; node = domNext(node, g_any_next3))
+                for (node = domFirstChild(g_tagTopItem, g_any_child3); node; node = domNext(node, g_any_next3))
                 {
                     domGetTagName(node, tag_name, 64);
                     if (0 != strcmp("text", tag_name))
@@ -286,8 +281,7 @@ Update()
                 SetLocalScale(row, g_flRowWidth, g_flRowHeight, 0.0);
                 listAddLast(row);
                 y = -1.0 * g_flInterval;
-                i = 0;
-                for (; i < listSize(); i++)
+                for (i = 0; i < listSize(); i++)
                 {
                     AnimMoveLine(listGetAt(i), 0.0, y, 0.0, float(scroll_time), 0.0, ANIM_FUNC_LINEAR);
                     y = y + g_flInterval;
@@ -297,8 +291,7 @@ Update()
                 g_tagBottomItem = domNext(g_tagBottomItem, g_any_next3);
                 new node;
                 new label;
-                node = domFirstChild(g_tagBottomItem, g_any_child3);
-                for (; node; node = domNext(node, g_any_next3))
+                for (node = domFirstChild(g_tagBottomItem, g_any_child3); node; node = domNext(node, g_any_next3))
                 {
                     domGetTagName(node, tag_name, 64);
                     if (0 != strcmp("text", tag_name))
@@ -333,7 +326,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the menu the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the menu the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))
@@ -460,7 +453,7 @@ GetScrollTime()
     return scroll_time;
 }
 
-/* Creates the label of the "text" element node in row and adds it to g_objLabels. */
+/* Creates the label of the text element node in row and adds it to g_objLabels. */
 AddRowText(node, row)
 {
     new label;
@@ -553,8 +546,7 @@ PurgeLabels()
 FadeLabels(Float:alpha, Float:duration, row)
 {
     new i;
-    i = 0;
-    for (; i < 22; i++)
+    for (i = 0; i < 22; i++)
     {
         if (0 == g_objLabels[i])
         {
@@ -583,7 +575,7 @@ CreateMark(row)
     return mark;
 }
 
-/* After a scroll: the mark follows g_iPicked into row, or fades when the row of g_iPicked scrolls out. */
+/* When a scroll starts: the mark follows g_iPicked into row, or fades when the row of g_iPicked scrolls out. */
 UpdateMark(Float:duration, row)
 {
     if (g_iPicked == -1)

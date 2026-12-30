@@ -2,7 +2,7 @@
  * /opt0/bn/script/photo/progress_window.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The progress window of photo: up to three lines of message (arguments "msg", "msg2", "msg3"), a progress bar
  * and optionally a percent text ("percent", a format of progress and progress2). With "cancel" the cross button
- * cancels: it closes the window, or with "breakflag" sets the window variable ProgressCancelFlag for the caller.
+ * closes the window; with "breakflag" too, it also sets the window variable ProgressCancelFlag for the caller.
  */
 
 #include <core>
@@ -72,12 +72,12 @@ new g_base;
 new g_window;
 new g_glow;
 new g_progress_bar;
-public Float:border_left;
+public Float:border_left; /* the window is this much wider on the left */
 new g_messages[3];
 new g_percent;
 new g_has_percent = 1;
 new g_has_cancel;     /* argument "cancel": the cross button cancels */
-new g_cancel_by_flag; /* argument "breakflag": a cancel sets ProgressCancelFlag instead of closing */
+new g_cancel_by_flag; /* argument "breakflag": a cancel also sets ProgressCancelFlag */
 
 #include "string.inc"
 
@@ -193,7 +193,7 @@ main()
     new Float:duration;
     for (; ; )
     {
-        /* "FADE" (alpha, duration) */
+        /* "FADE" (alpha, duration). */
         while (RecvMessage(msg, alpha, duration))
         {
             if (msg == TAG("FADE"))

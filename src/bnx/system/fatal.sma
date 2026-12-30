@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/system/fatal.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * The illegal disc page: a red cloud over the space background and the illegal disc message, until
- * the disc is changed.
+ * the power is off.
  */
 
 #include <core>
@@ -47,7 +47,7 @@ new g_labels[1];
 main()
 {
     SetSystemParam(SYS_PADHELP, 0);
-    SystemCommand(SYSCMD_HIDE_WINDOW, 1);
+    SystemCommand(SYSCMD_HIDE_BG, 1);
     g_cloud = CreateCloud(Camera(0));
     SetPos(g_cloud, 0.0, 0.0, 1.7, 0);
     SetScale(g_cloud, 1.3, 1.0, 1.0);

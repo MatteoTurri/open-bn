@@ -25,7 +25,7 @@ enum
 const ARROW_UP = 0;   /* above the number */
 const ARROW_DOWN = 1; /* below the number */
 
-/* Values of g_iArrowBlinks: an arrow blinks when the number moves away from its end. */
+/* Values of g_iArrowBlinks: an arrow blinks when the number moves its way without reaching the end. */
 enum
 {
     BLINK_NONE,
@@ -154,7 +154,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the number the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the number the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))

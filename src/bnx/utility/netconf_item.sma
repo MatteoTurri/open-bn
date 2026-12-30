@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/utility/netconf_item.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A row of netconf_list: the object is the label with the name of a setting, and this script adds the label of
- * its value ("TEXT" text) on the right and fades both ("FADE" alpha, duration).
+ * its value, set by "TEXT" (text), on the right and fades both on "FADE" (alpha, duration).
  */
 
 #include <core>

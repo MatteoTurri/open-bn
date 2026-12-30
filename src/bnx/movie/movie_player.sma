@@ -141,7 +141,7 @@ get_screen_size(&Float:screen_w, &Float:screen_h)
 
 #include "layout.inc"
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -285,8 +285,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -300,8 +299,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -430,7 +429,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -643,7 +642,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -886,11 +888,9 @@ create_captions(shadow)
         g_caption_x2 = 0.546875 * screen_w;
         g_caption_y2 = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -940,7 +940,7 @@ show_caption2(line1[] = "", line2[] = "", Float:target_a, Float:duration, Float:
     AnimColor(g_caption_labels2[outgoing][1], 0.7843, 0.7843, 0.7843, 0.0, 0.5 * duration, 0.0, ANIM_FUNC_LINEAR);
 }
 
-/* The option menus: 0 to 2 of an album of ALBUM_*, 3 of the radio buttons, 4 the sort order. */
+/* The option menu of a movie, by ALBUM_*; the last two are menus of the movie page, not used here. */
 new g_option_groups[5][] = {"optmenu1", "optmenu2", "optmenu3", "optmenu4", "optmenu_sort"};
 new g_album_device[3] = {DEVICE_HDD, DEVICE_DISC, DEVICE_HDD};
 
@@ -951,7 +951,7 @@ set_caption_pos2(Float:x, Float:y)
     g_caption_y2 = y;
 }
 
-/* Loads the page of "LINK" link_id, or the built-in top menu, with args. */
+/* Loads the page of the LINK link_id, or the built-in top menu, with args. */
 load_page(link_id[], args[])
 {
     if (!strcmp(link_id, "top"))
@@ -1004,9 +1004,9 @@ new g_camera;
 new Float:g_screen_w;
 new Float:g_screen_h;
 public camera_focus; /* the point the camera looks at */
-public camera_uptgt; /* unused, but part of the layout */
+public camera_uptgt; /* an object above the center; nothing looks at it */
 public focus_glowfly; /* the focus object */
-new g_active;
+new g_active; /* g_album, or g_jacket once the album is reloaded empty: the one that takes the pad */
 new g_album;
 new g_jacket;
 new g_sql[128];
@@ -1032,7 +1032,7 @@ new g_movie_url[1028];
 new g_attr[4]; /* the content_attr of the selected movie */
 new g_thumb_uri[32];
 new g_thumb_data[64];
-new g_album_busy; /* 1 while the selection moves: no movie can be played */
+new g_album_busy; /* 1 while the selection moves: circle, start and triangle do nothing */
 new g_default_icon;
 
 /* Sets the variable name to the number value. */
@@ -1171,6 +1171,7 @@ init_page()
     SendMessageStr(g_jacket, TAG("DCDE"), icon_url);
 }
 
+/* Takes the focus from the album and closes the database. */
 close_db()
 {
     SendMessage(g_album, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1178,8 +1179,8 @@ close_db()
 }
 
 /*
- * Handles the messages of one frame: "FOCS" (index) and "PUSH" (_, button) of the album when it has the pad, "ITEM"
- * (menu, path, index), "PUSH" (_, button) of any part, and -100, which empties the disc album.
+ * Handles the messages of one frame: "FOCS" and "PUSH" (_, button) of the album when it has the pad, "ITEM" (menu,
+ * path, index), "PUSH" (_, button) of any part, and MSG_NAVIMENU_OPENED, which empties the disc album.
  */
 handle_messages()
 {
@@ -1351,7 +1352,7 @@ on_album_push(button)
     }
     new content_uri[256];
     avalGetValue("ContentURI", 0, content_uri, 256);
-    new has_content = 1;
+    new has_content = 1; /* unused, but part of the layout */
     if (g_album_mode == ALBUM_FAVORITE || ALBUM_COLLECTION == g_album_mode)
     {
         if (0 == strlen(content_uri))
@@ -1370,7 +1371,7 @@ on_album_push(button)
         send_focus2(focus_glowfly, 0, 0, 0.5, 60.0, 60.0, 150.0, 1, 1);
         hide_caption(0.0, 400.0);
         fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
-        slide_camera(1);
+        slide_camera(MENU_SIDE_RIGHT);
         SendMessage(g_album, TAG("FADE"), 0, 1000.0, 0, 0);
         wait_ms(1000);
         new result;
@@ -1498,7 +1499,6 @@ run_movie_option(result)
                     if (0 != show_information())
                     {
                         new title[32];
-                        /* NOTE: bug: title has 32 cells, avalGetValue may fill 128 */
                         avalGetValue("TitleName", 0, title, 128);
                         set_box_header(1, title);
                         status = OPTION_ALBUM_CHANGED;
@@ -1531,7 +1531,6 @@ run_movie_option(result)
                     if (0 != show_information())
                     {
                         new title[32];
-                        /* NOTE: bug: title has 32 cells, avalGetValue may fill 128 */
                         avalGetValue("TitleName", 0, title, 128);
                         set_box_header(1, title);
                         status = OPTION_ALBUM_CHANGED;
@@ -1606,7 +1605,7 @@ delete_movie()
     sprintf(g_dialog_args, "album_mode = %d ; uri = %s ; create_date = %s", g_album_mode, g_movie_uri, create_date);
     new type_text[8];
     datGetData(g_select, COL_CONTENT_TYPE, type_text, 8);
-    switch (atoi(type_text))
+    switch (atoi(type_text)) /* redundant as written */
     {
         case CONTENT_REAL:
         {
@@ -1759,7 +1758,7 @@ create_jacket_panel()
 
 /*
  * Runs on the jacket panel: shows the texture of "TEX" (texture, width / height) or the image of the url of "DCDE",
- * fitted in 256 pixels; "FADE" (alpha) fades it once shown.
+ * fitted in 256 pixels; "FADE" (alpha) fades the image of "DCDE" once shown.
  */
 public jacket_panel_main()
 {
@@ -1811,6 +1810,7 @@ public jacket_panel_main()
                     imgDecStart(url, floatround(256.0, 0), floatround(256.0, 0), 0, 100, 0);
                 }
                 shown = 0;
+                /* NOTE: bug: asked only here, while the decoder is still busy: the image is never shown */
                 status = is_tm2 ? poll_image_decode() : imgDecSync();
             }
         }
@@ -1926,7 +1926,7 @@ show_album_error()
         show_caption2(_, _, 0.0, 400.0, 0.0);
         return 0;
     }
-    if (ALBUM_COLLECTION == g_album_mode || g_album_mode == ALBUM_FAVORITE)
+    if (ALBUM_COLLECTION == g_album_mode || g_album_mode == ALBUM_FAVORITE) /* redundant as written */
     {
         if (0 == g_movie_count)
         {
@@ -1950,17 +1950,17 @@ show_album_error()
     return 1;
 }
 
-/* Hides the caption; alpha is not used. */
+/* Hides the caption; alpha and duration have no effect. */
 hide_caption(Float:alpha, duration)
 {
-    new Float:target_a = g_movie_count > 0 ? 0.0 : alpha;
+    new Float:target_a = g_movie_count > 0 ? 0.0 : alpha; /* unused, but part of the layout */
     show_caption2(_, _, 0.0, 400.0, 0.0);
 }
 
-/* Moves the camera to the left (dir 0) or to the right, taking the box and the jacket panel to the left side. */
+/* Moves the camera for a menu: to the left (MENU_SIDE_LEFT) fading the box, or right with the box and the jacket. */
 slide_camera(dir)
 {
-    if (0 == dir)
+    if (MENU_SIDE_LEFT == dir)
     {
         AnimMoveHermite(Camera(0), -280.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, -280.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
@@ -2023,7 +2023,7 @@ load_icon_texture(id[])
 /* Returns the x of node of the album grid: its column, the columns centered, 70.4 apart. */
 Float:get_node_x(node, columns, count)
 {
-    new n = count;
+    new n = count; /* takes the parameters the function does not use */
     n = n * n;
     new Float:left = 1.1 * -(64.0 * float(columns - 1) / 2.0);
     return 1.1 * (64.0 * float(node % columns)) + left;
@@ -2051,7 +2051,7 @@ Float:get_node_y(node, columns, count)
 /* Returns the z of node of the album grid: 0. */
 Float:get_node_z(node, columns, count)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     n = columns;
     n = count;
     return 0.0 * n;

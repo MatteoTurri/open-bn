@@ -118,7 +118,7 @@ main()
         new b;
         /*
          * "FOCS" (direction); "PUSH": the manager has handled the last press; "FADE" (alpha, duration);
-         * "TEX" (index, texture): a new highlight for a button; "ENBL" (index, enabled)
+         * "TEX" (index, texture): a new highlight for a button; "ENBL" (index, enabled).
          */
         while (RecvMessage(msg, a, b))
         {
@@ -143,6 +143,7 @@ main()
             {
                 g_enabled[a] = b;
                 update_color(1.0, 100.0, 0.0, -1);
+                /* NOTE: bug: the button under the cursor lights up even without the focus or when disabled */
                 SetOptionI(g_layers[cursor][2], TAG("ALPH"), BLEND_ALPHA);
                 AnimColor(g_layers[cursor][2], 1.0, 1.0, 1.0, 0.8 * meta_alpha, 100.0, 0.0, ANIM_FUNC_LINEAR);
             }
@@ -278,7 +279,7 @@ main()
 /* Fades the buttons to alpha (a quarter of it when disabled) and hides the highlights. */
 update_color(Float:alpha, Float:duration, Float:delay, old_cursor)
 {
-    if (old_cursor >= 0)
+    if (old_cursor >= 0) /* redundant as written */
     {
         new Float:button_alpha = g_enabled[old_cursor] ? alpha : 0.25 * alpha;
         AnimColor(g_layers[old_cursor][0], 1.0, 1.0, 1.0, button_alpha * meta_alpha, duration, delay, ANIM_FUNC_LINEAR);
@@ -337,7 +338,7 @@ receive_focus(direction)
     show_pad_help();
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the focus and hides the highlight. */
 lose_focus()
 {
     active = 0;

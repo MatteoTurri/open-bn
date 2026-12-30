@@ -1,6 +1,6 @@
 /*
  * /opt0/bn/script/edclient/button.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
- * A row of push buttons of an edclient page, one for each "data" child of its parts element. Circle on a
+ * A row of push buttons of an edclient page, one for each data child of its parts element. Circle on a
  * button tells the manager "CUSR" with its index, then "PUSH".
  */
 
@@ -53,7 +53,7 @@ send_focus(obj, target, z_offset, Float:sharp, Float:extra_w, Float:extra_h, Flo
 
 public g_objManager; /* the page: gets "CUSR" and "PUSH", and "FOCS" when the focus leaves the row */
 public g_objFocus; /* the focus object, moved onto the current button */
-public g_tagParts; /* the element of the row: "current", and a "data" child with a "text_id" for each button */
+public g_tagParts; /* the element of the row: "current", and a data child with a "text_id" for each button */
 new g_bActive; /* the row has the focus and takes the pad */
 new g_iFontSize = 15;
 new Float:g_flSpacing = 16.0; /* between two buttons */
@@ -73,7 +73,7 @@ main()
     }
 }
 
-/* Creates the buttons, all as wide and as high as the largest label, centered in a row. */
+/* Creates the buttons, all of the size that the largest label needs, centered in a row. */
 Init()
 {
     new i;
@@ -86,8 +86,7 @@ Init()
         g_iCurrent = atoi(text);
     }
     g_iCount = 0;
-    node = domFirstChild(g_tagParts, "");
-    for (; node; node = domNext(node, ""))
+    for (node = domFirstChild(g_tagParts, ""); node; node = domNext(node, ""))
     {
         domGetTagName(node, text, 64);
         if (0 != strcmp("data", text))
@@ -124,11 +123,10 @@ Init()
         g_objLabels[g_iCount] = obj;
         g_iCount++;
     }
-    g_iCurrent = clamp(g_iCurrent, 0, g_iCount);
+    g_iCurrent = clamp(g_iCurrent, 0, g_iCount); /* NOTE: bug: the last button is g_iCount - 1 */
     new button_w;
     new button_h;
-    i = 0;
-    for (; i < g_iCount; i++)
+    for (i = 0; i < g_iCount; i++)
     {
         for (; ; )
         {
@@ -151,8 +149,7 @@ Init()
     row_w = (float(button_w) + g_flSpacing) * float(g_iCount) - g_flSpacing;
     new Float:x;
     x = 0.5 * (-1.0 * row_w) + 0.5 * float(button_w);
-    i = 0;
-    for (; i < g_iCount; i++)
+    for (i = 0; i < g_iCount; i++)
     {
         SetPos(g_objLabels[i], x, 0.0, 0.0, 0);
         SetPos(g_objPlanes[i], x, 0.0, 0.0, 0);
@@ -171,8 +168,7 @@ Init()
         SetScale(g_objPlanes[i], float(button_w), float(button_h), 1.0);
         x = x + (float(button_w) + g_flSpacing);
     }
-    i = 0;
-    for (; i < g_iCount; i++)
+    for (i = 0; i < g_iCount; i++)
     {
         AnimColor(g_objLabels[i], 0.215, 0.708, 0.999, 1.0, 200.0, 0.0, ANIM_FUNC_LINEAR);
         AnimColor(g_objPlanes[i], 0.0, 0.54, 0.78, 1.0, 200.0, 0.0, ANIM_FUNC_LINEAR);
@@ -285,7 +281,7 @@ ProcessMessages()
     new msg;
     new a;
     new Float:b;
-    /* "FOCS": a the direction; "FADE": a the alpha, b the duration; "PUSH" and "CHNG" give the row the pad back. */
+    /* "FOCS" (direction); "FADE" (alpha, duration); "PUSH" and "CHNG" give the row the pad back. */
     while (RecvMessage(msg, a, b))
     {
         if (msg == TAG("FOCS"))

@@ -16,10 +16,6 @@
 
 #include "photo.inc"
 
-/*
- * The kinds of album (the window variable "albummode", album_kind of get_photo_field): a list of albums (ALBUM_*) or
- * the photos of an album of that kind (PHOTOS_* = ALBUM_* + PHOTOS_LIBRARY).
- */
 #include "photodb.inc"
 
 /* As in text.inc. */
@@ -128,16 +124,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -153,16 +147,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -378,7 +370,7 @@ public info_menu_core()
     new Float:screen_w;
     new Float:screen_h;
     get_screen_size(screen_w, screen_h);
-    new title_label;
+    new title_label; /* always 0: no title is created */
     new menu;
     new scroll_bar;
     new manager;
@@ -661,7 +653,10 @@ get_return_title(group[], id[], title[])
     }
 }
 
-/* Sets title, group and id of the menu that result leads to from item index; INFOMENU_ERROR if there is none. */
+/*
+ * Sets title, group and id of the menu that result leads to from item index; an INFOMENU_BACK without one becomes
+ * INFOMENU_ERROR.
+ */
 apply_result(&result, index, title[], group[], id[])
 {
     if (result == INFOMENU_RETITLE)
@@ -714,7 +709,7 @@ apply_result(&result, index, title[], group[], id[])
     }
 }
 
-/* Creates an info_item for label (with an edit field if edit is set), in a shadowed label, 320 pixels wide. */
+/* Creates the info_item of label; edit is its edit mode ("string", ...), any other word for none. */
 create_info_item(parent, label[], edit[])
 {
     new args[128];
@@ -726,12 +721,12 @@ create_info_item(parent, label[], edit[])
 }
 
 /* Same as run_edit_dialog of text.inc. */
-run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
+run_edit_dialog(title[], text[], edit_mode, maxlen, max_bytes)
 {
     new frame_tex = load_texture("file:/opt0/bn/script/common/texture/textfield.tm2", 0, 0, -1);
-    if (maxlen * 4 < max_chars)
+    if (maxlen * 4 < max_bytes)
     {
-        max_chars = maxlen * 4;
+        max_bytes = maxlen * 4;
     }
     new backdrop = CreateDefocus(Disp2D(0));
     SetOptionI(backdrop, TAG("ZSRT"), ZSORT_OVERLAY);
@@ -808,7 +803,7 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\', '`',
                     '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     ascii_chars, 1);
         }
         case EDIT_MODE_PASSWORD:
@@ -819,54 +814,54 @@ run_edit_dialog(title[], text[], edit_mode, maxlen, max_chars)
                     '4', '5', '6', '7', '8', '9', '0', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '=', '\\',
                     '`', '_', '+', '|', '~', '[', ']', '{', '}', ';', ':', '\'', '"', ',', '.', '<', '>', '/', '?', 0};
             skb = skbStart(edit, SKB_KEYBOARD_QWERTY, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes,
                     password_chars, 1);
         }
         case EDIT_MODE_KATAKANA:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 5:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case 6:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_HALF_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case EDIT_MODE_KATAKANA_FIXED:
         {
             skb = skbStart(edit, SKB_KEYBOARD_KATAKANA, SKB_INPUT_KATAKANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT | SKB_FULL_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         case 8:
         {
             skb = skbStart(edit, SKB_KEYBOARD_HIRAGANA, SKB_INPUT_HIRAGANA_FIXED,
                     SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED | SKB_FIXED_INPUT, SKB_LENGTH_BYTES,
-                    max_chars, _, 0);
+                    max_bytes, _, 0);
         }
         case EDIT_MODE_NUMBER:
         {
             new digits[11] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0};
             skb = skbStart(edit, SKB_KEYBOARD_NUMBERS, SKB_INPUT_DIRECT,
-                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_chars, digits,
+                    SKB_LOCK_KEYBOARD | SKB_LOCK_INPUT_MODE | SKB_KANA_LOCK_FIXED, SKB_LENGTH_BYTES, max_bytes, digits,
                     1);
         }
         case EDIT_MODE_QWERTY:
         {
             printf("_EDIT_MODE_ASCII == option = %x\n", SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH);
             skb = skbStart(edit, SKB_KEYBOARD_ALPHANUMERIC, SKB_INPUT_DIRECT, SKB_LOCK_INPUT_MODE | SKB_HALF_WIDTH,
-                    SKB_LENGTH_BYTES, max_chars, _, 0);
+                    SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
         default:
         {
-            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_chars, _, 0);
+            skb = skbStart(edit, SKB_KEYBOARD_DEFAULT, SKB_INPUT_DEFAULT, 0, SKB_LENGTH_BYTES, max_bytes, _, 0);
         }
     }
     new ok;
@@ -1018,7 +1013,7 @@ show_result_message(result, msg0[] = "", detail0[] = "", msg1[] = "", detail1[] 
     return 0;
 }
 
-public focus; /* the focus of the message dialog */
+public focus; /* the focus of the message dialog, never set: the dialog has none */
 
 /* Shows msg in a confirm_d dialog with ok_label on its button and waits until it is closed. */
 show_message(msg[], ok_label[])
@@ -1508,7 +1503,7 @@ get_photo_field(index, field, text[], album_kind, server, maxlen)
     {
         ret = datGetData(index, column, text, maxlen);
     }
-    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME)
+    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME) /* redundant as written */
     {
     }
     if (field == FIELD_DATE)
@@ -1583,7 +1578,7 @@ collect_photo_albums(content_uri[], kind)
     }
     if (count < 0)
     {
-        if (count < 0)
+        if (count < 0) /* redundant as written */
         {
             return -1;
         }
@@ -1591,8 +1586,7 @@ collect_photo_albums(content_uri[], kind)
     new i;
     new rows = count;
     new album_uri[64];
-    i = 0;
-    for (; i < rows; i++)
+    for (i = 0; i < rows; i++)
     {
         get_photo_field(i, 1, album_uri, -1, 0, 64);
         add_album_id(album_uri);
@@ -1654,13 +1648,13 @@ public thumb;         /* the thumbnail, an info_thumb plane */
 /*
  * Opens and selects the database of the window variable albummode, stores the fields of photo or album ITEM_NO in
  * window variables (INFO_*: date, url, oid, title, album name, size, photo count) and shows its thumbnail; result
- * becomes INFOMENU_USB_REMOVED when the USB device goes away.
+ * becomes INFOMENU_USB_REMOVED when the USB device goes away. Returns 0: it adds no items to the menu.
  */
 load_photo_info(side, &result, mode, title[], group[], id[], &selected)
 {
     new ret;
     new buf[64];
-    ret = side;
+    ret = side; /* takes the parameters the function does not use */
     ret = result;
     ret = mode;
     ret = selected;
@@ -1847,7 +1841,7 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
         case INFOMENU_MODE_GROUP:
         {
             printf("stdmenu btn RRGT\n");
-            new item_no;
+            new item_no; /* unused, but part of the layout */
             get_wnd_var_int("ITEM_NO", item_no);
             new item_id[64];
             get_group_tag_attr("TEXT", group, index, "id", item_id, 64);
@@ -1963,12 +1957,11 @@ fill_info_item(manager, item, side, mode, index, group[], text[])
     }
 }
 
-new g_renamed; /* the album name or the title was changed */
+new g_renamed; /* a name was changed */
 
 /*
- * Handles a push of item index: the circle on the album name or the photo title asks for a new name with the
- * keyboard until one is entered or the edit is cancelled, and writes it to the database (a photo also sets again
- * the covers of its albums); the cross closes the menu, with INFOMENU_RENAMED after a rename.
+ * Handles a push of item index: circle on the album name or the photo title asks for a new one, until it is not empty
+ * or is cancelled, and writes it to the database; cross closes the menu.
  */
 handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
 {
@@ -2132,7 +2125,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
                             return INFOMENU_ERROR;
                         }
                         clear_album_ids();
-                        status = collect_photo_albums(url, 0);
+                        status = collect_photo_albums(url, ALBUM_LIBRARY);
                         if (status < 0)
                         {
                             return INFOMENU_ERROR;
@@ -2179,7 +2172,7 @@ handle_push(manager, item, side, &mode, index, button, title[], group[], id[])
 }
 
 /*
- * Shows the menu and leaves its outcome to the page in the album variable InfoStatus: NONE, INVALID after a rename
+ * Shows the menu and leaves its outcome to the page in the aval variable InfoStatus: NONE, INVALID after a rename
  * (with InfoAlbumname and InfoTitlename), USBINVALID or ERROR.
  */
 public main()
@@ -2326,7 +2319,7 @@ public usb_media_check()
         }
         else if (count == 1)
         {
-            new product[128];
+            new product[128]; /* unused, but part of the layout */
             avalGetValue("BB_USB_MEDIA", 0, media, 256);
             if (0 == strcmp(media, "STORAGE"))
             {

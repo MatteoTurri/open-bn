@@ -1,7 +1,7 @@
 /*
  * /opt0/bn/script/parts/infotext.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
  * A text box with the text of its argument "text", which fades in once the text is laid out and follows
- * width, height and meta_alpha.
+ * width, height and the "FADE" message.
  */
 
 #include <core>

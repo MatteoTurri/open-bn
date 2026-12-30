@@ -31,4 +31,3 @@ stock wait_image_trim()
     }
     return 0;
 }
-

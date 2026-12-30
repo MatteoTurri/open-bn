@@ -95,16 +95,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -120,16 +118,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -180,7 +176,7 @@ new g_shadow_colors[4] = {0x5F000000, 0x5F000000, 0x5F000000, 0x5F000000}; /* th
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -324,8 +320,7 @@ get_item_attr(index, attr[], value[], maxlen)
         return 0;
     }
     new node;
-    node = domFirstChild(stdmenu_curr_group, "ITEM");
-    for (; node && i < index; node = domNext(node, "ITEM"))
+    for (node = domFirstChild(stdmenu_curr_group, "ITEM"); node && i < index; node = domNext(node, "ITEM"))
     {
         i++;
     }
@@ -339,8 +334,8 @@ get_item_attr(index, attr[], value[], maxlen)
 /*
  * Runs on the object of pop_std_menu: waits for "INIT" (manager, side, result, mode), shows the title and a
  * general_menu of the items of the MENUGROUP group (MENU_MODE_GROUP) and of those the page adds (count_extra_items),
- * and, when a push leads to another menu, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode, selected
- * index) to the manager.
+ * and, when a push closes the menu or leads to another one, sends "TITL", "GRUP", "IDTY" and "FNSH" (result, mode,
+ * selected index) to the manager.
  */
 public std_menu_core()
 {
@@ -469,7 +464,7 @@ public std_menu_core()
         new a;
         new b;
         new c;
-        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button, item). */
+        /* "ITEM" (menu, path, index): create the item of index; "PUSH" (index, button). */
         while (RecvMessage(msg, a, b, c))
         {
             if (msg == TAG("ITEM"))
@@ -682,7 +677,10 @@ pop_std_menu(prefix[], group[], flags, select)
     return result;
 }
 
-/* Sets the group and id of the menu that result leads to from item index; MENU_CLOSED if there is none. */
+/*
+ * Sets the group and id of the menu that result leads to from item index; a MENU_BACK without one becomes
+ * MENU_CLOSED.
+ */
 apply_result(&result, index, group[], id[])
 {
     if (result == MENU_RETURN)
@@ -917,11 +915,9 @@ create_captions(shadow)
         g_caption_x2 = 0.546875 * screen_w;
         g_caption_y2 = 0.5 * screen_h;
     }
-    i = 0;
-    for (; i < 2; i++)
+    for (i = 0; i < 2; i++)
     {
-        j = 0;
-        for (; j < 2; j++)
+        for (j = 0; j < 2; j++)
         {
             if (!shadow)
             {
@@ -982,7 +978,7 @@ set_caption_pos2(Float:x, Float:y)
     g_caption_y2 = y;
 }
 
-/* Loads the page of "LINK" link_id, or the built-in top menu, with args. */
+/* Loads the page of the LINK link_id, or the built-in top menu, with args. */
 load_page(link_id[], args[])
 {
     if (!strcmp(link_id, "top"))
@@ -998,7 +994,7 @@ load_page(link_id[], args[])
     wait_xml_load();
 }
 
-/* Opens the information page ("LINK" link_id) as a modal window, with its editmode and media_watcher arguments. */
+/* Opens the information page (the LINK link_id) as a modal window, with its editmode and media_watcher arguments. */
 open_info_page(link_id[], edit_mode, watch)
 {
     new url[256];
@@ -1050,7 +1046,7 @@ new g_active; /* g_mode_buttons or g_album: the one that takes the pad */
 new g_mode_buttons;
 new g_album;
 new g_default_icon;
-new g_next_link[256]; /* the page to leave for: a "LINK" id, "top" or "player" */
+new g_next_link[256]; /* the page to leave for: a LINK id, "top" or "player" */
 new g_next_args[256];
 new g_quit;
 new g_disc_type; /* CDVD_* */
@@ -1072,7 +1068,7 @@ new g_db_open;
 new g_pd_result; /* what query_album returned for the portable device */
 new g_album_no; /* MusicAlbumNo of the last visit: the album to select, or ALBUM_NO_* */
 new g_idle_since = -1; /* the second the pad became idle on the button of the portable device */
-new g_change_done = -1; /* set to 1 by the player when it has taken the change of album */
+new g_hold_compression = -1; /* of PLAYER_HOLD_COMPRESSION: -1 holds it, 0 lets it go on; 1 once it is done */
 
 /* Copies src into dest doubling each single quote, for a quoted SQL string. */
 escape_sql(dest[], src[])
@@ -1088,6 +1084,7 @@ escape_sql(dest[], src[])
         }
         else if (src{i} == '\\')
         {
+            /* The same as the else below. */
             dest{out++} = '\\';
         }
         else
@@ -1216,7 +1213,6 @@ init_page()
     {
         enter = 1;
     }
-    /* Another mode than the one to show, so that change_album loads it. */
     new mode = g_album_mode;
     g_album_mode--; /* differs from the mode, so that change_album reloads the album */
     change_album(mode, 0, enter);
@@ -1245,7 +1241,7 @@ init_page()
     set_aval_int("MusicShuffleMode", shuffle_mode);
 }
 
-/* Takes the focus away, closes the database and keeps the album mode in the aval file. */
+/* Takes the focus away, closes the database and keeps the album mode in the aval variables. */
 close_page()
 {
     if (g_mode_buttons)
@@ -1263,10 +1259,9 @@ close_page()
 new g_init_status = -2; /* the initialization of the player: below 0 until it is known, 0 on an error */
 
 /*
- * Handles the messages of one frame: "CHNG" (button) and "FOCS", "PUSH" (_, button) of the radio buttons or of the
- * album, whichever takes the pad; "ITEM" (menu, path, index) of the album; "DISC" (type) of the disc watcher and
- * "PDEV" (tracks) of the device watcher. The device watcher runs while the pad is idle on the button of the portable
- * device (MediaWatcherFlag 0), for half an hour at most.
+ * Handles the messages of one frame: "CHNG" (button) of the radio buttons; "FOCS" and "PUSH" (_, button) of them or of
+ * the album; "ITEM" (menu, path, index) of the album; "DISC" (type) and "PDEV" (tracks) of the watchers. The device
+ * watcher runs (MediaWatcherFlag 0) while the cursor is on its button, until the pad is idle for half an hour.
  */
 handle_messages()
 {
@@ -1408,7 +1403,7 @@ go_back()
     }
 }
 
-/* The cross goes back to the page before. */
+/* The cross goes back: from the album to the radio buttons, from them to the top page. */
 on_push(button)
 {
     if (button == TAG("RDWN"))
@@ -1444,7 +1439,7 @@ on_pd_change(tracks)
     }
 }
 
-/* Reloads the album of the CD when the disc changes, leaving it if there is no disc any more. */
+/* Reloads the album of the CD when the disc changes, leaving it when there is no disc or one is being detected. */
 on_disc_change(type)
 {
     printf("======= on_any_disc\n");
@@ -1476,9 +1471,9 @@ on_disc_change(type)
 /* Shows album mode, loading it if it is another one; with enter the focus goes into it. */
 change_album(mode, with_se, enter)
 {
-    g_change_done = mode == MUSIC_ALBUM_COLLECTION && 0 == with_se && 0 == enter ? 0 : -1;
-    playerExecCommand(PLAYER_HOLD_COMPRESSION, g_change_done);
-    while (1 != g_change_done)
+    g_hold_compression = mode == MUSIC_ALBUM_COLLECTION && 0 == with_se && 0 == enter ? 0 : -1;
+    playerExecCommand(PLAYER_HOLD_COMPRESSION, g_hold_compression);
+    while (1 != g_hold_compression)
     {
         sleep;
     }
@@ -1519,8 +1514,8 @@ change_album(mode, with_se, enter)
         light_album();
         g_enter_album = 1;
     }
-    /* -8: the portable device is being connected. */
-    if (g_album_count <= 0 && -8 != g_album_count)
+    /* Without albums the focus goes back to the radio buttons, except when the disc of the device cannot be read. */
+    if (g_album_count <= 0 && PD_READ_ERROR != g_album_count)
     {
         g_album_count = 0;
         g_active = g_mode_buttons;
@@ -1579,7 +1574,7 @@ on_buttons_push(button)
             unfocus_box();
         }
         fade_menus(0.0, 400.0);
-        slide_camera(1);
+        slide_camera(MENU_SIDE_RIGHT);
         wait_ms(floatround(750.0, 0));
         new result = MENU_ITEM;
         new unused; /* unused, but part of the layout */
@@ -1616,7 +1611,10 @@ on_buttons_push(button)
     }
 }
 
-/* Sets the pad help of the radio buttons, triangle also on the button of the portable device. */
+/*
+ * Sets the pad help of the radio buttons; on the button of the portable device triangle too, and the device watcher
+ * runs (MediaWatcherFlag 0).
+ */
 update_buttons_pad_help()
 {
     if (g_enter_album == 1)
@@ -1725,7 +1723,7 @@ on_album_push(button)
         AnimMoveHermite(g_focus_box, 0.7625 * g_screen_w - 300.0, 0.5 * g_screen_h, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT,
                 1.0);
         fade_box_footer(0.0, 400.0, 0.7843, 0.7843, 0.7843);
-        slide_camera(1);
+        slide_camera(MENU_SIDE_RIGHT);
         wait_ms(floatround(750.0, 0));
         new result;
         new action;
@@ -1748,7 +1746,7 @@ on_album_push(button)
             if (action == OPTION_RENAMED)
             {
                 new album_name[128];
-                avalGetValue("MusicAlbumName", 0, album_name, 128);
+                avalGetValue("MusicAlbumName", 0, album_name, 128); /* redundant as written */
                 set_box_header(0, g_album_title);
             }
             media_changed = get_aval_int("MusicMediaChanged");
@@ -1806,7 +1804,7 @@ on_album_push(button)
 
 /*
  * When the album stops, shows the name and the number of the selected album in the box and keeps its values in the
- * aval file for the information page: the length and the size of the audio CD, or the row of the album.
+ * aval variables for the information page: the length and the size of the audio CD, or the row of the album.
  */
 update_album_info()
 {
@@ -1830,11 +1828,11 @@ update_album_info()
                 {
                     get_tag_attr("TEXT", "msgmusic_ainfo_audiocd", "value", g_album_title, 256);
                     new tracks = -1;
-                    new toc_status = -1;
+                    new audio_tracks = -1;
                     new tries;
                     while (tracks == -1)
                     {
-                        playerExecCommand(PLAYER_CD_GET_TOC, tracks, toc_status);
+                        playerExecCommand(PLAYER_CD_GET_TOC, tracks, audio_tracks);
                         tries++;
                         if (tries >= 600)
                         {
@@ -1879,7 +1877,7 @@ update_album_info()
                     avalSet("ContentPath", g_content_path);
                     new path_len = strlen(g_content_path);
                     new pad_count = path_len % 4;
-                    /* The path is padded with spaces, as many as its length modulo 4. */
+                    /* PLAYER_SET_ALBUM_PATH reads whole cells of 4 characters: a path has 46, and gets 2 spaces. */
                     for (new i; i < pad_count; i++)
                     {
                         append_string(g_content_path, " ", 256);
@@ -1936,8 +1934,9 @@ update_album_info()
 }
 
 /*
- * Asks the player for the state of the portable device (mode is passed on) and keeps PDTracks and PDType in the aval
- * file; returns the number of tracks, -1 if there is no device, the check times out or MusicCheckoutCancel is set.
+ * Asks the player for the state of the portable device (mode of PLAYER_PD_CHECK) and keeps PDTracks and PDType in the
+ * aval variables; returns the number of tracks, below 0 if there is no device, no disc that can be read in it, the
+ * check times out or MusicCheckoutCancel is set.
  */
 check_pd(mode)
 {
@@ -2232,8 +2231,9 @@ run_delete()
 }
 
 /*
- * Keeps the length and the size of the selected album in the aval file and opens the information page; if a name
- * was changed there, writes the album and artist names to the database. Returns 1 after a rename, -1 on an error.
+ * Keeps the length and the size of the selected album in the aval variables and opens the information page; if a name
+ * was changed there, writes the album and artist names (of a favorite album, only its own) to the database. Returns 1
+ * after a rename, 0 without one, -1 on an error.
  */
 show_information()
 {
@@ -2272,6 +2272,7 @@ show_information()
         g_pd_tracks = get_aval_int("PDTracks");
         if (g_pd_tracks > 0)
         {
+            /* The datasize of a track of the device is its length, in milliseconds. */
             copy_string(query, "select sum(scei_jukebox.datasize) from scei_jukebox where format <= -3", 512);
             status = open_db(0);
             status = datSQLExec(query);
@@ -2495,7 +2496,7 @@ load_album(&album, mode, select)
             get_tag_attr("TEXT", "msgmusic_usb_connect_confirm", "value", caption, 64);
         }
         show_caption2(caption, _, 1.0, 400.0, 0.0);
-        wait_ms(400.0);
+        wait_ms(400.0); /* NOTE: bug: the bits of the float overflow in wait_ms, which does not wait at all */
     }
     new count = query_album(mode);
     printf("new db opened %d = %d\n", mode, count);
@@ -2549,8 +2550,8 @@ create_album_item(path, index, count)
 }
 
 /*
- * Lists the albums of mode: the rows of the database (retried while the database is busy), the CD in the drive or
- * the portable device; returns their number, negative on an error.
+ * Lists the albums of mode: the rows of the database (the favorite ones up to 20 times more while none is found), the
+ * CD in the drive or the portable device; returns their number, negative on an error.
  */
 query_album(mode)
 {
@@ -2591,7 +2592,7 @@ query_album(mode)
             }
             new value[256];
             datGetData(0, ALBUM_COL_URL, g_content_path, 256);
-            new path_len = strlen(g_content_path);
+            new path_len = strlen(g_content_path); /* unused, but part of the layout */
             avalSet("ContentPath", g_content_path);
             datGetData(0, ALBUM_COL_TRACKS, value, 256);
             set_aval_int("AlbumTracks", atoi(value));
@@ -2698,7 +2699,7 @@ show_album_error(count)
     new line2[64] = {0};
     if (g_album_mode == MUSIC_ALBUM_COLLECTION || MUSIC_ALBUM_FAVORITE == g_album_mode)
     {
-        if (count <= 0)
+        if (count <= 0) /* NOTE: bug: "<=" for "==": a list that could not be read is shown as one with no album */
         {
             get_tag_attr("TEXT", "msgmusic_album_none", "value", line1, 64);
         }
@@ -2727,7 +2728,7 @@ show_album_error(count)
         get_tag_attr("TEXT", "msgmusic_usb_insert1", "value", line1, 64);
         get_tag_attr("TEXT", "msgmusic_usb_insert2", "value", line2, 64);
     }
-    else if (count == PD_CONNECTING)
+    else if (count == PD_READ_ERROR)
     {
         get_tag_attr("TEXT", "msgmusic_usb_connect_confirm", "value", line1, 64);
     }
@@ -2913,11 +2914,11 @@ Float:get_node_x(node)
 /* Returns the y of node of the album curve: 0. */
 Float:get_node_y(node)
 {
-    new n = node;
+    new n = node; /* takes the parameters the function does not use */
     return 0.0 * n;
 }
 
-/* Returns the z of node of the album curve: -400 per node, -380 per node before the selected one. */
+/* Returns the z of node of the album curve: -400 for each node after the selected one, 380 for each before it. */
 Float:get_node_z(node)
 {
     new Float:n = float(node);
@@ -2935,14 +2936,14 @@ fade_menus(Float:alpha, Float:duration)
     new Float:box_alpha;
     box_alpha = g_album_count <= 0 ? 0.0 : alpha;
     fade_box(box_alpha, duration, 1.0, 1.0, 1.0);
-    box_alpha = g_album_count > 0 ? 0.0 : alpha;
+    box_alpha = g_album_count > 0 ? 0.0 : alpha; /* redundant as written */
     show_caption2(_, _, 0.0, 400.0, 0.0);
 }
 
-/* Moves the camera to the left (dir 0) or to the right for a menu. */
+/* Moves the camera to the left or to the right (dir: MENU_SIDE_*) for a menu. */
 slide_camera(dir)
 {
-    if (0 == dir)
+    if (MENU_SIDE_LEFT == dir)
     {
         AnimMoveHermite(Camera(0), -280.0, 0.0, 0.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);
         AnimMoveHermite(camera_focus, -280.0, 0.0, -100.0, 750.0, 0.0, ANIM_FUNC_EXPONENT, 1.0);

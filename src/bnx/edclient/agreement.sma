@@ -41,7 +41,7 @@ native edsClientRemove(device);
 native edsClientPoll();
 /* Reads the saved ID: EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD. */
 native edsClientLoad(device);
-/* Saves EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD; with bit 0x8000 in device it replaces an ID saved already. */
+/* Saves EDS_FIELD_AUTH_ID and EDS_FIELD_AUTH_PASSWD; EDS_SAVE_REPLACE in device replaces an ID saved already. */
 native edsClientSave(device);
 /* Returns nonzero while the last operation runs; then eds_result is its result. */
 native edsClientSync(&eds_result);
@@ -131,16 +131,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -156,16 +154,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -378,8 +374,7 @@ find_child_tag(parent, tag[], attr[], value[])
     new name[64];
     new node;
     new len;
-    node = domFirstChild(parent, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(parent, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, name, 64);
         if (0 != strcmp(tag, name))
@@ -485,7 +480,7 @@ load_page(link_id[], args[], direct)
 #include <float>
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -516,8 +511,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -616,8 +611,7 @@ load_image_resources()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(domRoot(), g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -677,7 +671,7 @@ load_image_resources()
     }
 }
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
@@ -716,7 +710,7 @@ run_eds_request(request, page_id[], focus_obj, arrows[] = {0, 0, 0, 0}, cancelab
     SystemCommand(SYSCMD_BUSY, 1);
     if (cancelable == 1)
     {
-        /* the label of the cross button: "Abort" */
+        /* The label of the cross button: "Abort". */
         new label[16];
         label{0} = 0xE4;
         label{1} = 0xB8;
@@ -950,7 +944,7 @@ set_pad_help_labels(mask)
 }
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
  * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
@@ -1018,8 +1012,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(dialog_node, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -1042,8 +1035,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(dialog_node, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -1066,8 +1058,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child);
-    for (; node; node = domNext(node, g_any_next))
+    for (node = domFirstChild(dialog_node, g_any_child); node; node = domNext(node, g_any_next))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -1153,6 +1144,7 @@ main()
     }
 }
 
+/* Fetches the agreement before its page. */
 init_page()
 {
     new ret;
@@ -1217,7 +1209,7 @@ update_state()
     }
 }
 
-/* Closes the client and leaves the page for the top page, or where "retflag" says. */
+/* Closes the client and leaves the page for the menu of LINK_TOP, or where "retflag" says. */
 quit_page()
 {
     edsClientExit();
@@ -1267,7 +1259,7 @@ update_agreement_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);

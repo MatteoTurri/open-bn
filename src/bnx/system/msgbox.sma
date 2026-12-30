@@ -9,11 +9,6 @@
 
 #pragma dynamic 1280
 
-/* Values of msgbox-type. */
-const MSGBOX_INFO = 0;
-const MSGBOX_ERROR = 1; /* red */
-const MSGBOX_YESNO = 2;
-
 /* Same as wait_ms of wait.inc. */
 wait_ms(ms)
 {
@@ -32,7 +27,7 @@ TAG(fourcc[])
 
 #include <float>
 
-/* Creates the focus plane on scene 0 and attaches script to it. */
+/* Same as create_focus_plane of text.inc. */
 create_focus_plane(script[])
 {
     new plane = CreatePlane3x3(Scene(0));
@@ -42,9 +37,10 @@ create_focus_plane(script[])
     return plane;
 }
 
+/* Same as is_animating of text.inc. */
 is_animating(obj)
 {
-    return ANIM_DONE != AnimGetState(obj, 0);
+    return ANIM_DONE != AnimGetState(obj, ANIM_MOVE);
 }
 
 /* Same as send_focus of dom.inc. */
@@ -73,17 +69,17 @@ new Float:g_height = 260.0;
 new Float:g_red[3] = {0.0, 0.549};
 new Float:g_green[3] = {0.2353, 0.0784, 0.2353};
 new Float:g_blue[3] = {0.3922, 0.1961, 0.3922};
-new Float:g_extra_width;
+new Float:g_extra_width; /* never set, so 0 */
 new Float:g_text_offset_y[3] = {0.0, -8.0};
 new g_focus;
 new g_defocus;
 new g_base;
 new g_window;
-new g_shadow;
+new g_glow;
 new g_message;
 new g_button_labels[2];
 new g_buttons[2];
-new g_button_flash;
+new g_button_lit;
 
 /* Same as get_screen_size of text.inc. */
 get_screen_size(&Float:screen_w, &Float:screen_h)
@@ -119,7 +115,7 @@ main()
         {
             avalGetValue("msgbox-flag", 0, value, 3);
             new flags = atoi(value);
-            if (flags & 1) /* Yes has the focus first */
+            if (flags & 1) /* yes has the focus first */
             {
                 g_choice = 0;
             }
@@ -162,13 +158,13 @@ main()
         margins[2] = margins[3] = 0.5 * 128.0 / g_height;
         SetOptionP(g_window, TAG("MGN"), margins, 4);
     }
-    g_shadow = CreatePlane(g_window);
-    SetPos(g_shadow, 0.3, -0.2, 0.0, 0);
-    SetScale(g_shadow, 2.0, 2.0, 1.0);
-    SetColor(g_shadow, 0.0, 0.0, 0.0, 0.0);
-    SetTexture(g_shadow, imgGetResource(RES_DOT), 0, -1);
-    SetOptionI(g_shadow, TAG("ZSRT"), ZSORT_OVERLAY);
-    SetOptionI(g_shadow, TAG("ALPH"), BLEND_ADD | BLEND_DEST_ALPHA);
+    g_glow = CreatePlane(g_window);
+    SetPos(g_glow, 0.3, -0.2, 0.0, 0);
+    SetScale(g_glow, 2.0, 2.0, 1.0);
+    SetColor(g_glow, 0.0, 0.0, 0.0, 0.0);
+    SetTexture(g_glow, imgGetResource(RES_DOT), 0, -1);
+    SetOptionI(g_glow, TAG("ZSRT"), ZSORT_OVERLAY);
+    SetOptionI(g_glow, TAG("ALPH"), BLEND_ADD | BLEND_DEST_ALPHA);
     g_message = create_message_text_add(g_defocus, floatround(g_width - 64.0, 0), floatround(g_height - 48.0, 0));
     SetOptionS(g_message, TAG("UTF8"), g_msg);
     SetColor(g_message, 0.7843, 0.7843, 0.7843, 0.0);
@@ -184,9 +180,9 @@ main()
         g_button_labels[1] = create_button_label_add(g_defocus, 64.0, 78.0);
         SetColor(g_button_labels[1], 0.215, 0.708, 0.999, 0.0);
         SetOptionS(g_button_labels[1], TAG("UTF8"), g_no_label);
-        g_button_flash = create_button(g_defocus, 0.0, 78.0);
-        SetTexture(g_button_flash, imgGetResource(RES_BUTTON1), 0, -1);
-        Hide(g_button_flash);
+        g_button_lit = create_button(g_defocus, 0.0, 78.0);
+        SetTexture(g_button_lit, imgGetResource(RES_BUTTON1), 0, -1);
+        Hide(g_button_lit);
         new Float:button_w;
         new Float:button_h;
         new Float:x;
@@ -200,7 +196,7 @@ main()
         SetPos(g_buttons[1], x, 78.0, 0.0, 0);
         SetPos(g_button_labels[1], x, 78.0, 0.0, 0);
         SetScale(g_buttons[1], button_w, button_h, 1.0);
-        SetScale(g_button_flash, button_w, button_h, 1.0);
+        SetScale(g_button_lit, button_w, button_h, 1.0);
     }
     sndSePlay(SE_DIALOG_OPEN);
     fade_window(1.0, 300.0);
@@ -243,15 +239,15 @@ main()
                         new Float:x;
                         new Float:y;
                         GetPos(g_buttons[g_choice], x, y, _, 0);
-                        SetPos(g_button_flash, x, y, 0.0, 0);
-                        Show(g_button_flash);
+                        SetPos(g_button_lit, x, y, 0.0, 0);
+                        Show(g_button_lit);
                         AnimColor(g_buttons[g_choice], 0.0, 0.54, 0.78, 0.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
-                        AnimColor(g_button_flash, 0.0, 0.54, 0.78, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
+                        AnimColor(g_button_lit, 0.0, 0.54, 0.78, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
                         wait_ms(100);
                         AnimColor(g_buttons[g_choice], 0.0, 0.54, 0.78, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
-                        AnimColor(g_button_flash, 0.0, 0.54, 0.78, 0.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
+                        AnimColor(g_button_lit, 0.0, 0.54, 0.78, 0.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
                         wait_ms(100);
-                        Hide(g_button_flash);
+                        Hide(g_button_lit);
                     }
                     if (0 == g_choice)
                     {
@@ -282,10 +278,10 @@ main()
         {
             new Float:pos[3];
             GetPos(g_focus, pos[0], pos[1], pos[2], g_window);
-            SetPos(g_shadow, -pos[0], pos[1], 0.0, 0);
+            SetPos(g_glow, -pos[0], pos[1], 0.0, 0);
             new Float:alpha;
             GetColor(g_focus, _, _, _, alpha);
-            AnimColor(g_shadow, 0.5 * alpha, 0.5 * alpha, 0.5 * alpha, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
+            AnimColor(g_glow, 0.5 * alpha, 0.5 * alpha, 0.5 * alpha, 1.0, 100.0, 0.0, ANIM_FUNC_LINEAR);
         }
         static text_shown;
         if (!text_shown)
@@ -325,6 +321,10 @@ create_message_text_add(parent, text_w, text_h)
     return textbox;
 }
 
+/*
+ * Fades the window and, with MSGBOX_YESNO, the buttons to alpha over duration ms, the label of the selected button in
+ * white.
+ */
 fade_window(Float:alpha, Float:duration)
 {
     AnimColor(g_window, g_red[g_type], g_green[g_type], g_blue[g_type], alpha, duration, 0.0, ANIM_FUNC_LINEAR);
@@ -396,7 +396,7 @@ create_button(parent, Float:x, Float:y)
     return button;
 }
 
-/* Like fit_button_to_label, for the label of button index. */
+/* Waits until the label of button index has laid out its text, then enlarges button_w and button_h to hold it. */
 fit_buttons_to_label(index, &Float:button_w, &Float:button_h)
 {
     for (new rect[5]; ; )

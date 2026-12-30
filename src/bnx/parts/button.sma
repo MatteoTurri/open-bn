@@ -32,7 +32,7 @@ public focus; /* the focus object */
 public padhelp; /* pad help buttons shown besides the circle while the button has the focus */
 public active; /* 1 while the button has the focus */
 public Float:meta_alpha = 1.0; /* overall alpha, set by "FADE" */
-public Float:margin_x = 10.0; /* space between the text and the edges of the button */
+public Float:margin_x = 10.0; /* space between the text and the left and right edges */
 public Float:margin_y = 10.0; /* space between the text and the top and bottom edges */
 new g_label;
 new g_planes[2]; /* the button, and its lit texture flashed when it is pressed */
@@ -81,9 +81,9 @@ main()
         new a;
         new Float:b;
         /*
-         * "FOCS" (direction): the focus arrives ("LEFT", "RIGT", "UP", "DOWN", "FRST") or leaves ("FOUT");
-         * "GTXT": the text is sent back to the manager; "FADE" (alpha, duration); "PUSH": the button can be
-         * pressed again.
+         * "FOCS" (direction): the focus arrives, from the side "LEFT", "RIGT", "UP" or "DOWN", at first ("FRST")
+         * or back ("RTRN"), or leaves ("FOUT"); "GTXT": the text is sent back to the manager; "FADE" (alpha,
+         * duration); "PUSH": the button can be pressed again.
          */
         while (RecvMessage(msg, a, b))
         {
@@ -105,7 +105,7 @@ main()
                 pushed = 0;
             }
         }
-        /* A direction asks the manager to move the focus ("FOCS"); another button is a press ("PUSH"). */
+        /* A direction asks the manager to move the focus ("FOCS"); another button is a press: "PUSH" (0, button). */
         if (active && !pushed)
         {
             new pressed;

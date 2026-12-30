@@ -90,16 +90,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -115,16 +113,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -297,8 +293,8 @@ append_focus_arg(args[], maxlen)
 #include "misc.inc"
 
 /*
- * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the size
- * in pixels given by border (left, right, top, bottom).
+ * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the
+ * size in pixels given by border (left, right, top, bottom).
  */
 create_frame_plane(parent, rect[], zsort, color, texture, Float:tex_w, Float:tex_h, Float:border[] = {0, 0, 0, 0})
 {
@@ -417,7 +413,7 @@ load_page(link_id[], args[] = "", direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[] = "")
@@ -448,8 +444,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[] = "")
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -572,8 +568,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -635,12 +630,12 @@ load_image_resources2()
 
 #include "background.inc"
 
-/* The server of the paid services and the name and version this client gives it. */
+/* The server of the paid services, and the name (never sent to it) and version of this client. */
 new g_server_host[] = "lib.feega.sonyfinance.co.jp";
 new g_server_port = 14020;
 new g_client_name[] = "BBnavi";
 new g_client_version[] = "1.0.0";
-new g_default_period[] = "200201"; /* the first expiry of the card, YYYYMM */
+new g_default_period[] = "200201"; /* YYYYMM: the card period until fetch_member_data sets it */
 
 #include "edsreq.inc"
 
@@ -688,7 +683,7 @@ split_zip_code(zip[], head[], tail[], head_max, tail_max)
     copy_substring(tail, 0, zip, 3, 4, tail_max);
 }
 
-/* Splits an inquiry ID into its first and last 4 characters; both empty if it is shorter than 8. */
+/* Splits an inquiry ID into its first 4 characters and the next 4; both empty if it is shorter than 8. */
 split_inquiry_id(inquiry_id[], head[], tail[], head_max, tail_max)
 {
     if (strlen(inquiry_id) < 8)
@@ -723,8 +718,8 @@ get_client_version(version[], maxlen)
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the texts,
- * and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
+ * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
 {
@@ -791,8 +786,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -815,8 +809,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -839,8 +832,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -946,7 +938,7 @@ new g_password_typed;
 new g_mail_addr_typed;
 new g_security_code_valid;
 new g_card_change;
-new g_card_menu;    /* the "menu" element select_change */
+new g_card_menu;    /* the menu element select_change */
 new g_retry_count;  /* the sendings refused: more than 5 leave the page */
 new g_info_error;   /* EDS_STATUS_ERROR from the check of the service, told when the user goes on */
 new g_service_status; /* nonzero: the service was refused */
@@ -963,6 +955,7 @@ main()
     }
 }
 
+/* Fetches the information before the first page. */
 init_page()
 {
     new ret;
@@ -1338,8 +1331,9 @@ check_card()
 }
 
 /*
- * Sends the changes; then the complete page, or the page of the value refused. A mail address refused by the check of
- * its domain can be sent again without the check.
+ * Sends the changes; then the complete page, or the page of the value refused; leaves when the name or the birthday is
+ * refused, on a system error and at the sixth refusal. A mail address refused by the check of its domain can be sent
+ * again without the check.
  */
 send_changes()
 {
@@ -1508,7 +1502,7 @@ update_information_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1560,8 +1554,8 @@ open_certificate_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "psbbid" or "password" and STR give the new value, right logs in when both are
- * valid, left goes back, cross offers to leave.
+ * The messages of the ed_page: "PARM" ("psbbid" or "password") and "STR" give the new value, right logs in when both
+ * are valid, left goes back, cross offers to leave.
  */
 update_certificate_page()
 {
@@ -1590,7 +1584,7 @@ update_certificate_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1691,8 +1685,7 @@ open_contents_page()
     sprintf(buf, "sex=%s;", buf);
     append_string(g_text, buf, 12288);
     get_tag_attr("TEXT", "msged_member_entry_tablelist_password", "value", buf, 64);
-    i = 0;
-    for (; g_password{i}; i++)
+    for (i = 0; g_password{i}; i++)
     {
         text{i} = '*';
     }
@@ -1736,13 +1729,14 @@ open_contents_page()
     update_page_arrows(g_arrows, 1, 1, 1, 1);
 }
 
+/* The messages of the ed_page: right goes on, left goes back to the PSBB ID and password, cross asks to leave. */
 update_contents_page()
 {
     new msg;
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1786,7 +1780,8 @@ open_change_start_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "item0" and VAL give the item chosen; circle on the first one starts the changes.
+ * The messages of the ed_page: "PARM" ("item0") and "VAL" give the item chosen; circle on the first one starts the
+ * changes.
  */
 update_change_start_page()
 {
@@ -1796,7 +1791,7 @@ update_change_start_page()
     new c;
     new name[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -1857,7 +1852,7 @@ open_password_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "password" or "repassword" and STR give the new password twice; right goes on
+ * The messages of the ed_page: "PARM" ("password" or "repassword") and "STR" give the new password twice; right goes on
  * when they agree and are valid.
  */
 update_password_page()
@@ -1885,7 +1880,7 @@ update_password_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1952,8 +1947,8 @@ open_mail_addr_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "mailaddr" or "remailaddr" and STR give the new address twice; right goes on when
- * they agree and are valid.
+ * The messages of the ed_page: "PARM" ("mailaddr" or "remailaddr") and "STR" give the new address twice; right goes on
+ * when they agree and are valid.
  */
 update_mail_addr_page()
 {
@@ -1980,7 +1975,7 @@ update_mail_addr_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2044,13 +2039,14 @@ is_mail_addr_typed()
 
 open_mail_send_page()
 {
+    /* NOTE: bug: the choice made before is lost when the page opens again */
     g_new_mail_hope = g_mail_hope;
     sprintf(g_text, "mailhope=%d", g_new_mail_hope);
     g_page = open_ed_page("PAGE_MAILSEND", g_focus, g_page_slide, g_text);
     update_page_arrows(g_arrows, 1, 1, 1, 1);
 }
 
-/* The messages of the ed_page: "PARM" "mailhope" and VAL give the choice. */
+/* The messages of the ed_page: "PARM" ("mailhope") and "VAL" give the choice. */
 update_mail_send_page()
 {
     new msg;
@@ -2069,7 +2065,7 @@ update_mail_send_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2112,7 +2108,7 @@ open_zip_page()
     update_page_arrows(g_arrows, 1, 1, 1, 1);
 }
 
-/* The messages of the ed_page: "PARM" "zip" and STR give the new zip code. */
+/* The messages of the ed_page: "PARM" ("zip") and "STR" give the new zip code. */
 update_zip_page()
 {
     new msg;
@@ -2130,7 +2126,7 @@ update_zip_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2166,9 +2162,7 @@ update_zip_page()
     }
 }
 
-/*
- * Builds the card menu (the "menu" element select_change) with the focus on the choice made before and opens its page.
- */
+/* Builds the card menu (the menu element select_change) with the focus on the choice made before and opens its page. */
 open_card_menu_page()
 {
     /* In change.xml the text of ..._change is "do not change", that of ..._nochange "change (register a new one)". */
@@ -2201,7 +2195,7 @@ open_card_menu_page()
     update_page_arrows(g_arrows, 1, 1, 1, 1);
 }
 
-/* The messages of the ed_page: "PARM" "item0" and VAL give the choice, right or circle applies it. */
+/* The messages of the ed_page: "PARM" ("item0") and "VAL" give the choice, right or circle applies it. */
 update_card_menu_page()
 {
     new msg;
@@ -2209,7 +2203,7 @@ update_card_menu_page()
     new b;
     new c;
     new name[64];
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -2310,8 +2304,8 @@ open_card_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "cardno" or "period" and STR give the new card, right checks it when the number
- * is valid.
+ * The messages of the ed_page: "PARM" ("cardno" or "period") and "STR" give the new card, right checks it when the
+ * number is valid, left goes back to the zip page, past the card menu.
  */
 update_card_page()
 {
@@ -2336,7 +2330,7 @@ update_card_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2380,7 +2374,7 @@ open_security_code_page()
     update_page_arrows(g_arrows, 1, 1, g_security_code_valid, 1);
 }
 
-/* The messages of the ed_page: "PARM" "securitycode" and STR give the code, right goes on when it is valid. */
+/* The messages of the ed_page: "PARM" ("securitycode") and "STR" give the code, right goes on when it is valid. */
 update_security_code_page()
 {
     new msg;
@@ -2400,7 +2394,7 @@ update_security_code_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2481,8 +2475,7 @@ open_confirm_page()
     get_tag_attr("TEXT", "msged_member_entry_tablelist_password", "value", buf, 64);
     if (0 == strcmp(g_password, g_new_password))
     {
-        i = 0;
-        for (; g_new_password{i}; i++)
+        for (i = 0; g_new_password{i}; i++)
         {
             text{i} = '*';
         }
@@ -2548,7 +2541,7 @@ update_confirm_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -2616,8 +2609,8 @@ open_send_confirm_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "item0" and VAL give the item chosen; circle on the first one sends the changes
- * after a confirmation.
+ * The messages of the ed_page: "PARM" ("item0") and "VAL" give the item chosen; circle on the first one sends the
+ * changes after a confirmation.
  */
 update_send_confirm_page()
 {
@@ -2627,7 +2620,7 @@ update_send_confirm_page()
     new c;
     new name[64];
     new choice = -1;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -2706,7 +2699,7 @@ update_complete_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);

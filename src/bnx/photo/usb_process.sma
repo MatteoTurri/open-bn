@@ -23,10 +23,6 @@ native photoSJIStoUTF8(const dest[], const src[]);
 native photoUTF8toSJIS(const dest[], const src[]);
 #pragma library
 
-/*
- * The kinds of album (the window variable "albummode", album_kind of get_photo_field): a list of albums (ALBUM_*) or
- * the photos of an album of that kind (PHOTOS_* = ALBUM_* + PHOTOS_LIBRARY).
- */
 #include "photodb.inc"
 
 /* Same as TAG of tag.inc. */
@@ -110,16 +106,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -135,16 +129,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -385,8 +377,8 @@ ask_yes_no(msg[], msg2[], msg3[], default_yes)
 }
 
 /*
- * Opens a progress_window with the TEXT of msg, msg2 and msg3 and, if given, a cancel button labelled with the TEXT
- * of cancel; returns its object.
+ * Opens a progress_window with the TEXT of msg, msg2 and msg3; with cancel the cross button closes it, with breakflag
+ * too it also sets ProgressCancelFlag; returns its object.
  */
 open_progress_window(msg[], msg2[], msg3[], cancel[], breakflag[])
 {
@@ -417,7 +409,7 @@ open_progress_window(msg[], msg2[], msg3[], cancel[], breakflag[])
         }
         if (strlen(breakflag) > 0)
         {
-            get_tag_attr("TEXT", cancel, "value", text, 64); /* NOTE: bug: the text of cancel, not of breakflag */
+            get_tag_attr("TEXT", cancel, "value", text, 64); /* any text: the window only tests that there is one */
             sprintf(arg, "breakflag=%s;", text);
             append_string(args, arg, 256);
         }
@@ -478,8 +470,7 @@ copy_tail(dest[], src[], start, maxlen)
     new max_chars;
     new count = strlen(src) - start;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = src{i + start};
     }
@@ -492,11 +483,10 @@ get_extension(dest[], path[], maxlen)
     new count;
     new i;
     new max_chars;
-    new dot = find_last_nocase(path, ".");
+    new dot = find_last_nocase(path, "."); /* NOTE: bug: -1 without a dot: copies from the byte before path */
     count = strlen(path) - dot;
     max_chars = maxlen * 4;
-    i = 0;
-    for (; i < count && i < max_chars; i++)
+    for (i = 0; i < count && i < max_chars; i++)
     {
         dest{i} = path{i + dot};
     }
@@ -981,7 +971,7 @@ get_photo_field(index, field, text[], album_kind, server, maxlen)
     {
         ret = datGetData(index, column, text, maxlen);
     }
-    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME)
+    if ((album_kind == ALBUM_USB || album_kind == PHOTOS_USB) && column == USB_COL_NAME) /* redundant as written */
     {
     }
     if (field == FIELD_DATE)
@@ -1147,7 +1137,7 @@ clear_photo_tmp(progress_win, from, to)
         new error;
         if (wait_file_op(ret, error, progress_win, from, to) < 0)
         {
-            if (ret < 0)
+            if (ret < 0) /* NOTE: bug: ret is 1 when the deletion fails, and 0 is returned */
             {
                 return -2;
             }
@@ -1199,7 +1189,7 @@ move_to_photo_tmp(dest[], src[], missing_ok, ignored, progress_win, from, to)
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the move are ignored */
         {
             return -4;
         }
@@ -1239,7 +1229,7 @@ copy_to_photo_tmp(dest[], src[], missing_ok, ignored, progress_win, from, to)
         {
             return -2;
         }
-        if (error == 2)
+        if (error == 2) /* NOTE: bug: the other errors of the copy are ignored */
         {
             return -4;
         }
@@ -1270,7 +1260,7 @@ move_from_photo_tmp(dest[], src[], missing_ok)
     }
     if (wait_file_op(ret, st_mode, 0, 0, 100) < 0)
     {
-        if (ret < 0)
+        if (ret < 0) /* NOTE: bug: ret is 1 when the move fails, and 0 is returned */
         {
             return -2;
         }
@@ -1279,8 +1269,8 @@ move_from_photo_tmp(dest[], src[], missing_ok)
 }
 
 /*
- * Moves the images of the download folder into new albums of the library named after the date, at most MAX_ITEMS photos
- * each, after asking; usb_sql_process writes their rows.
+ * Moves the images of the download folder, after asking, into new albums of at most MAX_ITEMS photos: their folders are
+ * named after the date, the albums msgphoto_hddimport_title_album and a number. usb_sql_process writes the rows.
  */
 public pc_checkin_process()
 {
@@ -1434,72 +1424,69 @@ public pc_checkin_process()
     }
     SendMessageStr(sql_proc, TAG("ALBM"), album_name);
     SendMessageStr(sql_proc, TAG("DATE"), create_date);
+    for (new i = done_count; i < batch + done_count; i++)
     {
-        new i = done_count;
-        for (; i < batch + done_count; i++)
+        new dst_url[128];
+        new src_url[128];
+        new title[128];
+        new ext[16];
+        get_photo_field(i, FIELD_URL, src_url, PHOTOS_USB, 0, 128);
+        get_extension(ext, src_url, 16);
+        get_photo_field(i, FIELD_TITLE, title, PHOTOS_USB, 0, 128);
+        if (!ends_with_nocase(title, ext))
         {
-            new dst_url[128];
-            new src_url[128];
-            new title[128];
-            new ext[16];
-            get_photo_field(i, FIELD_URL, src_url, PHOTOS_USB, 0, 128);
-            get_extension(ext, src_url, 16);
-            get_photo_field(i, FIELD_TITLE, title, PHOTOS_USB, 0, 128);
-            if (!ends_with_nocase(title, ext))
+            append_string(title, ext, 128);
+        }
+        if (strlen(src_url) <= 0)
+        {
+            ret = -1;
+            goto done;
+        }
+        sprintf(dst_url, "%s%s", album_uri, title);
+        printf("dl  src: %s\n", src_url);
+        printf("hdd dst: %s\n", dst_url);
+        ret = make_unique_url(dst_url, 128);
+        if (ret < 0)
+        {
+            ret = -2;
+            goto done;
+        }
+        new tmp_url[128];
+        ret = move_to_photo_tmp(tmp_url, src_url, 0, 128, 0, 0, 0);
+        if (ret < 0)
+        {
+            goto done;
+        }
+        progress = (i + 1) * 99 / total;
+        SetPubVar(progress_win, "progress", progress);
+        if (ScriptState(sql_proc) == SCRIPT_FINISHED)
+        {
+            ret = -1;
+            goto done;
+        }
+        SendMessageStr(sql_proc, TAG("TITL"), title);
+        SendMessageStr(sql_proc, TAG("CURI"), dst_url);
+        for (; ; )
+        {
+            new index;
+            if (FindMessage(TAG("SQOK"), index))
             {
-                append_string(title, ext, 128);
+                if (index == i - done_count)
+                {
+                    break;
+                }
             }
-            if (strlen(src_url) <= 0)
+            if (FindMessage(TAG("SQER"), index))
             {
                 ret = -1;
                 goto done;
             }
-            sprintf(dst_url, "%s%s", album_uri, title);
-            printf("dl  src: %s\n", src_url);
-            printf("hdd dst: %s\n", dst_url);
-            ret = make_unique_url(dst_url, 128);
-            if (ret < 0)
-            {
-                ret = -2;
-                goto done;
-            }
-            new tmp_url[128];
-            ret = move_to_photo_tmp(tmp_url, src_url, 0, 128, 0, 0, 0);
-            if (ret < 0)
-            {
-                goto done;
-            }
-            progress = (i + 1) * 99 / total;
-            SetPubVar(progress_win, "progress", progress);
-            if (ScriptState(sql_proc) == SCRIPT_FINISHED)
-            {
-                ret = -1;
-                goto done;
-            }
-            SendMessageStr(sql_proc, TAG("TITL"), title);
-            SendMessageStr(sql_proc, TAG("CURI"), dst_url);
-            for (; ; )
-            {
-                new index;
-                if (FindMessage(TAG("SQOK"), index))
-                {
-                    if (index == i - done_count)
-                    {
-                        break;
-                    }
-                }
-                if (FindMessage(TAG("SQER"), index))
-                {
-                    ret = -1;
-                    goto done;
-                }
-                sleep;
-            }
-            ret = move_from_photo_tmp(dst_url, tmp_url, 0);
-            if (ret < 0)
-            {
-                goto done;
-            }
+            sleep;
+        }
+        ret = move_from_photo_tmp(dst_url, tmp_url, 0);
+        if (ret < 0)
+        {
+            goto done;
         }
     }
     SendMessage(sql_proc, TAG("FNSH"), 0, 0, 0, 0);
@@ -1528,7 +1515,7 @@ public pc_checkin_process()
         sleep;
         goto next_album;
     }
-    progress = 100;
+    progress = 100; /* redundant as written */
     ret = clear_photo_tmp(0, 0, 0);
     if (ret < 0)
     {
@@ -1723,42 +1710,70 @@ public usb_checkin_process()
     }
     SendMessageStr(sql_proc, TAG("ALBM"), album_name);
     SendMessageStr(sql_proc, TAG("DATE"), create_date);
+    for (new i = done_count; i < batch + done_count; i++)
     {
-        new i = done_count;
-        for (; i < batch + done_count; i++)
+        new dst_url[128];
+        new src_url[128];
+        new title[128];
+        new ext[16];
+        get_photo_field(i, FIELD_URL, src_url, PHOTOS_USB, 0, 128);
+        get_extension(ext, src_url, 16);
+        get_photo_field(i, FIELD_TITLE, title, PHOTOS_USB, 0, 128);
+        if (!ends_with_nocase(title, ext))
         {
-            new dst_url[128];
-            new src_url[128];
-            new title[128];
-            new ext[16];
-            get_photo_field(i, FIELD_URL, src_url, PHOTOS_USB, 0, 128);
-            get_extension(ext, src_url, 16);
-            get_photo_field(i, FIELD_TITLE, title, PHOTOS_USB, 0, 128);
-            if (!ends_with_nocase(title, ext))
+            append_string(title, ext, 128);
+        }
+        if (strlen(src_url) <= 0)
+        {
+            ret = -1;
+            goto done;
+        }
+        sprintf(dst_url, "%s%s", album_uri, title);
+        printf("usb src: %s\n", src_url);
+        printf("hdd dst: %s\n", dst_url);
+        ret = make_unique_url(dst_url, 128);
+        if (ret < 0)
+        {
+            ret = -1;
+            goto done;
+        }
+        new tmp_url[128];
+        ret = copy_to_photo_tmp(tmp_url, src_url, 0, 128, progress_win, progress, (i + 1) * 99 / total);
+        if (ret < 0)
+        {
+            goto done;
+        }
+        progress = (i + 1) * 99 / total;
+        if (get_wnd_var_int("usb_invalid", invalid))
+        {
+            if (0 != invalid)
             {
-                append_string(title, ext, 128);
+                ret = -2;
+                goto done;
             }
-            if (strlen(src_url) <= 0)
+        }
+        if (ScriptState(sql_proc) == SCRIPT_FINISHED)
+        {
+            ret = -1;
+            goto done;
+        }
+        SendMessageStr(sql_proc, TAG("TITL"), title);
+        SendMessageStr(sql_proc, TAG("CURI"), dst_url);
+        for (; ; )
+        {
+            new index;
+            if (FindMessage(TAG("SQOK"), index))
+            {
+                if (index == i - done_count)
+                {
+                    break;
+                }
+            }
+            if (FindMessage(TAG("SQER"), index))
             {
                 ret = -1;
                 goto done;
             }
-            sprintf(dst_url, "%s%s", album_uri, title);
-            printf("usb src: %s\n", src_url);
-            printf("hdd dst: %s\n", dst_url);
-            ret = make_unique_url(dst_url, 128);
-            if (ret < 0)
-            {
-                ret = -1;
-                goto done;
-            }
-            new tmp_url[128];
-            ret = copy_to_photo_tmp(tmp_url, src_url, 0, 128, progress_win, progress, (i + 1) * 99 / total);
-            if (ret < 0)
-            {
-                goto done;
-            }
-            progress = (i + 1) * 99 / total;
             if (get_wnd_var_int("usb_invalid", invalid))
             {
                 if (0 != invalid)
@@ -1767,62 +1782,31 @@ public usb_checkin_process()
                     goto done;
                 }
             }
-            if (ScriptState(sql_proc) == SCRIPT_FINISHED)
+            sleep;
+        }
+        ret = move_from_photo_tmp(dst_url, tmp_url, 0);
+        if (ret < 0)
+        {
+            goto done;
+        }
+        {
+            new cancel;
+            if (get_wnd_var_int("ProgressCancelFlag", cancel))
             {
-                ret = -1;
-                goto done;
-            }
-            SendMessageStr(sql_proc, TAG("TITL"), title);
-            SendMessageStr(sql_proc, TAG("CURI"), dst_url);
-            for (; ; )
-            {
-                new index;
-                if (FindMessage(TAG("SQOK"), index))
+                if (cancel)
                 {
-                    if (index == i - done_count)
-                    {
-                        break;
-                    }
-                }
-                if (FindMessage(TAG("SQER"), index))
-                {
-                    ret = -1;
+                    done_count = i;
+                    ret = -5;
                     goto done;
                 }
-                if (get_wnd_var_int("usb_invalid", invalid))
-                {
-                    if (0 != invalid)
-                    {
-                        ret = -2;
-                        goto done;
-                    }
-                }
-                sleep;
             }
-            ret = move_from_photo_tmp(dst_url, tmp_url, 0);
-            if (ret < 0)
+        }
+        if (get_wnd_var_int("usb_invalid", invalid))
+        {
+            if (0 != invalid)
             {
+                ret = -2;
                 goto done;
-            }
-            {
-                new cancel;
-                if (get_wnd_var_int("ProgressCancelFlag", cancel))
-                {
-                    if (cancel)
-                    {
-                        done_count = i;
-                        ret = -5;
-                        goto done;
-                    }
-                }
-            }
-            if (get_wnd_var_int("usb_invalid", invalid))
-            {
-                if (0 != invalid)
-                {
-                    ret = -2;
-                    goto done;
-                }
             }
         }
     }
@@ -1860,7 +1844,7 @@ public usb_checkin_process()
         sleep;
         goto next_album;
     }
-    progress = 100;
+    progress = 100; /* redundant as written */
     ret = clear_photo_tmp(0, 0, 0);
     if (ret < 0)
     {
@@ -1938,7 +1922,7 @@ public usb_media_check()
         }
         else if (count == 1)
         {
-            new product[128];
+            new product[128]; /* unused, but part of the layout */
             avalGetValue("BB_USB_MEDIA", 0, media, 256);
             if (0 == strcmp(media, "STORAGE"))
             {
@@ -1976,10 +1960,9 @@ public usb_media_check()
 }
 
 /*
- * Runs on a child object and writes the rows of an import: "AURI" (album uri) is answered by "EXST" (rows of that
- * album, its photos, status); "AOTH" 1 asks for another uri, 0 goes on with "ALBM" (name) and "DATE"; each "TITL"
- * and "CURI" (title, url) adds a photo, the first also the album, and is answered by "SQOK" (index); "FNSH" ends
- * it. "SQER" reports an error.
+ * Runs on a child object and writes the rows of an import. "AURI" (album uri) -> "EXST" (its rows, its photos, status);
+ * "AOTH": 1 for another uri, 0 before "ALBM" (name) and "DATE"; each "TITL" and "CURI" (url) -> "SQOK" (index);
+ * "FNSH" -> "SQOK". On an error "SQER" (status).
  */
 public usb_sql_process()
 {

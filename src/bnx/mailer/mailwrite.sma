@@ -50,16 +50,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -75,16 +73,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -187,8 +183,8 @@ new Float:g_flTitleGreen = 0.902;
 new Float:g_flTitleBlue = 0.215;
 new Float:g_flLabelRed = 0.215;
 new Float:g_flDimAlpha = 0.2;
-new Float:g_flBlinkOutTime = 1200.0;
-new Float:g_flBlinkInTime = 600.0;
+new Float:g_flBlinkTime = 1200.0; /* ms of each step of the blink of the cursor */
+new Float:g_flCursorFadeTime = 600.0;
 new g_iItemCount;
 new g_szItemId[64];
 
@@ -285,7 +281,7 @@ new g_objButtonBase;
 new g_objButtonWindow;
 new g_objButtonGlow;
 new g_objFadeTimer;
-new g_bBlinkOn;
+new g_bBrighten; /* the next step of the blink brightens the cursor */
 
 #include "pfs.inc"
 
@@ -608,8 +604,8 @@ main()
         new extra;
         /*
          * The actions of main ("ACT"), each answered with "ACWT": "BSET" sends the mail to main ("MTO", "MSUB",
-         * "MBDY"), "SDCK" answers whether it has a recipient, "SEND" saves it to the queue and "DRFT" to the drafts
-         * (in place of the draft it was opened from), answering its line and the error.
+         * "MBDY"), "SDCK" answers whether it has a recipient, "SEND" saves it to the queue and "DRFT" to the drafts,
+         * both after removing the draft it was opened from, answering its line and the error.
          */
         while (RecvMessage(msg, what, arg, extra))
         {
@@ -694,8 +690,8 @@ main()
             }
         }
         /*
-         * The text of the keyboard ("FNIS" accepted, "FNIB" dropped), and the fields: "FROM", "SUBJ", "BODY", and
-         * "BYCR", a body from main that gets the signature.
+         * The text of the keyboard ("FNIS" accepted, "FNIB" dropped), and the fields: "FROM" (the recipients), "SUBJ",
+         * "BODY", and "BYCR", a body from main that gets the signature.
          */
         while (RecvMessageStr(msg, text, 32768))
         {
@@ -750,13 +746,13 @@ main()
             {
                 new Float:color[4];
                 new Float:alpha = 1.0;
-                if (!g_bBlinkOn)
+                if (!g_bBrighten)
                 {
                     alpha = 0.5;
                 }
                 GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
-                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkOutTime, 0.0, ANIM_FUNC_LINEAR);
-                g_bBlinkOn = g_bBlinkOn ^ 1;
+                AnimColor(g_objCursor, color[0], color[1], color[2], alpha, g_flBlinkTime, 0.0, ANIM_FUNC_LINEAR);
+                g_bBrighten = g_bBrighten ^ 1;
             }
         }
         sleep;
@@ -880,14 +876,14 @@ SetBlink(item, on)
         {
             Show(g_objCursor);
             g_blink = 1;
-            g_bBlinkOn = 0;
+            g_bBrighten = 0;
             new Float:color[4];
             GetColor(g_objCursor, color[0], color[1], color[2], color[3]);
             if (color[3])
             {
                 SetColor(g_objCursor, color[0], color[1], color[2], 0.5);
             }
-            AnimColor(g_objCursor, color[0], color[1], color[2], 1.0, g_flBlinkInTime, 0.0, ANIM_FUNC_SLOWER);
+            AnimColor(g_objCursor, color[0], color[1], color[2], 1.0, g_flCursorFadeTime, 0.0, ANIM_FUNC_SLOWER);
         }
     }
     else
@@ -959,8 +955,8 @@ GetSignature(signature[])
 }
 
 /*
- * Fills the fields for mode from mail line of folder: the subject and the body of a reply or of a forward, or
- * the mail edited again; a mail with an address from the address book counts as changed.
+ * Fills the fields for mode: the signature in a new mail, a reply to or a forward of mail line of folder, or that mail
+ * edited again; a mail with an address from the address book counts as changed.
  */
 FillMail(folder, line, mode)
 {

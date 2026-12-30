@@ -73,16 +73,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -98,16 +96,14 @@ append_string(dest[], const src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -290,8 +286,8 @@ append_id_save_focus_arg(args[], maxlen)
 #include "misc.inc"
 
 /*
- * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the size
- * in pixels given by border (left, right, top, bottom).
+ * Creates a nine-slice plane at rect (x, y, z, width, height; with no size, the texture's), whose edges keep the
+ * size in pixels given by border (left, right, top, bottom).
  */
 create_frame_plane(parent, rect[], zsort, color, texture, Float:tex_w, Float:tex_h, Float:border[] = {0, 0, 0, 0})
 {
@@ -410,7 +406,7 @@ load_page(link_id[], args[], direct)
 }
 
 /*
- * Opens the ed_page of the PAGE element page_id with args and gives it the focus; it slides in as slide says
+ * Opens the ed_page of the page element page_id with args and gives it the focus; it slides in as slide says
  * (SLIDE_IN_*), which is then SLIDE_IN_NONE.
  */
 open_ed_page(page_id[], focus_obj, &slide, args[])
@@ -441,8 +437,8 @@ open_ed_page(page_id[], focus_obj, &slide, args[])
 }
 
 /*
- * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), and waits for its "END"; the focus goes back
- * to focus_obj.
+ * Fades out an ed_page, sliding it out as slide_dir says (SLIDE_OUT_*), hides the focus plane focus_obj and waits for
+ * the "END" of the page.
  */
 close_ed_page(page, focus_obj, slide_dir)
 {
@@ -565,8 +561,7 @@ load_image_resources2()
     new buf[64];
     new node;
     new len;
-    node = domFirstChild(domRoot(), g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(domRoot(), g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 64);
         if (0 != strcmp("IMG", buf))
@@ -656,8 +651,8 @@ get_client_version(version[], maxlen)
 #include "title.inc"
 
 /*
- * Opens the dialog of the "dialog" element dialog_id (its type, title, texts and items), with extra after the texts,
- * and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
+ * Opens the dialog of the dialog element dialog_id (its type, title, texts and items), with extra after the
+ * texts, and waits for it; returns the button chosen, 1 when it was canceled. The pad help is restored.
  */
 pop_dialog(focus_obj, dialog_id[], const extra[] = "")
 {
@@ -724,8 +719,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         printf("@@@@@ Unknow PopDialog type : [%s]\n", buf);
     }
     set_pad_help_labels(buttons);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("title", buf))
@@ -748,8 +742,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
         break;
     }
     append_string(args, "msg=", 256);
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("text", buf))
@@ -772,8 +765,7 @@ pop_dialog(focus_obj, dialog_id[], const extra[] = "")
     append_string(args, extra, 256);
     append_string(args, ";", 256);
     n = 0;
-    node = domFirstChild(dialog_node, g_any_child2);
-    for (; node; node = domNext(node, g_any_next2))
+    for (node = domFirstChild(dialog_node, g_any_child2); node; node = domNext(node, g_any_next2))
     {
         domGetTagName(node, buf, 128);
         if (0 != strcmp("item", buf))
@@ -865,8 +857,7 @@ build_device_menu(&menu)
     }
     menu = domAddTag(domRoot(), "menu");
     domSetData(menu, "id", "menu_device");
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -902,8 +893,7 @@ get_ready_devices()
     {
         sleep;
     }
-    i = 0;
-    for (; i < 3; i++)
+    for (i = 0; i < 3; i++)
     {
         if (0 == is_device_ready(devices[i], status))
         {
@@ -984,6 +974,7 @@ main()
     }
 }
 
+/* Reads the PSBB ID and the password from the arguments, if the page was opened with them. */
 init_page()
 {
     SystemCommand(SYSCMD_WIPE_ON_FREE);
@@ -1095,8 +1086,8 @@ set_next_state(state)
 }
 
 /*
- * Closes the client and leaves the page: for the top page, or where "retflag" says, or for the member menu
- * when the page was opened with an ID.
+ * Closes the client and leaves the page: for the menu of the saved IDs, or where "retflag" says, or for the member
+ * menu when the page was opened with an ID.
  */
 quit_page()
 {
@@ -1128,13 +1119,11 @@ is_same_id()
     new member_id[64];
     copy_string(id, g_psbb_id, 64);
     copy_string(member_id, g_member_id, 64);
-    i = 0;
-    for (; id{i}; i++)
+    for (i = 0; id{i}; i++)
     {
         id{i} = toupper(id{i});
     }
-    i = 0;
-    for (; member_id{i}; i++)
+    for (i = 0; member_id{i}; i++)
     {
         member_id{i} = toupper(member_id{i});
     }
@@ -1157,8 +1146,8 @@ open_select_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "item0" and VAL give the item of the device chosen, circle reads the ID
- * from it, cross offers to leave. The page opens again when the devices ready change.
+ * The messages of the ed_page: "PARM" ("item0") and "VAL" give the item of the device chosen, circle reads the ID from
+ * it, cross offers to leave. The page opens again when the devices ready change.
  */
 update_select_page()
 {
@@ -1180,7 +1169,7 @@ update_select_page()
         }
         return;
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross); "PARM": "ID" and "VAL" follow. */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross); "PARM", then "ID" and "VAL". */
     while (RecvMessage(msg, a, b, c))
     {
         if (msg == TAG("FOCS"))
@@ -1305,8 +1294,8 @@ open_input_page()
 }
 
 /*
- * The messages of the ed_page: "PARM" "psbbid" or "password" and STR give the new value, right goes on to the
- * save when both are valid, cross offers to leave.
+ * The messages of the ed_page: "PARM" ("psbbid" or "password") and "STR" give the new value, right goes on to the save
+ * when both are valid, cross offers to leave.
  */
 update_input_page()
 {
@@ -1333,7 +1322,7 @@ update_input_page()
             }
         }
     }
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1387,8 +1376,8 @@ is_id_input_valid()
 }
 
 /*
- * Asks for confirmation and saves the ID on the device it was read from, with bit 0x8000 to replace the one saved
- * there; then the complete page, or the select page again on a failure.
+ * Asks for confirmation and saves the ID on the device it was read from, with EDS_SAVE_REPLACE for the one saved there;
+ * then the complete page, or the select page again on a failure.
  */
 confirm_save_id()
 {
@@ -1447,7 +1436,7 @@ update_complete_page()
     new a;
     new b;
     new c;
-    /* "FOCS": a the direction; "PUSH": b the button ("RRGT" circle, "RDWN" cross). */
+    /* "FOCS" (direction); "PUSH" (_, button: "RRGT" circle, "RDWN" cross). */
     while (RecvMessage(msg, a, b, c))
     {
         SendMessage(g_page, TAG("FOCS"), TAG("FOUT"), 0, 0, 0);
@@ -1671,8 +1660,8 @@ load_card_id(device)
 }
 
 /*
- * Deletes the ID saved on the memory card device and leaves the page; returns 1 when deleted. When the card is missing
- * or was changed, it says so and the page stays.
+ * Deletes the ID saved on the memory card device and leaves the page, also on an error; when the card is missing or was
+ * changed, it says so and returns 0.
  */
 remove_bad_card_id(device)
 {
@@ -1843,7 +1832,7 @@ load_hdd_id(device)
     return ok;
 }
 
-/* Deletes the ID saved on the hard disk device and leaves the page; returns 1 when deleted. */
+/* Deletes the ID saved on the hard disk device and leaves the page, also on an error. */
 remove_bad_hdd_id(device)
 {
     new status;

@@ -49,7 +49,7 @@ wait_message(msg, &a, &b, &c, &d)
     }
 }
 
-/* Gets the size of the virtual screen of camera 0. */
+/* Same as get_screen_size of text.inc, with an untagged screen_h. */
 get_screen_size(&Float:screen_w, &screen_h)
 {
     GetScreen(Camera(0), g_screen_width, g_screen_height, g_screen_depth);
@@ -108,7 +108,7 @@ init_item(obj)
 
 /*
  * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
- * "FOCS" (focused index, alpha, time, active) and "FADE" (alpha, time); then runs the move along the curve.
+ * "FOCS" (focused index, alpha, duration, active) and "FADE" (alpha, duration); then runs the move along the curve.
  */
 handle_messages(index)
 {

@@ -71,16 +71,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen * 4 - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest{dest_len + i} = src[i];
             }
@@ -96,16 +94,14 @@ append_string(dest[], src[], maxlen)
         room = maxlen - dest_len - 1;
         if (is_packed(src))
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src{i};
             }
         }
         else
         {
-            i = 0;
-            for (; i < src_len && i < room; i++)
+            for (i = 0; i < src_len && i < room; i++)
             {
                 dest[dest_len + i] = src[i];
             }
@@ -143,7 +139,7 @@ get_tag_attr(tag[], id[], attr[], value[], maxlen)
 
 new g_common_bg_name[] = "SCEI:CommonBG";
 
-/* Loads the page of "LINK" link_id as the common background, unless the background window already shows it. */
+/* Loads the page of the LINK link_id as the common background, unless the background window already shows it. */
 load_common_bg(link_id[], Float:fade_time)
 {
     {
@@ -168,7 +164,7 @@ load_common_bg(link_id[], Float:fade_time)
 
 #include "pfs.inc"
 
-/* Opens the dialog described by the "dialog" tag id, with the button select first. */
+/* Opens the dialog described by the dialog tag id, with the button select first. */
 open_id_dialog(focus, id[], cancelable, select)
 {
     new args[16];
@@ -278,7 +274,7 @@ update_top_menu()
         new url[64];
         if (!sysUpdateTMUrl(i, url))
         {
-            if (canceled)
+            if (canceled) /* redundant as written */
             {
                 status = 0;
                 break;
@@ -411,8 +407,8 @@ get_version_info()
 }
 
 /*
- * Copies url into dest with name in place of its last component (of the directory after "_" in a "nv!$2002"
- * url); returns 1, or 0 if url has none.
+ * Copies url into dest with name in place of its last component, or in a "nv!$2002" url in place of what follows the
+ * "_" of the last component; returns 1, or 0 if there is none.
  */
 replace_file_name(dest[], url[], name[], maxlen)
 {
@@ -450,7 +446,7 @@ replace_file_name(dest[], url[], name[], maxlen)
 
 /*
  * Downloads the license agreement of the update (bneura.txt next to url) and asks it with the dialog dialog_id;
- * returns the answer (0 accepts), -2 if cancelled, -3 on failure.
+ * returns the answer (0 accepts, -1 cancels), -2 if the download is cancelled, -3 on failure.
  */
 ask_eura(dialog_id[], url[])
 {
@@ -481,6 +477,7 @@ ask_eura(dialog_id[], url[])
             if ((status = sysUpdateGetEura("pfs0:/dlcontents/BN/bneura.svr", g_eura, 2048)) >= 0)
             {
                 new i;
+                /* A text of digits and dashes only is no agreement. */
                 while ((g_eura{i} >= '0' && g_eura{i} <= '9') || g_eura{i} == '-')
                 {
                     i++;
@@ -518,9 +515,7 @@ ask_eura(dialog_id[], url[])
     return ask_id_dialog(g_focus, dialog_id, 1, 1);
 }
 
-/*
- * Downloads the update url and installs it, then reboots; returns one of the ERR_* when it does not.
- */
+/* Downloads the update url and installs it, then reboots; returns one of the ERR_* when it does not. */
 update_system(url[])
 {
     new status;
@@ -579,6 +574,7 @@ update_system(url[])
     status = sysUpdateMkBntmp();
     if (status < 0)
     {
+        /* NOTE: bug: the progress dialog stays open */
         show_message_dialog(g_focus, "msgutil_sysupdate_fail_update", PADHELP_CROSS);
         return ERR_WORK_DIR;
     }
@@ -638,7 +634,7 @@ update_system(url[])
 }
 
 /*
- * Reboots into Linux: download slot 0 gets the new boot DES keys, slot 1 the encrypted "BootLinux" (both in
+ * Reboots into Linux: boot argument 0 gets the new boot DES keys, argument 1 the encrypted "BootLinux" (both in
  * Base64, the second also in ROT13).
  */
 reboot_to_linux()
@@ -653,8 +649,7 @@ reboot_to_linux()
     err10020();
     new count = 2;
     plain[1] = "BootLinux";
-    i = 1;
-    for (; i < count; i++)
+    for (i = 1; i < count; i++)
     {
         len = err10021(plain[i], cipher);
         encode_base64(cipher, len, encoded[i], 64);

@@ -51,8 +51,9 @@ const DB_OPEN = 2;
 const DB_CLOSED = 3;
 
 /*
- * The fields of datGetData for a row of sce_photo (SELECT *, oid: the column number plus one) and for a file of the
- * USB device.
+ * The fields of datGetData for a row of sce_photo (SELECT *, oid: the columns, counted from 1) and for a file of the
+ * USB device. The column info_type is 1 for a photo of the library, 2 for a photo of a favorite album, 3 for an album
+ * of the library and 4 for a favorite album.
  */
 const COL_TITLE = 3;
 const COL_ALBUM_NAME = 4;

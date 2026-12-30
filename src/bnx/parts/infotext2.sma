@@ -87,7 +87,7 @@ main()
         new msg;
         new a;
         new Float:b;
-        /* "FOCS" (direction), "FADE" (alpha, duration), "PUSH": the manager has handled the last press */
+        /* "FOCS" (direction), "FADE" (alpha, duration), "PUSH": the manager has handled the last press. */
         if (RecvMessage(msg, a, b))
         {
             if (msg == TAG("FOCS"))
@@ -259,7 +259,7 @@ receive_focus(direction)
     show_pad_help();
 }
 
-/* Leaves the focus and dims the colors. */
+/* Gives up the focus; the colors stay the same. */
 lose_focus()
 {
     active = 0;

@@ -40,9 +40,12 @@ new g_db_name[] = "game";
 public result; /* delete_main: 1 if the game was deleted; 0 otherwise */
 public focus; /* the focus object */
 new g_dialog_args[128];
-new g_boot_link[128]; /* the href of the link navimenu_boot, the key of the shortcuts */
+new g_boot_link[128]; /* the href of the link navimenu_boot, the url of the shortcuts */
 
-/* Asks to delete the game, then uninstalls it and removes its shortcut and its database row; not in album mode. */
+/*
+ * Asks to delete the game, then uninstalls it and removes its shortcut and its database row; does nothing if the
+ * argument album_mode is not ALBUM_HDD.
+ */
 public delete_main()
 {
     new status;
@@ -118,8 +121,7 @@ public delete_main()
     SetPubVar(progress_window, "manager", Self());
     SetPubVar(progress_window, "focus", focus);
     result = err10029(uri);
-    progress = 0;
-    for (; progress < 50; progress++)
+    for (progress = 0; progress < 50; progress++)
     {
         SetPubVar(progress_window, "progress", progress);
         sleep;
@@ -153,8 +155,7 @@ public delete_main()
         }
         status = datClose();
         status = 0;
-        progress = 50;
-        for (; progress <= 100; progress++)
+        for (progress = 50; progress <= 100; progress++)
         {
             SetPubVar(progress_window, "progress", progress);
             sleep;
@@ -191,7 +192,7 @@ public delete_main()
     return result;
 }
 
-/* Shows the title of the game in a window until the cross button is held. */
+/* Shows the argument title in a window until the cross is held. */
 public information_main()
 {
     result = 0;
@@ -218,13 +219,16 @@ public information_main()
         PadState(held, _, _, _, -1);
         sleep;
     }
-    while (0 == held & PAD_CROSS);
+    while (0 == held & PAD_CROSS); /* & binds tighter than == */
     Destroy(label);
     Destroy(window);
     return result;
 }
 
-/* Adds a shortcut to the game to the navigation menu, which holds at most four; not in album mode. */
+/*
+ * Adds a shortcut to the game to the navigation menu, which holds at most four; does nothing if the argument
+ * album_mode is not ALBUM_HDD.
+ */
 public add_navimenu_main()
 {
     new status;
@@ -261,8 +265,7 @@ public add_navimenu_main()
         AttachScript(progress_window, _, "progress_window", g_dialog_args);
         SetPubVar(progress_window, "manager", Self());
         SetPubVar(progress_window, "focus", focus);
-        progress = 0;
-        for (; progress <= 100; progress = progress + 3)
+        for (progress = 0; progress <= 100; progress = progress + 3)
         {
             SetPubVar(progress_window, "progress", progress);
             sleep;

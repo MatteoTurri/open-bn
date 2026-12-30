@@ -12,6 +12,11 @@
 /* The error code that help reports for an image that cannot be loaded. */
 const ERR_IMAGE = -10010;
 
+/* How the page comes and goes (prepare and suicide), as in help. */
+const SLIDE_NONE = 1;
+const SLIDE_RIGHT = 2;
+const SLIDE_LEFT = 3;
+
 #include "wait.inc"
 
 #include "tag.inc"
@@ -29,8 +34,8 @@ new Float:g_pi = 3.141592;
 new Float:g_screen_width6;
 new Float:g_screen_height6;
 new Float:g_screen_depth6;
-public suicide; /* closes the page: 1, 2 sliding it out to the right, 3 to the left; or an error code */
-public prepare = -1; /* 2 or 3 slide the page in from the left or the right; 0 once it is shown, or an error code */
+public suicide; /* a SLIDE_* value closes the page, sliding it out that way; or an error code */
+public prepare = -1; /* SLIDE_*: the way the page slides in; 0 once it is shown, or an error code */
 public padhelp_lr; /* unused, but part of the layout */
 public arrowStatus; /* show the scroll arrows */
 new Float:g_screen_w;
@@ -124,12 +129,12 @@ public help_page()
     }
     AnimColor(g_halves[0], 1.0, 1.0, 1.0, 1.0, 200.0, 0.0, ANIM_FUNC_LINEAR);
     AnimColor(g_halves[1], 1.0, 1.0, 1.0, 1.0, 200.0, 0.0, ANIM_FUNC_LINEAR);
-    if (prepare == 2)
+    if (prepare == SLIDE_RIGHT)
     {
         SetPos(Self(), 0.5 * -g_screen_w, 0.0, 0.0, 0);
         AnimMoveLine(Self(), 0.0, 0.0, 0.0, 200.0, 0.0, ANIM_FUNC_EXPONENT);
     }
-    else if (prepare == 3)
+    else if (prepare == SLIDE_LEFT)
     {
         SetPos(Self(), 0.5 * g_screen_w, 0.0, 0.0, 0);
         AnimMoveLine(Self(), 0.0, 0.0, 0.0, 200.0, 0.0, ANIM_FUNC_EXPONENT);
@@ -147,11 +152,11 @@ public help_page()
             AnimColor(g_arrow_down, 1.0, 1.0, 1.0, 0.0, duration, 0.0, ANIM_FUNC_LINEAR);
             AnimColor(g_arrow_right, 1.0, 1.0, 1.0, 0.0, duration, 0.0, ANIM_FUNC_LINEAR);
             AnimColor(g_arrow_left, 1.0, 1.0, 1.0, 0.0, duration, 0.0, ANIM_FUNC_LINEAR);
-            if (suicide == 2)
+            if (suicide == SLIDE_RIGHT)
             {
                 AnimMoveLine(Self(), 0.5 * g_screen_w, 0.0, 0.0, duration, 0.0, ANIM_FUNC_EXPONENT);
             }
-            else if (suicide == 3)
+            else if (suicide == SLIDE_LEFT)
             {
                 AnimMoveLine(Self(), 0.5 * -g_screen_w, 0.0, 0.0, duration, 0.0, ANIM_FUNC_EXPONENT);
             }

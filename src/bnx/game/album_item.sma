@@ -101,37 +101,40 @@ init_item(item)
     return g_index;
 }
 
-/* Handles the messages of the album and runs the move along the path and the fade. */
+/*
+ * Handles the messages of the menu: "TIME" (duration, delay, curve) of the next move, "SCRL" (position, _, mode),
+ * "FOCS" and "FADE" (alpha, duration); then runs the move along the path and the fade.
+ */
 update_item(index)
 {
     g_fade_pending = 0;
     g_focus_pending = 0;
     new msg;
-    new param1;
-    new param2;
-    new param3;
-    new param4;
-    if (PeekMessage(msg, param1, param2, param3))
+    new a;
+    new b;
+    new c;
+    new d;
+    if (PeekMessage(msg, a, b, c))
     {
-        while (FindMessage(TAG("TIME"), param1, param2, param3))
+        while (FindMessage(TAG("TIME"), a, b, c))
         {
-            g_move_time = param1;
-            g_move_delay = param2;
-            g_move_curve = param3;
+            g_move_time = a;
+            g_move_delay = b;
+            g_move_curve = c;
         }
-        while (FindMessage(TAG("SCRL"), param1, param2, param3))
+        while (FindMessage(TAG("SCRL"), a, b, c))
         {
             if (!(g_update_mask & UPDATE_SCROLL))
             {
                 continue;
             }
-            g_to_pos = param1;
+            g_to_pos = a;
             g_from_pos = g_pos;
             new Float:x;
             new Float:y;
             new Float:z;
             get_curve_pos(g_path, g_to_pos, g_node_count, x, y, z);
-            switch (param3)
+            switch (c)
             {
                 case SCROLL_ALONG_CURVE:
                 {
@@ -152,15 +155,15 @@ update_item(index)
                 }
             }
         }
-        while (FindMessage(TAG("ACTN"), param1, param2, param3))
+        while (FindMessage(TAG("ACTN"), a, b, c))
         {
         }
-        /* "FOCS" (focused index, alpha, duration, album active): the focused item shows its pad help. */
-        while (FindMessage(TAG("FOCS"), param1, param2, param3, param4))
+        /* "FOCS" (focused index, alpha, duration, active): the focused item shows its pad help. */
+        while (FindMessage(TAG("FOCS"), a, b, c, d))
         {
-            g_focused = param1;
-            g_alpha = param2;
-            if (g_index == g_focused && g_focused >= 0 && param4)
+            g_focused = a;
+            g_alpha = b;
+            if (g_index == g_focused && g_focused >= 0 && d)
             {
                 g_focus_pending = UPDATE_FOCUS;
                 if (pad_enable & PAD_CIRCLE)
@@ -185,14 +188,14 @@ update_item(index)
             {
                 g_focus_pending = 0;
             }
-            g_move_time = param3;
-            g_fade_time = param3;
+            g_move_time = c;
+            g_fade_time = c;
             g_fade_pending = UPDATE_FADE;
         }
-        while (FindMessage(TAG("FADE"), param1, param2, param3))
+        while (FindMessage(TAG("FADE"), a, b, c))
         {
-            g_alpha = param1;
-            g_fade_time = param2;
+            g_alpha = a;
+            g_fade_time = b;
             g_fade_pending = UPDATE_FADE;
         }
     }
@@ -247,7 +250,7 @@ public album_item()
     {
         new msg;
         new url[256];
-        /* "DCDE" url decodes the image of the item. */
+        /* "DCDE" (url) decodes the image of the item. */
         while (RecvMessageStr(msg, url, 256))
         {
             if (msg == TAG("DCDE") && index >= 0)
