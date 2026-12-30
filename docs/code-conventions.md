@@ -173,9 +173,9 @@ Rules:
 ## 8. The scripts (`src/bnx/`)
 
 The Small sources of the scripts follow the same model: code a person can read, with the names and comments a
-programmer of the time would have given it. Sections 2-4 apply (comments in English and ASCII, no process, the
-markers of section 4); this section adds what is specific to Small. `include/core.inc` and `include/float.inc` are
-the files of the Small toolkit and stay as they are.
+programmer of the time would have given it. Layout and comments follow the Small sources published in those years.
+Sections 2-4 apply to what the comments say; their form is the one below. `include/core.inc` and `include/float.inc`
+are the files of the Small toolkit and stay as they are.
 
 ### What the module fixes
 
@@ -191,10 +191,17 @@ numbers: adding or removing comment lines changes nothing in a module.
 
 ### Layout
 
-No formatter knows Small (clang-format splits `Float:x` and `public x;`), so the layout is kept by hand: blocks with
-the brace on its own line, 4 spaces per level, at most 120 columns. A longer statement continues on lines indented
-8 more, filled up to 120 and broken after a comma or before a binary operator (`&&`, `||`, `|`, `+`), outer brackets
-first; a string literal is never split (Small 2.1 does not join adjacent literals) and goes on a line of its own.
+No formatter knows Small (clang-format splits `Float:x` and `public x;`), so the layout is kept by hand:
+
+- one tab per level, at most 120 columns with tabs of 4;
+- the brace of a function, an `enum` or a bare block on its own line, the others at the end of theirs
+  (`if(count > 0) {`, `} else {`, `case 1: {`), with no space between the keyword and the parenthesis;
+- a longer statement continues two tabs further in, broken after a comma or at a binary operator, outer brackets first;
+  a string literal is never split (Small 2.1 does not join adjacent literals).
+
+The first expression of a loop goes in its `for`, which compiles to the same code. The exception is a `for(new i; ...)`
+with a `goto` before its end to a label further down: sc forgets the label at the end of such a loop, so the variable
+stays in a block around it.
 
 ### Identifiers
 
@@ -216,11 +223,9 @@ Every other name is ours and is chosen for what the thing is or does, after read
   the parameters of the natives count as global names here: sc warns when a script declares a global or a function
   with one of them;
 - two helpers with the same code that cannot share a name (same file, or files a script includes together) take a
-  suffix that says the difference, or a number where there is none (`get_screen_size2`), with a `/* Same as ... */`
-  line. A script's own copy of a helper whose file it does not include takes the helper's name, the base name when
-  the helper exists in numbered variants with the same code (`get_screen_size`). Every copy of a helper has the
-  comment `/* Same as <helper> of <file>.inc. */` and nothing else unless it differs (`, with globals of its own`);
-  the copies of a function of the scripts share one comment.
+  suffix that says the difference, or a number where there is none (`get_screen_size2`). A script's own copy of a
+  helper whose file it does not include takes the helper's name, the base name when the helper exists in numbered
+  variants with the same code (`get_screen_size`). The copies of a function have the same comments.
 
 - the arguments of the messages: where a loop dispatches messages whose arguments mean different things, they are
   `a`, `b`, `c`, `d`, as in the prototypes of `RecvMessage` and `SendMessage`, and a comment at the dispatch says
@@ -247,22 +252,22 @@ its place changes the code. A constant never has a value or a tag other than the
 
 ### Comments
 
-- File header: the module path and the options of sc stay, as the first line of the header; below it, 1-3 lines on
-  what the script is (the page or part it drives, who loads it):
+- Comments are `//` labels of a few words without a period, at the end of a line or above a step of a function. A
+  longer one is for a format, a protocol or a trap. On a line of its own a label starts with a capital.
+- The file header is the path of the module with its options and one line on what the script is; an include file has
+  that line only:
   ```
-  /*
-   * /opt0/bn/script/parts/button.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
-   * A push button: a text label on a texture, which tells its manager when it is pressed.
-   */
+  // /opt0/bn/script/parts/button.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ -iinclude
+  // A push button: a label on a texture, which tells its manager when it is pressed
   ```
-  The include files have the header of section 3.
-- The interface of a script: the messages it receives and sends (`RecvMessage`/`SendMessage` with their FourCC and
-  arguments) get a short comment at the loop that dispatches them where the arguments are not obvious; a public
-  variable that the page or another script reads or writes gets a trailing comment with its meaning.
-- A function comment where the name and the parameters are not enough, on the line above the definition.
-- Natives: the parameters in `include/*.inc` are named after bn's implementation (`src/natives/`, `src/modules/`)
-  where it is known, after the calls otherwise; a native whose behaviour is not obvious from its name gets one line.
-- A Japanese string the code depends on (compared, used as a key) may get a one-line English gloss.
+- A function has a label where its name is not enough. So does a public variable that a page or another script uses,
+  and the loop that dispatches the messages, for their arguments. Names of messages and options are in quotes
+  (`"FOCS" direction`), the elements of a page are not (`the LINK element`).
+- The parameters of the natives in `include/*.inc` are named after bn's implementation (`src/natives/`,
+  `src/modules/`) where it is known, after the calls otherwise.
+- What has no effect says so: `// not read` (set, but nothing reads it), `// not used` (nothing sets it either),
+  `// always 0`, `// never set` (a constant), `// never sent` (a message), `// never reached` (code), and
+  `// redundant as written` for a test that is always true or a value given twice. Bugs are `// NOTE: bug: ...`.
 
 ### Verification
 

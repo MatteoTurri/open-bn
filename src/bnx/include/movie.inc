@@ -1,16 +1,10 @@
-/*
- * The natives of the movie library (/opt0/bn/modules/movie.so), in the order of its FuncTable: the play list and the
- * player.
- */
+// The natives of movie.so: the play list and the player of the movies
 
 #pragma library "movie"
 native movieListClear();
 native movieListAdd(const path[]);
 native movieListNum();
-/* Plays entry index of the play list on the full screen until it ends or is stopped; returns its error, 0 if none. */
-native moviePlay(index);
-/* Starts reading the length of a movie, for movieGetTimeSync. */
-native movieGetTimeStart(const path[]);
-/* Returns 0 while reading, 1 with the length, -1 on an error. */
-native movieGetTimeSync(&hours, &minutes, &seconds);
+native moviePlay(index); // until it ends or is stopped; returns 0 or an error
+native movieGetTimeStart(const path[]); // the length of a movie
+native movieGetTimeSync(&hours, &minutes, &seconds); // 0 while it reads, 1 done, -1 on an error
 #pragma library

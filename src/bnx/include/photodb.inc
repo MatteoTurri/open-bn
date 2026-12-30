@@ -1,60 +1,49 @@
-/*
- * The kinds of album of the photo pages, the states of the photo database and its fields and columns (the sce_photo
- * table), and the interface of the slide show and its toolbar (slideshow, toolbar_emb).
- */
+// The albums, the database and the slide show of the photo pages
 
-/* Values of decstate (photo_grid, photo_parts, photo): the photo under the cursor. */
-const DECSTATE_BROKEN = -1; /* it cannot be decoded */
-const DECSTATE_PENDING = 0; /* not decoded yet */
+// Values of decstate, the photo under the cursor
+const DECSTATE_BROKEN = -1; // cannot be decoded
+const DECSTATE_PENDING = 0;
 const DECSTATE_SHOWN = 1;
 
-/* Values of slide_mode of the slide show. */
+// Values of slide_mode
 const SLIDE_PAUSED = 0;
-const SLIDE_STEP = 1; /* show the next photo, then pause */
+const SLIDE_STEP = 1; // one photo more, then pause
 const SLIDE_PLAY = 2;
 
-/* The buttons of the toolbar of the slide show. */
+// The buttons of the slide show
 const BUTTON_BACK = 0;
 const BUTTON_NEXT = 1;
 const BUTTON_START = 2;
 const BUTTON_PAUSE = 3;
 const BUTTON_STOP = 4;
 
-/*
- * The kinds of album (the window variable "albummode", album_kind of get_photo_field): a list of albums (ALBUM_*) or
- * the photos of an album of that kind (PHOTOS_* = ALBUM_* + PHOTOS_LIBRARY).
- */
+// Values of "albummode": the albums, or from PHOTOS_LIBRARY on the photos of one
 const ALBUM_LIBRARY = 0;
 const ALBUM_FAVORITE = 1;
 const ALBUM_DISC = 2;
-const ALBUM_USB = 3; /* the files of a USB storage device */
+const ALBUM_USB = 3; // a USB storage device
 const PHOTOS_LIBRARY = 4;
 const PHOTOS_FAVORITE = 5;
 const PHOTOS_DISC = 6;
 const PHOTOS_USB = 7;
 
-/* The most albums of the library, and the most photos of an album. */
-const MAX_ITEMS = 999;
+const MAX_ITEMS = 999; // albums, and photos of an album
 
-/* The fields of get_photo_field. */
-const FIELD_URL = 0; /* the image, or the cover of an album */
+// Fields of get_photo_field
+const FIELD_URL = 0;
 const FIELD_ALBUM_NAME = 1;
 const FIELD_TITLE = 2;
-const FIELD_ALBUM_URI = 3; /* the id of the album */
+const FIELD_ALBUM_URI = 3; // the id of the album
 const FIELD_DATE = 4;
 const FIELD_OID = 5;
 
-/* The states of the album and photo databases (g_album_db_state, g_thumb_db_state). */
-const DB_READY = 0; /* opened and queried */
-const DB_KEEP = 1;  /* the rows are still selected: the next load keeps their number */
+// States of the album and photo databases
+const DB_READY = 0; // opened and queried
+const DB_KEEP = 1;  // the rows are still selected
 const DB_OPEN = 2;
 const DB_CLOSED = 3;
 
-/*
- * The fields of datGetData for a row of sce_photo (SELECT *, oid: the columns, counted from 1) and for a file of the
- * USB device. The column info_type is 1 for a photo of the library, 2 for a photo of a favorite album, 3 for an album
- * of the library and 4 for a favorite album.
- */
+// Fields of a row of sce_photo, then of a file on USB
 const COL_TITLE = 3;
 const COL_ALBUM_NAME = 4;
 const COL_CONTENT_URI = 5;

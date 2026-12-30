@@ -1,6 +1,4 @@
-/*
- * The devices whose image the pages show with the device_image part.
- */
+// The devices that the device_image part shows
 
 const DEVICE_DISC = 1;
 const DEVICE_HDD = 2;

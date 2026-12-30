@@ -1,29 +1,22 @@
-/*
- * The reduced mode of the background scene and the device of a menu item.
- */
+// The poor mode of the background and the device of a menu item
 
-/*
- * Switches the background scene to its reduced mode: it fades out over fade_out_time ms and back in over
- * fade_in_time ms.
- */
+// Changes to a poor background; times in ms
 stock set_background_poor(Float:fade_in_time, fade_out_time)
 {
-    new scene = wndGetScene(WND_BG);
-    if (scene)
-    {
-        SendMessage(scene, TAG("POOR"), fade_in_time, fade_out_time, 0, 0);
-    }
+	new scene = wndGetScene(WND_BG);
+	if(scene) {
+		SendMessage(scene, TAG("POOR"), fade_in_time, fade_out_time, 0, 0); // fades out first
+	}
 }
 
-/* Returns the device attribute of the item with id index in menu. */
 stock get_item_device(menu, index)
 {
-    new device;
-    new text[64];
-    new node;
-    sprintf(text, "%d", index);
-    node = domFindTag(menu, "item", text, 0);
-    domGetData(node, "device", text, 64);
-    device = atoi(text);
-    return device;
+	new device;
+	new text[64];
+	new node;
+	sprintf(text, "%d", index);
+	node = domFindTag(menu, "item", text, 0); // index is the id of the item
+	domGetData(node, "device", text, 64);
+	device = atoi(text);
+	return device;
 }
