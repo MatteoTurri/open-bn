@@ -184,9 +184,3 @@ dnas2_auth_slots_slot2_keys           | 0x100a32e8 | 32 | bd403583adac578a | dna
 dnas2_auth_slots_slot3_keys           | 0x100a3308 | 32 | e8143411da73a37c | dnas/dnas2_auth_slots_slot3_keys.inc
 dnas2_auth_slots_slot4_keys           | 0x100a3328 | 32 | 3c646e5ba56444e3 | dnas/dnas2_auth_slots_slot4_keys.inc
 dnas2_auth_slots_slot5_keys           | 0x100a3348 | 32 | 1ba2b438a45b77f5 | dnas/dnas2_auth_slots_slot5_keys.inc
-# VU1 microcode of src/gfx/gm_graph.cpp: the two programs that gm_graph::Init loads with
-# CreateVertexShader (VIF packets: NOP + MPG, then the VU1 code; produced by dvp-as, not by gcc).
-# They are the head of the TU's .data (0x100b73f0, 16-byte aligned), static (no name in .dynsym),
-# reached from Init through GOT_PAGE+LO16.
-gm_vu1_prog0                           | 0x100b73f0 | 15312 | 9f7202e67613ba4a | gm/vu1_prog0.inc
-gm_vu1_prog1                           | 0x100bafc0 | 16336 | a529b9b39f462463 | gm/vu1_prog1.inc

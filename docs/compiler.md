@@ -23,7 +23,9 @@ and `cc1`/`cc1plus` compiled with `-msse2 -mfpmath=sse`, so that the `double`s g
 original compiler: with the 80-bit x87 default one tie in the register allocator breaks the other way.
 
 **binutils 2.9EE** (`make sony-binutils`, version 2.9-ee-990721): gas, ld, objdump, nm, strip and the
-rest, from the kit's sources and patch; ld has one patch more (below). gas assembles with `-mips2 -m5900`.
+rest, from the kit's sources and patch; ld has one patch more (below). The same tree, configured for `dvp-elf`,
+gives `dvp-as` and `dvp-ld`, the assembler and the linker of the vector units (`tools/vuasm.py`). gas assembles
+with `-mips2 -m5900`.
 Demangle with `mipsEEel-linux-nm -C` or `objdump -C`: host `c++filt` does not know the old GNU mangling.
 
 **Headers.** The kit's glibc and kernel headers (`make kit`, `docker/kit/rootfs`) and the C++ headers

@@ -16,12 +16,13 @@ Usage of each tool named here: `tools/README.md`.
 | toolchain | `tools/check_toolchain.py` | a patch other than the ones allowed for gcc, ld and the Small compiler, a gcc build without `-msse2 -mfpmath=sse`, or a toolchain binary other than the pinned build (`docs/compiler.md`) |
 | unnamed functions | `tools/statics.py --verify-list` | `config/static_funcs.txt` differs from the functions the detector finds in the original |
 | assets | `tools/extract_assets.py` | `orig/bn-jpn.elf` missing, or a hash of `config/assets.txt` (for a module also of `config/modules/<name>/assets.txt`) that does not match (`docs/original-bytes.md`) |
+| VU programs | `tools/vuasm.py` (`bn` only) | a VU1 program (`.dsm`) that does not assemble; its bytes are data of the unit that includes them |
 | functions | `tools/check.py` | a function that does not match, or a GOT identity outside the debt |
 | data | `tools/datacheck.py` | a placed data block that differs |
 | exceptions | `tools/ehcheck.py` | an `.eh_frame` / `.gcc_except_table` block that is not `ok` |
 | scripts | `tools/scriptcheck.py` (full run only) | a script of `src/bnx/` that does not rebuild its original module, or one missing from `config/scripts.txt` (`docs/scripts.md`) |
 
-The format check, `check.py`, `datacheck.py`, `ehcheck.py` and `scriptcheck.py` run in the `open-bn-env` container,
+The format check, `vuasm.py`, `check.py`, `datacheck.py`, `ehcheck.py` and `scriptcheck.py` run in the `open-bn-env` container,
 the other steps on the host. Before comparing, `tools/check.py` checks the SHA1 of `orig/bn-jpn.elf` against
 `config/bn.yaml`.
 
@@ -176,8 +177,8 @@ original (249,860 + 833,624 + 268 + 104). Of these, **67,120 B** were not produc
 our sources and are listed with their class in `config/data_regions.txt` (only ranges, never bytes):
 the two encrypted Chloe stages, the ATOK IME tables, two crt1.o objects and 48 bytes of linker padding.
 The other **1,016,736 B** are compiled data, all verified. Asset bytes inside a compiled object (audio
-banks, VU microcode, DNAS keys) are included from `assets/` by the source and compared like any other
-data (`docs/original-bytes.md`).
+banks, DNAS keys) are included from `assets/` by the source and compared like any other data
+(`docs/original-bytes.md`), and so are the VU1 programs, which `tools/vuasm.py` assembles into `build/vu/`.
 
 Each section of each object is placed in the original by:
 

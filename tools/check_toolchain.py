@@ -66,6 +66,10 @@ BINARIES = {
         '03c7cfa969b35e11680a880de6c31eb3ff9cb738d95000ed5875e6532f247bb3',
     'docker/toolchain/sonybinutils/mipsEEel-linux-ld':
         '62a43237fe51eeb1d48d25b95076454bd57b460c7adb7f9b18c6667b6dcfd320',
+    'docker/toolchain/sonybinutils/dvp-as':
+        'a63f4fcdfc19365a3839dcd527bbc3e0fbd54eb51fd82575768a0588f80f2266',
+    'docker/toolchain/sonybinutils/dvp-ld':
+        'ebae00fd71e23c23635546c80343bde9af34afe6c2de591e1356ed61ad5601de',
     'docker/toolchain/small/sc':
         '2f1a4b0d47b905c6590f8b84b2f90deca1076dd9077145502ca0d4b6c686e7a4',
 }

@@ -217,7 +217,7 @@ void Scene::DrawScene(gm_graph &g)
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
 	g.FrontFace(1);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_BLEND);
-	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_VERTEX_BLEND);
+	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_NORMALIZE);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE);
 	g.BlendFunc(GM_BLEND_ALPHA);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_TEXTURE_FIT);

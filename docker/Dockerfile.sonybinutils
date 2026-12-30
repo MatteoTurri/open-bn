@@ -1,6 +1,7 @@
 # Rebuilds Sony's binutils 2.9EE (PS2 Linux, target mipsEEel-linux) as a cross
 # toolchain for x86: the real assembler of the period, and the linker (make link)
-# with objdump/readelf/objcopy/nm/ar from the same tree.
+# with objdump/readelf/objcopy/nm/ar from the same tree, and dvp-as and
+# dvp-ld, those of the vector units (tools/vuasm.py).
 # Sources: the binutils-2.9EE SRPM from the PS2 Linux Kit (disc 2).
 #
 #   docker build --platform linux/amd64 -f Dockerfile.sonybinutils \
@@ -37,6 +38,15 @@ RUN /build/mipsEEel-linux-as --version | head -2
 # update of gcc-9/flex in the archive would change the binary silently
 RUN echo "e07c3a4602f51e75a321f83963ce302d624c0b43  /build/mipsEEel-linux-as" | sha1sum -c
 
+# the assembler of the vector units, from the same tree in a build of its own; its linker
+# is built further down, with the period flex
+RUN mkdir /work/build-dvp && cd /work/build-dvp && \
+    /work/binutils-2.9EE/configure --target=dvp-elf --prefix=/opt/cross --disable-nls --disable-shared \
+        --host=i386-pc-linux --build=i386-pc-linux && \
+    make -j$(nproc) all-gas CFLAGS="-std=gnu89 -m32 -Wno-error" LDFLAGS="-m32 -static" && \
+    cp gas/as-new /build/dvp-as
+RUN echo "6e295563aa3bcd9e540703dc8fa12ac65e9fd8e0  /build/dvp-as" | sha1sum -c
+
 # period flex for ld: ld/ldlex.l uses yy_current_buffer, an internal of flex 2.5.4 gone
 # since flex 2.5.31, and the tarball does not ship the pregenerated scanners (ldlex.c,
 # arlex.c, ...). Ubuntu focal's flex-old = flex 2.5.4a (package 2.5.4a-10ubuntu2).
@@ -44,6 +54,10 @@ RUN echo "e07c3a4602f51e75a321f83963ce302d624c0b43  /build/mipsEEel-linux-as" | 
 # (tc-mips) and with flex 2.5.4a as-new would change (sha1 611e15e4... instead of
 # e07c3a46...), while the as in use is the one built with focal's flex.
 RUN apt-get update && apt-get install -y flex-old && flex --version
+
+RUN cd /work/build-dvp && make -j$(nproc) all-ld CFLAGS="-std=gnu89 -m32 -Wno-error" LDFLAGS="-m32 -static" && \
+    cp ld/ld-new /build/dvp-ld
+RUN echo "669325ce358a0a874443997348a6346301bb149f  /build/dvp-ld" | sha1sum -c
 
 # the one patch of ld that is not Sony's (docs/compiler.md). It is applied after gas is
 # built, so that the assembler does not depend on it.

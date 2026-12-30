@@ -467,10 +467,10 @@ void Cloud::DrawThis(gm_graph &g)
 		g.Viewport();
 		g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE);
 		g.SetTexture(color_buffer);
-		g.VertexGen(0);
+		g.VertexGen(GM_VERTEXGEN_NONE);
 		g.SetArrays(s_quadB, GM_VERTEX_PT, 2, 1, 0, 0);
 		g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 1, 0);
-		g.VertexGen(2);
+		g.VertexGen(GM_VERTEXGEN_TRANSFORM);
 		g.TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGBA);
 	}
 

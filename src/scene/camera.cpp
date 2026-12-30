@@ -209,7 +209,7 @@ void Camera::ViewSetup(gm_graph &g)
 	g.LoadIdentity();
 	tan_half_fov_y = vscreen_h * 0.5f / vscreen_z;
 	g.LoadMatrix(cam_perspective_tan(tan_half_fov_y, vscreen_w / vscreen_h, clip_near, clip_far));
-	g.SetEnableBits(g.fFlagsE | 0x10);
+	g.SetEnableBits(g.fFlagsE | GM_ENABLE_CLIP);
 
 	tex_lod_offset = (int)(-logf(vscreen_w * 128.0f / (tan_half_fov_y * 128.0f * 2.0f)) / logf(2.0f) * 16.0f);
 	g.TexLodFunc(0, 0, tex_lod_offset + tex_lod_bias);

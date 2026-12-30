@@ -139,11 +139,3 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
 - The two encrypted blobs are copied from the original. Decompiling them and having the build encrypt them
   would need the encoders of all four layers of stage 2.
 - The `kpatch` program inside the loader and its IRX module are not decompiled.
-
-## VU microcode
-
-The two VU1 programs that `gm_graph::Init` loads (`gm_vu1_prog0`/`1`, 31,648 B) are assets included from
-`assets/`. They were produced by the VU assembler (`dvp-as`), not by gcc. Open: whether to write them as
-VU source and assemble them in the build, which needs a VU assembler in the toolchain, or keep them as
-assets. Likewise the ATOK IME tables (hex-digit strings in `.data`) are treated as an asset; that choice
-can be revisited.

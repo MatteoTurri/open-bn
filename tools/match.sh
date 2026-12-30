@@ -103,6 +103,8 @@ esac
 # Assets: the bytes the sources include with `#include "../assets/..."` are extracted
 # from the original ELF before compiling (config/assets.txt)
 python3 tools/extract_assets.py > /dev/null || { python3 tools/extract_assets.py; exit 2; }
+# the programs of the VU1, assembled into the initializers that the sources include
+python3 tools/vuasm.py > /dev/null || exit 2
 # original path for `__FILE__` (config/unit_paths.txt, tools/srcpath.py), as in the
 # gate: cwd and argument as in Sony's build for the listed units, unchanged for the others
 # the unit's -I and -isystem flags go in front of the kit sysroot (as in tools/check.py: unit_includes_first)

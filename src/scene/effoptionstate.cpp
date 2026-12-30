@@ -106,8 +106,8 @@ static int pixel_func_table[8] = {
 };
 
 /* Conversions for the ColorGen/TexGen of the layers. */
-static int color_gen_table[4] = { 2, 0, 1, 2 };
-static int tex_gen_table[4] = { 0, 1, 2, 3 };
+static int color_gen_table[4] = { GM_COLORGEN_FACTOR, GM_COLORGEN_DIFFUSE, GM_COLORGEN_SPECULAR, GM_COLORGEN_FACTOR };
+static int tex_gen_table[4] = { GM_TEXGEN_COPY, GM_TEXGEN_MATRIX, GM_TEXGEN_PROJECTED, GM_TEXGEN_NORMALIZED };
 static int tex_gen_param[8] = {
 	GM_TEXGEN_TEXCOORD,
 	GM_TEXGEN_TEXCOORD,
@@ -462,7 +462,7 @@ int EffOptionState::ActivateLayerState(gm_graph &g, int mask)
 		}
 		int gen = tex_gen_table[(mode >> 24) & 3];
 		g.TexGen(gen, tex_gen_param[(mode >> 20) & 7]);
-		if (gen == 0) {
+		if (gen == GM_TEXGEN_COPY) {
 			if (no != 0) {
 				static vec4 crop_unit(0.0f, 0.0f, 1.0f, 1.0f);
 				g.TexCrop(crop_unit);

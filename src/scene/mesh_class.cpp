@@ -81,8 +81,8 @@ void Mesh::DrawThis(gm_graph &g)
 	    ((unsigned)flags >> 9) & 1 ? (g.fFlagsE | GM_ENABLE_TEXTURE_FIT) : (g.fFlagsE & ~GM_ENABLE_TEXTURE_FIT));
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE);
 	g.SetTexture(tex_handle);
-	g.SetVertexShader(-3);
-	g.SetEnableBits(g.fFlagsE | GM_ENABLE_VERTEX_BLEND);
+	g.SetVertexShader(GM_VSH_PATCH);
+	g.SetEnableBits(g.fFlagsE | GM_ENABLE_NORMALIZE);
 
 	if (flags & MESH_SHAPE_CHANGED)
 		fixup_shape_sharing();
@@ -131,7 +131,7 @@ void Mesh::DrawThis(gm_graph &g)
 		DrawItems(g);
 	}
 
-	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_VERTEX_BLEND);
+	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_NORMALIZE);
 	g.PatchClip(0.0f, 0.0f, 1.0f, 1.0f);
 	g.PatchCrop(0.0f, 0.0f, 1.0f, 1.0f);
 }
@@ -1380,12 +1380,12 @@ int Mesh::shape_info::fixup_disp_lists()
 	int step;
 	int base;
 	if ((unsigned char)type == MESH_TYPE_BILINEAR) {
-		basis = 0;
+		basis = GM_PATCH_BEZIER;
 		step = 2;
 		base = count_u + 4;
 	} else {
 		base = 0;
-		basis = 15;
+		basis = GM_PATCH_BSPLINE;
 		step = 4;
 	}
 	int mode = s_meshDrawFlag ? 2 : 4;

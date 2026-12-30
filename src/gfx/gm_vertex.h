@@ -13,6 +13,8 @@
 #define GM_VERTEX_COLOR    0x0004
 #define GM_VERTEX_POINTSIZE 0x0008  /* one float, the point size of gm_graph::DrawParticle */
 #define GM_VERTEX_TEXCOORD 0x0010
+#define GM_VERTEX_TEXCOORDS 0x00F0  /* number of texture coordinate sets */
+#define GM_VERTEX_WEIGHTS  0x0F00  /* number of blend weights, one float each, after the position */
 #define GM_VERTEX_16BIT    0x8000
 
 /* The formats of the records below. */

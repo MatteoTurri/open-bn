@@ -278,8 +278,8 @@ void Crystal::DrawThis(gm_graph &g)
 		DrawHilight(g, 1);
 
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
-	g.SetEnableBits(g.fFlagsE | 0x40);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
+	g.SetEnableBits(g.fFlagsE | GM_ENABLE_PERSPECTIVE);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 }
 
 inline void Crystal::DrawShape(gm_graph &g, int shape)
@@ -297,21 +297,21 @@ void Crystal::DrawRefraction(gm_graph &g, int side)
 {
 	g.FrontFace(side);
 	g.Color(refract_color[side]);
-	g.SetEnableBits(g.fFlagsE & ~0x40);
+	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_PERSPECTIVE);
 
 	float f = refract_factor[side];
 
 	if (side == 0) {
 		g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE_FIT);
 		g.SetTexture(-1);
-		g.TexGen(4, GM_TEXGEN_NORMAL);
+		g.TexGen(GM_TEXGEN_SCREEN, GM_TEXGEN_NORMAL);
 
 		mat4 m(f, 0.0f, 0.0f, 0.0f, 0.0f, -f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
 		g.LoadMatrix(GM_MATRIX_TEXTURE0, m * proj_basis);
 	} else {
 		g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_TEXTURE_FIT);
 		g.SetTexture(color_buf_a);
-		g.TexGen(5, GM_TEXGEN_NORMAL);
+		g.TexGen(GM_TEXGEN_DISPLACED, GM_TEXGEN_NORMAL);
 
 		float m[4][4];
 		m[0][0] = -f;
@@ -364,9 +364,9 @@ void Crystal::DrawReflection(gm_graph &g, int side)
 		g.Color(reflect_color[side]);
 	}
 
-	g.SetEnableBits(g.fFlagsE | 0x40);
+	g.SetEnableBits(g.fFlagsE | GM_ENABLE_PERSPECTIVE);
 	g.SetTexture(tex);
-	g.TexGen(1, GM_TEXGEN_REFLECTION);
+	g.TexGen(GM_TEXGEN_MATRIX, GM_TEXGEN_REFLECTION);
 
 	/* Projection matrix of the mirror. */
 	static mat4 mirror(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 0.0f, 0.0f, -0.5f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.0f,
@@ -518,7 +518,7 @@ void Crystal::DrawHilight(gm_graph &g, int side)
 
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
 	g.SetTexture(hilight_tex);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 
 	const mat4 &mproj = *g.GetMatrix(GM_MATRIX_PROJECTION);
 	const mat4 &mview = *g.GetMatrix(GM_MATRIX_VIEW);
@@ -526,7 +526,7 @@ void Crystal::DrawHilight(gm_graph &g, int side)
 	mat4 mv = mview * mmodel;
 	mat4 mvp = mproj * mv;
 
-	g.VertexGen(0);
+	g.VertexGen(GM_VERTEXGEN_NONE);
 
 	gmVertexPT *strip = g_crystalHilightVerts;
 	gmVertexPT *vmiter = strip + 2;
@@ -584,7 +584,7 @@ void Crystal::DrawHilight(gm_graph &g, int side)
 		prev->y = cvert->y;
 	}
 
-	g.VertexGen(2);
+	g.VertexGen(GM_VERTEXGEN_TRANSFORM);
 }
 
 void Crystal::AddColorBuffer(gm_graph &g, int color_buffer, int texture, bool blend)
@@ -637,14 +637,14 @@ void Crystal::AddColorBuffer(gm_graph &g, int color_buffer, int texture, bool bl
 
 	g.SetColorBuffer(color_buffer);
 	g.SetTexture(texture);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
-	g.VertexGen(0);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
+	g.VertexGen(GM_VERTEXGEN_NONE);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
 	g.BlendFunc(GM_BLEND_ADD | GM_BLEND_FIX_ALPHA);
 	g.SetArrays(g_crystalCropQuad, GM_VERTEX_PT, 2, 1, 0, 0);
 	g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 1, 0);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_CULL_FACE);
-	g.VertexGen(2);
+	g.VertexGen(GM_VERTEXGEN_TRANSFORM);
 }
 
 void Crystal::MixColorBuffer(gm_graph &g, int a, int b, int c)
@@ -709,10 +709,10 @@ void Crystal::MixColorBuffer(gm_graph &g, int a, int b, int c)
 		g_crystalMixQuad[1].y = 1.0f - v1 * 2.0f;
 	}
 
-	g.VertexGen(0);
+	g.VertexGen(GM_VERTEXGEN_NONE);
 	g.SetColorBuffer(a);
 	g.SetTexture(b);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
 	g.BlendFunc(c != 0);
 	g.TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGB);
@@ -720,7 +720,7 @@ void Crystal::MixColorBuffer(gm_graph &g, int a, int b, int c)
 	g.DrawArrays(GM_PRIM_SPRITE, 0, 2, 1, 0);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_CULL_FACE);
 	g.TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGBA);
-	g.VertexGen(2);
+	g.VertexGen(GM_VERTEXGEN_TRANSFORM);
 }
 
 void Crystal::SetTexture(int texture, int option, int mode)
@@ -958,7 +958,7 @@ inline void Crystal::DrawGlossMap(gm_graph &g, int side)
 	g.Color(1.0f, 1.0f, 1.0f, g_crystalReflectScale);
 	g.BlendFunc(7);
 	g.SetTexture(tex);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 
 	DrawShape(g, 0);
 }

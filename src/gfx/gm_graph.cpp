@@ -7,6 +7,8 @@
 #include <iostream.h>
 #include <stdio.h>
 #include <string.h>
+#include <linux/ps2/dev.h>
+#include <linux/ps2/ee.h>
 #include "vec.h"
 #include "gm_graph.h"
 #include "tm.h"
@@ -18,21 +20,20 @@
 #include "bmp.h"
 
 
-/* Identity matrix: the fallback of GetMatrix() for an invalid mode and the
-   matrix sent to VU address 96. */
+/* Identity matrix: the fallback of GetMatrix() for an invalid mode and the VU1 constant VU_UNIT_MATRIX. */
 static mat4 s_unitMatrix(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     1.0f);
 static vec4 s_unitRow3a(0.0f, 0.0f, 0.0f, 1.0f);  /* unused, but part of the layout */
 /* Vector of a light that is off (write_matrices). */
 static vec4 s_lightDefaultVec(0.0f, 0.0f, 0.0f, 0.0f);
 
-/* VU1 microcode of the two built-in vertex shaders loaded by Init (VIF
-   packets: NOP + MPG, then the code). */
-static unsigned char gmVu1Prog0[0x3BD0] __attribute__((aligned(16))) = {
-#include "../../assets/gm/vu1_prog0.inc"
+/* The VU1 microprograms of the two built-in vertex shaders, GM_VSH_PARTICLE and GM_VSH_PATCH, as VIF packets: the two
+   versions of gm_vu1_prog.dsm. */
+static unsigned char gmVu1Prog0[] __attribute__((aligned(16))) = {
+#include "../../build/vu/gm_vu1_prog0.inc"
 };
-static unsigned char gmVu1Prog1[0x3FD0] __attribute__((aligned(16))) = {
-#include "../../assets/gm/vu1_prog1.inc"
+static unsigned char gmVu1Prog1[] __attribute__((aligned(16))) = {
+#include "../../build/vu/gm_vu1_prog1.inc"
 };
 
 /* Blend coefficients, indexed by the low nibble of fBlendSrc. */
@@ -62,17 +63,138 @@ static unsigned char gmStrideTbl[16] = { 0, 12, 12, 24, 4, 16, 16, 28, 4, 16, 16
    overlap (fDrawChunkOverlap). */
 static signed char gmKindPrimVerts[8] = { 0, 2, 0, 3, 0, -1, 2,
 	0 }; /* DrawArrays: vertices per primitive of a list kind, -1 = fan, 0 = strip */
-static signed char gmKindTagBits[8] = { 0, 1, 1, 6, 14, 5, 1, 0 }; /* ORed into the tag */
+/* ORed into the tag, for the VU1: row of s_vuPrimClasses in bits 0-1, 4 a triangle, which can be culled, 8 a strip of
+   them. */
+static signed char gmKindTagBits[8] = { 0, 1, 1, 6, 14, 5, 1, 0 };
 static signed char gmKindOverlap[8] = { 0, 0, 1, 2, 2, 2, 0, 0 }; /* vertices repeated across a chunk boundary */
 static signed char gmParticlePrim[8] = { 6, 4, 4, 0, 0, 0, 4, 0 }; /* DrawParticle, shifted left by 15 into the tag */
 
 /* Per-layer BlendFunc and ColorGen defaults of reset_state. */
 static int gmResetBlend[4] = { GM_BLEND_ALPHA, GM_BLEND_ADD, GM_BLEND_OFF, GM_BLEND_OFF };
-static int gmResetColorGen[4] = { 0, 1, 2, 2 };
+static int gmResetColorGen[4] = { GM_COLORGEN_DIFFUSE, GM_COLORGEN_SPECULAR, GM_COLORGEN_FACTOR, GM_COLORGEN_FACTOR };
 
-/* Constants of the VU1 microprogram, written as words (GIF tags and register
-   values mixed with floats): 1/3, 1/6, 2/3 (VU 7) and the two cubic Bezier
-   basis matrices (VU 12 and 16). */
+/* VU1 data addresses of the constants and of the state that flush_vsh_state() sends (in quadwords). */
+enum {
+	VU_WHITE = 2,
+	VU_FAN_TAG,
+	VU_DRAW_TAG,
+	VU_BSPLINE = 7,
+	VU_PRIM_CLASSES,
+	VU_BEZIER = 12,
+	VU_BEZIER_TANGENT = 16,
+	VU_OPTIONS = 32,
+	VU_COLOR,
+	VU_DIFFUSE,
+	VU_SPECULAR,
+	VU_TEX_FACTOR,
+	VU_EMISSION,
+	VU_AMBIENT,
+	VU_FACTORS,  /* fSpecularExtraA to fTexFactorBias2 */
+	VU_VIEWPORT_SCALE,
+	VU_VIEWPORT_OFFSET,
+	VU_EYE,
+	VU_PARTICLE = 44,
+	VU_PARTICLE_CROP,
+	VU_PATCH,
+	VU_PATCH_SUBDIV,
+	VU_PATCH_CLIP,
+	VU_PATCH_TEXCOORD,
+	VU_MORPH_WEIGHTS,  /* four in each fourth quadword */
+	VU_MODEL = 64,
+	VU_VIEW = 68,
+	VU_PROJECTION = 72,
+	VU_LIGHT_DIRECTIONS = 76,
+	VU_LIGHT_COLORS = 80,
+	VU_UNIT_MATRIX = 96,
+	VU_BLEND_MATRICES = 104,
+	VU_LAYERS = 128,
+	VU_LIGHTS = 192,
+	VU_REFLECTIONS = 736  /* computed by the microprogram */
+};
+
+/* A layer at VU_LAYERS: the GIF packet of its GS registers, then the modes of ColorGen and TexGen, the crop and the
+   texture matrix. */
+enum {
+	VU_LAYER_TAG,
+	VU_LAYER_PRMODE,
+	VU_LAYER_TEX0,
+	VU_LAYER_TEX1,
+	VU_LAYER_CLAMP,
+	VU_LAYER_ALPHA,
+	VU_LAYER_FOGCOL,
+	VU_LAYER_GEN,  /* fColorGenMode to fTexGenCode */
+	VU_LAYER_CROP,
+	VU_LAYER_MATRIX,
+	VU_LAYER_SIZE = 16
+};
+
+/* A vertex block, relative to the current half of the VIF1 double buffer: the header of two quadwords, then an array
+   for each attribute. The blend weights are in w of the last four arrays. */
+enum {
+	VU_VERTEX_COLORS = 2,
+	VU_VERTEX_POSITIONS = 38,
+	VU_VERTEX_NORMALS = 74,
+	VU_VERTEX_TEXCOORDS = 110,
+	VU_VERTEX_TEXCOORDS1 = 146,
+	VU_VERTEX_POINT_SIZES = 146  /* in z */
+};
+#define VU_BLOCK_VERTICES 36
+#define VU_MORPH_VERTICES (VU_BLOCK_VERTICES / 2) /* with morph targets, which take the second half of the arrays */
+#define VU_ADDR_ABSOLUTE  0x8000 /* fTexGenCode: not relative to the vertex block */
+
+/* Entry points of the VU1 microprograms (MSCAL). */
+enum {
+	VSH_NOP,  /* only swaps the double buffer */
+	VSH_INIT = 2,
+	VSH_LOAD_STATE = 4,
+	VSH_MORPH = 6,
+	VSH_DRAW = 8
+};
+
+/* First word of a VSH_LOAD_STATE record; the second is the address of the vectors that follow. */
+enum {
+	STATE_VECTOR = 1,
+	STATE_MATRIX,
+	STATE_COMPUTE,  /* derive the other matrices from these */
+	STATE_LAST = 0x8000
+};
+
+/* fDrawMode */
+enum {
+	GM_DRAW_ARRAYS,
+	GM_DRAW_PARTICLE,
+	GM_DRAW_PATCH
+};
+
+/* fVshFlags */
+#define VSH_REFLECTIONS  2  /* highlights or GM_TEXGEN_REFLECTION: the reflection vectors are needed */
+#define VSH_POINT_LIGHTS 8  /* a light is not GM_LIGHT_DIRECTIONAL */
+
+/* VIF codes. */
+#define VIF_CODE(cmd)    PS2_VIF_SET_CODE(0, 0, cmd, 0)
+#define VIF_MSCAL(entry) (VIF_CODE(PS2_VIF_MSCAL) | (entry))
+
+/* UNPACK commands by format, with the masked ones of the arrays that share a quadword. */
+#define VIF_UNPACK_MASK    0x10
+#define VIF_UNPACK_V1_32_M VIF_CODE(PS2_VIF_UNPACK | VIF_UNPACK_MASK | 0)
+#define VIF_UNPACK_V2_32_M VIF_CODE(PS2_VIF_UNPACK | VIF_UNPACK_MASK | 4)
+#define VIF_UNPACK_V2_16_M VIF_CODE(PS2_VIF_UNPACK | VIF_UNPACK_MASK | 5)
+#define VIF_UNPACK_V3_32_M VIF_CODE(PS2_VIF_UNPACK | VIF_UNPACK_MASK | 8)
+#define VIF_UNPACK_V3_16   VIF_CODE(PS2_VIF_UNPACK | 9)
+#define VIF_UNPACK_V3_16_M VIF_CODE(PS2_VIF_UNPACK | VIF_UNPACK_MASK | 9)
+#define VIF_UNPACK_V4_32   VIF_CODE(PS2_VIF_UNPACK | 12)
+#define VIF_UNPACK_V4_8_U  (VIF_CODE(PS2_VIF_UNPACK | 14) | 0x4000) /* unsigned */
+
+/* The UNPACK code of `num` vectors to `addr`, relative to the double buffer (0x8000). */
+#define VIF_UNPACK(addr, num, cmd) ((addr) | 0x8000 | ((num) << 16) | (cmd))
+
+/* STMASK values: the components that the masked UNPACK commands write. */
+#define VIF_WRITE_XYZ 0xC0C0C0C0
+#define VIF_WRITE_W   0x3F3F3F3F
+#define VIF_WRITE_Z   0xCFCFCFCF
+#define VIF_WRITE_XY  0xF0F0F0F0
+
+/* Constants of the VU1 microprograms, written as words (GIF tags and integers mixed with floats). */
 struct gmVuVec {
 	unsigned int w[4];
 };
@@ -80,18 +202,25 @@ struct gmVuMat {
 	gmVuVec m0, m1, m2, m3;
 };
 
-static gmVuVec s_vuConst2 = { { 0x000000ff, 0x000000ff, 0x000000ff, 0x000000ff } };
-static gmVuVec s_vuConst3 = { { 0x00008000, 0x3002c000, 0x00000412, 0x00000000 } };
-static gmVuVec s_vuConst128 = { { 0x00008006, 0x10000000, 0x0000000e, 0x00000000 } };
-static gmVuMat s_vuMat8 = {
+/* The vertex color of the vertices without colors. */
+static gmVuVec s_vuWhite = { { 0x000000ff, 0x000000ff, 0x000000ff, 0x000000ff } };
+/* GIF tag of the triangle fan of a clipped triangle: PACKED ST, RGBAQ, XYZF2. */
+static gmVuVec s_vuFanTag = { { 0x00008000, 0x3002c000, 0x00000412, 0x00000000 } };
+/* GIF tag of a layer: six GS registers (A+D). */
+static gmVuVec s_vuLayerTag = { { 0x00008006, 0x10000000, 0x0000000e, 0x00000000 } };
+/* The classes of primitives: points; lines, fans and sprites; triangles. x and w: addend of F for the second and the
+   first vertex (3584.002 sets the ADC bit, no drawing); z: 0, 1 or -1. */
+static gmVuMat s_vuPrimClasses = {
 	{ 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
 	{ 0x00000000, 0x00000000, 0x00000001, 0x45600008 },
 	{ 0x45600008, 0x00000000, 0x0000ffff, 0x45600008 },
 	{ 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
 };
-static gmVuVec s_vuConst7 = { { 0x3eaaaaab, 0x3e2aaaab, 0x3f2aaaab, 0x3e2aaaab } };
+/* 1/3, 1/6, 2/3, 1/6: from the control points of a B-spline to those of a Bezier curve. */
+static gmVuVec s_vuBspline = { { 0x3eaaaaab, 0x3e2aaaab, 0x3f2aaaab, 0x3e2aaaab } };
+/* The cubic Bezier basis and its derivative. */
 /* clang-format off */
-static gmVuMat s_vuMatPair[2] = {   /* VU 12 and 16 */
+static gmVuMat s_vuBezier[2] = {
 {
 	{ 0xbf800000, 0x40400000, 0xc0400000, 0x3f800000 },
 	{ 0x40400000, 0xc0c00000, 0x40400000, 0x00000000 },
@@ -110,20 +239,15 @@ static gmVuMat s_vuMatPair[2] = {   /* VU 12 and 16 */
 class img_file;
 static img_file *gmCreateImageFile(const char *path);
 static int gmReadImageFile(const char *path, int **buf, int *size);
-static int gmLoadArchiveEntry(const char *path, const char *name, void **out, int *size);
 
-/* Clear(mask) builds a GS packet by hand (GIF tag 0x50000007 + A+D
-   registers) that draws a full-screen sprite with FRAME/TEST/RGBAQ/XYZ. GS
+/* Clear(mask) builds a GS packet by hand (VIF DIRECT, a GIF tag and
+   A+D registers) that draws a full-screen sprite with FRAME/TEST/RGBAQ/XYZ. GS
    registers are 64-bit (data, address) pairs. mask: bit 0 = leave the color
    buffer alone, bit 1 = TEST value, bit 2 = full color mask. */
 struct gmGsReg {
 	long long data;
 	long long addr;
 };
-
-/* VIF UNPACK code: VU address (FLG = 0x8000, relative to TOPS), NUM in bits
-   16..23, command (0x6X000000, USN and mask included) in the high bits. */
-#define VIF_UNPACK(addr, num, cmd) ((addr) | 0x8000 | ((num) << 16) | (cmd))
 
 /* Image loader factory: reads the file into memory and builds the loader from
    its first bytes ('TIM2' -> tm2_file, 'BM' in the low 16 bits -> bmp_file),
@@ -133,13 +257,12 @@ struct gmGsReg {
 static int gmReadImageFile(const char *path, int **buf, int *size);
 
 
-/* Archive member extractor: opens `path`, reads the 52-byte header and the
-   name table (entry `nameIndex`, right after the directory), then scans the
-   `count` entries for `name`; when found, allocates the data rounded up to a
-   multiple of 4, clears the last word and reads it. Returns true if a buffer
-   was produced. */
+/* Loads the section `name` of an ELF file into a new buffer, rounded up to a
+   multiple of 4 with the last word cleared. Returns true if a buffer was
+   produced. */
+static int gmLoadSection(const char *path, const char *name, void **out, int *size);
 
-struct gmArcHeader {
+struct gmElfHeader {
 	/* 0x00 */ char pad_00[32];
 	/* 0x20 */ int dirOffset;
 	/* 0x24 */ char pad_24[10];
@@ -148,7 +271,7 @@ struct gmArcHeader {
 	/* 0x32 */ short nameIndex;
 }; /* size = 0x34 */
 
-struct gmArcEntry {
+struct gmElfSection {
 	/* 0x00 */ int nameOffset;
 	/* 0x04 */ char pad_04[12];
 	/* 0x10 */ int dataOffset;
@@ -805,9 +928,8 @@ inline void gm_graph::Viewport()
 	Viewport(vec4(0.0f, 0.0f, (float)w, (float)h));
 }
 
-/* write_vectors writes the state VECTORS of the VU1 microprogram as unpack
-   records of 32 bytes (vec4) or 80 bytes (mat4): two header words (command,
-   VU address) and the data at +16. */
+/* The records of the VU1 state, 32 bytes (vec4) or 80 bytes (mat4): two header words (STATE_* and VU1 address) and the
+   data at +16. */
 static inline int *gmPutV4(int *dst, int cmd, int addr, const vec4 &v)
 {
 	dst[0] = cmd;
@@ -827,15 +949,14 @@ static inline int *gmPutM4(int *dst, int cmd, int addr, const mat4 &m)
 }
 
 /* write_matrices writes the VU1 MATRIX records, driven by fFlagsC:
-     bits 0..2   fMatrixStack[0..2] at VU addresses 64/68/72; bit 1 adds a
-                 vec4 (address 42) with -T * R, the inverse translation;
-     bit 3       two vec4 (addresses 40 and 41) with the projection, fog and
-                 pixel offset coefficients taken from fMatrixStack[3];
-     bits 4..7   fMatrixStack[4..7] at addresses 137, 153, 169, 185;
-     bits 28..31 the four lights: a vec4 (80 + i) and a mat4 (192 + 4 * k)
-                 each, updating the transposed direction cache, which goes
-                 to VU 76 at the end.
-   Ends with the termination word 3 if any of bits 0..3 or 28..31 was set. */
+     bits 0..2   the model, view and projection matrices; bit 1 adds VU_EYE,
+                 the position of the eye in the world;
+     bit 3       scale and offset of the viewport, with the fog in w and the
+                 pixel offset in the offset;
+     bits 4..7   the texture matrices of the layers;
+     bits 28..31 the four lights: color and parameters, and at the end the
+                 directions of all, a light in each column.
+   Ends with STATE_COMPUTE if any of bits 0..3 or 28..31 was set. */
 static inline const mat4 *gmTop(const mat4_stack *e)
 {
 	return e->fBase + e->fDepth;
@@ -910,10 +1031,10 @@ void gm_graph::Clear(int mask)
 	}
 
 	int *hdr = (int *)cursor;
-	hdr[2] = 0x11000000;
+	hdr[2] = VIF_CODE(PS2_VIF_FLUSH);
 	hdr[0] = 0;
 	hdr[1] = 0;
-	hdr[3] = 0x50000007;
+	hdr[3] = VIF_CODE(PS2_VIF_DIRECT) | 7;
 	hdr[4] = 0x8001;
 	int *p = hdr + 4;
 	p[1] = 0x60034000;
@@ -923,7 +1044,7 @@ void gm_graph::Clear(int mask)
 	int noColor = (mask ^ 1) & 1;
 	gm_window *dp = &fDisp;
 	p = hdr + 8;
-	p[2] = 127;
+	p[2] = 127;  /* A+D NOP, if the color buffer is left alone */
 	if (noColor != 0) {
 		int target;
 		int id = fColorBufferId;
@@ -938,7 +1059,7 @@ void gm_graph::Clear(int mask)
 			m = 0;
 		p[0] = target;
 		p[1] = ~m;
-		p[2] = 76;
+		p[2] = PS2_GS_FRAME_1;
 		fFlagsA |= 2;
 	}
 
@@ -946,9 +1067,9 @@ void gm_graph::Clear(int mask)
 	p += 4;
 	gmGsReg *g = (gmGsReg *)p;
 	g[0].data = 0;
-	g[0].addr = 27;
+	g[0].addr = PS2_GS_PRMODE;
 	g[1].data = ((long long)(((unsigned)mask >> 1) & 1) << 16) | 0x20000;
-	g[1].addr = 71;
+	g[1].addr = PS2_GS_TEST_1;
 
 	p += 8;
 	p[0] = (int)(fClearColor.x * 255.0f);
@@ -1366,9 +1487,9 @@ void gm_graph::Light(int idx, int type, const vec4 &a, const vec4 &b)
 		int cur = fVshFlags;
 		int prev = cur;
 		if (m)
-			cur |= 8;
+			cur |= VSH_POINT_LIGHTS;
 		else
-			cur &= ~8;
+			cur &= ~VSH_POINT_LIGHTS;
 		if (prev != cur) {
 			fVshFlags = cur;
 			fFlagsB |= 0xdf;
@@ -1394,9 +1515,9 @@ void gm_graph::Light(int idx, int type, const vec4 &a, const vec4 &b, const vec4
 		int cur = fVshFlags;
 		int prev = cur;
 		if (m)
-			cur |= 8;
+			cur |= VSH_POINT_LIGHTS;
 		else
-			cur &= ~8;
+			cur &= ~VSH_POINT_LIGHTS;
 		if (prev != cur) {
 			fVshFlags = cur;
 			fFlagsB |= 0xdf;
@@ -1419,9 +1540,9 @@ inline void gm_draw_arrays(gm_graph *g, int kind, int start, int stride, int chu
 {
 	g->flush_state();
 	int tag = gm_giftag_hi(1, kind, 3, kind);
-	g->fDrawMode = 0;
+	g->fDrawMode = GM_DRAW_ARRAYS;
 	int tagBits = gmKindTagBits[kind];
-	g->fDrawChunkCap = (g->fArrayFlag > 1) ? 18 : 36;
+	g->fDrawChunkCap = (g->fArrayFlag > 1) ? VU_MORPH_VERTICES : VU_BLOCK_VERTICES;
 	g->fDrawTagHi = tag | tagBits;
 	g->fDrawChunkOverlap = gmKindOverlap[kind];
 	int primVerts = gmKindPrimVerts[kind];
@@ -1572,7 +1693,7 @@ inline int gm_graph::CreateVertexShader(const char *name)
 {
 	void *data;
 	int size;
-	if (!gmLoadArchiveEntry(name, ".vutext", &data, &size))
+	if (!gmLoadSection(name, ".vutext", &data, &size))
 		return 0;
 	int handle = CreateVertexShader((const int *)data, size);
 	if (data)
@@ -1613,10 +1734,11 @@ inline void gm_graph::SetVertexShader(int id)
 		return;
 	if (id == fVertexShaderId)
 		return;
-	if (id == -1) {
-		if ((unsigned)(fVertexShaderId + 3) < 2)
+	if (id == GM_VSH_DEFAULT) {
+		/* The two built-in ones are both good for DrawArrays. */
+		if ((unsigned)(fVertexShaderId - GM_VSH_PATCH) < 2)
 			return;
-		id = -2;
+		id = GM_VSH_PARTICLE;
 	}
 	fVertexShaderId = id;
 	fFlagsB |= 0x10000;
@@ -1840,7 +1962,7 @@ inline void gm_graph::ColorGen(int mode, int arg)
 {
 	int bit = 1 << fCurLayerIndex;
 	int mask = fColorGenMask;
-	if (mode == 1)
+	if (mode == GM_COLORGEN_SPECULAR)
 		mask |= bit;
 	else
 		mask &= ~bit;
@@ -1854,7 +1976,7 @@ inline void gm_graph::ColorGen(int mode, int arg)
 }
 
 /* Stores the current layer's texture-coordinate generation: `source`
-   (a GM_TEXGEN_*, GM_TEXGEN_TEXCOORD by default) becomes the code sent to the VU program in
+   (a GM_TEXGEN_*, GM_TEXGEN_TEXCOORD by default) becomes the VU1 address of its array in
    fTexGenCode; GM_TEXGEN_REFLECTION also sets the layer's bit in fTexGenMask. */
 inline void gm_graph::TexGen(int mode, int source)
 {
@@ -1870,22 +1992,22 @@ inline void gm_graph::TexGen(int mode, int source)
 	}
 	switch (source) {
 	case GM_TEXGEN_TEXCOORD1:
-		source = 0x92;
+		source = VU_VERTEX_TEXCOORDS1;
 		break;
 	case GM_TEXGEN_NORMAL:
-		source = 0x4a;
+		source = VU_VERTEX_NORMALS;
 		break;
 	case GM_TEXGEN_POSITION:
-		source = 0x26;
+		source = VU_VERTEX_POSITIONS;
 		break;
 	case GM_TEXGEN_REFLECTION:
-		source = 0x82e0;
+		source = VU_ADDR_ABSOLUTE | VU_REFLECTIONS;
 		break;
 	case GM_TEXGEN_TEXCOORD:
-		source = 0x6e;
+		source = VU_VERTEX_TEXCOORDS;
 		break;  /* redundant as written */
 	default:
-		source = 0x6e;
+		source = VU_VERTEX_TEXCOORDS;
 		break;
 	}
 	fCurLayerPtr->fTexGenMode = mode;
@@ -2072,13 +2194,13 @@ inline void gm_graph::DrawArrays(int kind, int start, int stride, int chunkLimit
 
 inline void gm_graph::DrawParticle(int kind, int start, int stride, int chunkLimit, const short *indices)
 {
-	SetVertexShader(-2);
+	SetVertexShader(GM_VSH_PARTICLE);
 	flush_state();
 	int prim = gmParticlePrim[kind];
 	int tag = gm_giftag_hi(1, prim, 3, kind);
-	fDrawMode = 1;
+	fDrawMode = GM_DRAW_PARTICLE;
 	int tagBits = gmKindTagBits[kind];
-	fDrawChunkCap = 18;
+	fDrawChunkCap = VU_BLOCK_VERTICES / 2;  /* the microprogram makes two vertices from each */
 	fDrawTagHi = tag | tagBits;
 	fDrawChunkOverlap = gmKindOverlap[kind];
 	if (kind == 1) {
@@ -2235,13 +2357,13 @@ void gm_graph::DrawMesh(int kind, int start, int cols, int rows, int stride, con
 }
 
 /* DrawRectPatch(kind, basis, start, cols, rows, stride, indices): builds on
-   the stack the index list of the patch (sequential from `start`, or copied
-   from `indices` with row step `stride`, 0 = cols) and sends it with
-   send_block_indexed; `basis` (0 bilinear, 15 bicubic in mesh_class) goes to
-   fDrawPatchBasis. */
+   the stack the index list of the control points (2 to 4 columns and rows,
+   sequential from `start`, or copied from `indices` with row step `stride`,
+   0 = cols) and sends it with send_block_indexed; `basis` goes to
+   fDrawPatchBasis. The VU1 program makes the vertices. */
 void gm_graph::DrawRectPatch(int kind, int basis, int start, int cols, int rows, int stride, const short *indices)
 {
-	SetVertexShader(-3);
+	SetVertexShader(GM_VSH_PATCH);
 	flush_state();
 	if ((unsigned)(cols - 2) >= 3)
 		return;
@@ -2250,9 +2372,9 @@ void gm_graph::DrawRectPatch(int kind, int basis, int start, int cols, int rows,
 	int tag = gm_giftag_hi(1, kind, 3, kind);
 	if (stride == 0)
 		stride = cols;
-	fDrawMode = 2;
+	fDrawMode = GM_DRAW_PATCH;
 	int tagBits = gmKindTagBits[kind];
-	fDrawChunkCap = 36;
+	fDrawChunkCap = VU_BLOCK_VERTICES;
 	fDrawChunkOverlap = 0;
 	fDrawPatchBasis = basis;
 	fDrawTagHi = tag | tagBits;
@@ -2357,14 +2479,11 @@ inline void mat4_stack::clear()
 	load_identity();
 }
 
-/* send_block_linear sends `count` vertices of the current arrays to VU1,
-   splitting the chunk at the wrap of the ring buffer (firstSpan, wrapSpan).
-   For each blend pass (fArrayFlag) it writes a header (tag 0x6C028000) and
-   one block per field selected by fArrayFormat; the fields are interleaved in
-   the vertex buffer (stride fArrayStride) and are halfwords when
-   fArrayFormat & 0x8000. From the second pass on the source is the weight
-   buffer (fArrayEndPtr, fArrayWeightStride, fArrayWeightFormat). `kind` is
-   unused. */
+/* Sends `count` vertices of the current arrays to the VU1 and draws them. `carry` vertices of the first primitive,
+   which has `stride`, were in the block before: firstSpan is what is left of it, wrapSpan the length of the next ones.
+   Each pass (fArrayFlag) writes a header and an array for each attribute of the format; the attributes are interleaved
+   in the vertex buffer and are halfwords with GM_VERTEX_16BIT. The first pass sends the vertices, the others the morph
+   targets (fArrayEndPtr, fArrayWeightStride, fArrayWeightFormat), which VSH_MORPH adds to them. `kind` is unused. */
 void gm_graph::send_block_linear(int kind, int start, int stride, int count, int carry)
 {
 	(void)kind;
@@ -2392,7 +2511,7 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 	char *dst = cursor;
 
 	for (pass = 0; pass < fArrayFlag; pass++) {
-		*(int *)dst = 0x6C028000;
+		*(int *)dst = VIF_UNPACK(0, 2, VIF_UNPACK_V4_32);
 		char *hdr = dst + 4;
 		*(int *)(dst + 4) = fDrawMode;
 		*(int *)(hdr + 4) = fmt;
@@ -2404,11 +2523,11 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 		*(int *)(hdr + 0x1C) = wrapSpan;
 		dst += 0x24;
 
-		if (!(fmt & 0x8000)) {
-			if (fmt & 1) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x26, count, 0x78000000);
+		if (!(fmt & GM_VERTEX_16BIT)) {
+			if (fmt & GM_VERTEX_POSITION) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_POSITIONS, count, VIF_UNPACK_V3_32_M);
 				dst += 0xC;
 				const char *rs = src;
 				for (int i = 0; i < count; i++) {
@@ -2420,14 +2539,14 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				}
 				src += 0xC;
 			}
-			if (fmt & 0xF00) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0x3F3F3F3F;
+			if (fmt & GM_VERTEX_WEIGHTS) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_W;
 				dst += 8;
-				int blkOff = vuBase + 0x26;
-				int n = (fmt & 0xF00) >> 8;
+				int blkOff = vuBase + VU_VERTEX_POSITIONS;
+				int n = (fmt & GM_VERTEX_WEIGHTS) >> 8;
 				for (int j = 0; j < n; j++) {
-					*(int *)dst = VIF_UNPACK(blkOff, count, 0x70000000);
+					*(int *)dst = VIF_UNPACK(blkOff, count, VIF_UNPACK_V1_32_M);
 					dst += 4;
 					const char *rs = src;
 					for (int i = 0; i < count; i++) {
@@ -2436,13 +2555,13 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 						dst += 4;
 					}
 					src += 4;
-					blkOff += 0x24;
+					blkOff += VU_BLOCK_VERTICES;
 				}
 			}
-			if (fmt & 2) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x4A, count, 0x78000000);
+			if (fmt & GM_VERTEX_NORMAL) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_NORMALS, count, VIF_UNPACK_V3_32_M);
 				dst += 0xC;
 				const char *rs = src;
 				for (int i = 0; i < count; i++) {
@@ -2454,10 +2573,11 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				}
 				src += 0xC;
 			}
-			if (fmt & 8) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xCFCFCFCF;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x92, count, 0x70000000);
+			if (fmt & GM_VERTEX_POINTSIZE) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_Z;
+				*(int *)(dst + 8) =
+				    VIF_UNPACK(vuBase + VU_VERTEX_POINT_SIZES, count, VIF_UNPACK_V1_32_M);
 				dst += 0xC;
 				const char *rs = src;
 				for (int i = 0; i < count; i++) {
@@ -2467,8 +2587,8 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				}
 				src += 4;
 			}
-			if (fmt & 4) {
-				*(int *)dst = VIF_UNPACK(vuBase + 2, count, 0x6E004000);
+			if (fmt & GM_VERTEX_COLOR) {
+				*(int *)dst = VIF_UNPACK(vuBase + VU_VERTEX_COLORS, count, VIF_UNPACK_V4_8_U);
 				dst += 4;
 				const char *rs = src;
 				for (int i = 0; i < count; i++) {
@@ -2478,14 +2598,14 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				}
 				src += 4;
 			}
-			if (fmt & 0xF0) {
-				int blkOff = vuBase + 0x6E;
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xF0F0F0F0;
+			if (fmt & GM_VERTEX_TEXCOORDS) {
+				int blkOff = vuBase + VU_VERTEX_TEXCOORDS;
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XY;
 				dst += 8;
-				int n = (fmt & 0xF0) >> 4;
+				int n = (fmt & GM_VERTEX_TEXCOORDS) >> 4;
 				for (int j = 0; j < n; j++) {
-					*(int *)dst = VIF_UNPACK(blkOff, count, 0x74000000);
+					*(int *)dst = VIF_UNPACK(blkOff, count, VIF_UNPACK_V2_32_M);
 					dst += 4;
 					const char *rs = src;
 					for (int i = 0; i < count; i++) {
@@ -2495,14 +2615,14 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 						dst += 8;
 					}
 					src += 8;
-					blkOff += 0x24;
+					blkOff += VU_BLOCK_VERTICES;
 				}
 			}
 		} else {
-			if (fmt & 1) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x26, count, 0x79000000);
+			if (fmt & GM_VERTEX_POSITION) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_POSITIONS, count, VIF_UNPACK_V3_16_M);
 				const char *rs = src;
 				short *h = (short *)(dst + 0xC);
 				for (int i = 0; i < count; i++) {
@@ -2515,10 +2635,10 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				src += 6;
 				dst = (char *)(h + (count & 1));
 			}
-			if (fmt & 2) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x4A, count, 0x79000000);
+			if (fmt & GM_VERTEX_NORMAL) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_NORMALS, count, VIF_UNPACK_V3_16_M);
 				const char *rs = src;
 				short *h = (short *)(dst + 0xC);
 				for (int i = 0; i < count; i++) {
@@ -2531,14 +2651,14 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 				src += 6;
 				dst = (char *)(h + (count & 1));
 			}
-			if (fmt & 0xF0) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xF0F0F0F0;
+			if (fmt & GM_VERTEX_TEXCOORDS) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XY;
 				dst += 8;
-				int blkOff = vuBase + 0x6E;
-				int n = (fmt & 0xF0) >> 4;
+				int blkOff = vuBase + VU_VERTEX_TEXCOORDS;
+				int n = (fmt & GM_VERTEX_TEXCOORDS) >> 4;
 				for (int j = 0; j < n; j++) {
-					*(int *)dst = VIF_UNPACK(blkOff, count, 0x75000000);
+					*(int *)dst = VIF_UNPACK(blkOff, count, VIF_UNPACK_V2_16_M);
 					const char *rs = src;
 					short *h = (short *)(dst + 4);
 					for (int i = 0; i < count; i++) {
@@ -2549,17 +2669,17 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 					}
 					src += 4;
 					dst = (char *)h;
-					blkOff += 0x24;
+					blkOff += VU_BLOCK_VERTICES;
 				}
 			}
 		}
 
-		*(int *)dst = 0x14000008;
+		*(int *)dst = VIF_MSCAL(VSH_DRAW);
 		dst += 4;
 		if (fArrayFlag >= 2) {
-			*(int *)(dst - 4) = 0x14000006;
+			*(int *)(dst - 4) = VIF_MSCAL(VSH_MORPH);
 			if (pass == 0) {
-				vuBase = 18;
+				vuBase = VU_MORPH_VERTICES;
 				src = (const char *)fArrayEndPtr + fArrayWeightStride * start;
 				elemStride = fArrayWeightStride;
 				fmt = fArrayWeightFormat;
@@ -2571,10 +2691,10 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 
 	if (fArrayFlag >= 2) {
 		if (fArrayFlag & 1) {
-			*(int *)dst = 0x14000000;
+			*(int *)dst = VIF_MSCAL(VSH_NOP);
 			dst += 4;
 		}
-		*(int *)dst = 0x6C028000;
+		*(int *)dst = VIF_UNPACK(0, 2, VIF_UNPACK_V4_32);
 		char *unpackData = dst + 4;
 		*(int *)(dst + 4) = fDrawMode;
 		*(int *)(unpackData + 4) = fArrayFormat;
@@ -2585,13 +2705,13 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 		*(int *)(unpackData + 0x18) = firstSpan;
 		*(int *)(unpackData + 0x1C) = wrapSpan;
 		dst += 0x24;
-		*(int *)dst = 0x14000008;
+		*(int *)dst = VIF_MSCAL(VSH_DRAW);
 		dst += 4;
 	} else {
-		if (fArrayFormat & 0x8000) {
-			*(int *)(dst - 4) = 0x14000006;
-			*(int *)dst = 0x14000000;
-			*(int *)(dst + 4) = 0x14000008;
+		if (fArrayFormat & GM_VERTEX_16BIT) {
+			*(int *)(dst - 4) = VIF_MSCAL(VSH_MORPH);
+			*(int *)dst = VIF_MSCAL(VSH_NOP);
+			*(int *)(dst + 4) = VIF_MSCAL(VSH_DRAW);
 			dst += 8;
 		}
 	}
@@ -2611,10 +2731,8 @@ void gm_graph::send_block_linear(int kind, int start, int stride, int count, int
 	fPacket.put_packet((int *)cursor, size);
 }
 
-/* Same as send_block_linear, except that vertex i is at src + fArrayStride *
-   indices[i] (no start), a VU address base (0, then 18 from the second pass)
-   is added to all block offsets, and the compressed path has only the bit 0
-   block. */
+/* Same as send_block_linear, but the vertices are those of `indices`, and with GM_VERTEX_16BIT it sends only the
+   positions, always at the place of the first pass. */
 void gm_graph::send_block_indexed(int kind, const short *indices, int stride, int count, int carry)
 {
 	(void)kind;
@@ -2644,7 +2762,7 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 	dst = cursor;
 
 	for (pass = 0; pass < fArrayFlag; pass++) {
-		*(int *)dst = 0x6C028000;
+		*(int *)dst = VIF_UNPACK(0, 2, VIF_UNPACK_V4_32);
 		char *hdr = dst + 4;
 		*(int *)hdr = fDrawMode;
 		*(int *)(hdr + 4) = fmt;
@@ -2656,11 +2774,11 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 		*(int *)(hdr + 0x1C) = wrapSpan;
 		dst += 0x24;
 
-		if (!(fmt & 0x8000)) {
-			if (fmt & 1) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x26, count, 0x78000000);
+		if (!(fmt & GM_VERTEX_16BIT)) {
+			if (fmt & GM_VERTEX_POSITION) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_POSITIONS, count, VIF_UNPACK_V3_32_M);
 				dst += 0xC;
 				for (int i = 0; i < count; i++) {
 					const char *rs = src + elemStride * indices[i];
@@ -2671,14 +2789,14 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 				}
 				src += 0xC;
 			}
-			if (fmt & 0xF00) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0x3F3F3F3F;
+			if (fmt & GM_VERTEX_WEIGHTS) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_W;
 				dst += 8;
-				int blkOff = vuBase + 0x26;
-				int n = (fmt & 0xF00) >> 8;
+				int blkOff = vuBase + VU_VERTEX_POSITIONS;
+				int n = (fmt & GM_VERTEX_WEIGHTS) >> 8;
 				for (int j = 0; j < n; j++) {
-					*(int *)dst = VIF_UNPACK(blkOff, count, 0x70000000);
+					*(int *)dst = VIF_UNPACK(blkOff, count, VIF_UNPACK_V1_32_M);
 					dst += 4;
 					for (int i = 0; i < count; i++) {
 						const char *rs = src + elemStride * indices[i];
@@ -2686,13 +2804,13 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 						dst += 4;
 					}
 					src += 4;
-					blkOff += 0x24;
+					blkOff += VU_BLOCK_VERTICES;
 				}
 			}
-			if (fmt & 2) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x4A, count, 0x78000000);
+			if (fmt & GM_VERTEX_NORMAL) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(vuBase + VU_VERTEX_NORMALS, count, VIF_UNPACK_V3_32_M);
 				dst += 0xC;
 				for (int i = 0; i < count; i++) {
 					const char *rs = src + elemStride * indices[i];
@@ -2703,10 +2821,11 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 				}
 				src += 0xC;
 			}
-			if (fmt & 8) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xCFCFCFCF;
-				*(int *)(dst + 8) = VIF_UNPACK(vuBase + 0x92, count, 0x70000000);
+			if (fmt & GM_VERTEX_POINTSIZE) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_Z;
+				*(int *)(dst + 8) =
+				    VIF_UNPACK(vuBase + VU_VERTEX_POINT_SIZES, count, VIF_UNPACK_V1_32_M);
 				dst += 0xC;
 				for (int i = 0; i < count; i++) {
 					const char *rs = src + elemStride * indices[i];
@@ -2715,8 +2834,8 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 				}
 				src += 4;
 			}
-			if (fmt & 4) {
-				*(int *)dst = VIF_UNPACK(vuBase + 2, count, 0x6E004000);
+			if (fmt & GM_VERTEX_COLOR) {
+				*(int *)dst = VIF_UNPACK(vuBase + VU_VERTEX_COLORS, count, VIF_UNPACK_V4_8_U);
 				dst += 4;
 				for (int i = 0; i < count; i++) {
 					const char *rs = src + elemStride * indices[i];
@@ -2725,14 +2844,14 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 				}
 				src += 4;
 			}
-			if (fmt & 0xF0) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xF0F0F0F0;
+			if (fmt & GM_VERTEX_TEXCOORDS) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XY;
 				dst += 8;
-				int blkOff = vuBase + 0x6E;
-				int n = (fmt & 0xF0) >> 4;
+				int blkOff = vuBase + VU_VERTEX_TEXCOORDS;
+				int n = (fmt & GM_VERTEX_TEXCOORDS) >> 4;
 				for (int j = 0; j < n; j++) {
-					*(int *)dst = VIF_UNPACK(blkOff, count, 0x74000000);
+					*(int *)dst = VIF_UNPACK(blkOff, count, VIF_UNPACK_V2_32_M);
 					dst += 4;
 					for (int i = 0; i < count; i++) {
 						const char *rs = src + elemStride * indices[i];
@@ -2741,14 +2860,14 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 						dst += 8;
 					}
 					src += 8;
-					blkOff += 0x24;
+					blkOff += VU_BLOCK_VERTICES;
 				}
 			}
 		} else {
-			if (fmt & 1) {
-				*(int *)dst = 0x20000000;
-				*(int *)(dst + 4) = 0xC0C0C0C0;
-				*(int *)(dst + 8) = VIF_UNPACK(0x26, count, 0x69000000);
+			if (fmt & GM_VERTEX_POSITION) {
+				*(int *)dst = VIF_CODE(PS2_VIF_STMASK);
+				*(int *)(dst + 4) = VIF_WRITE_XYZ;
+				*(int *)(dst + 8) = VIF_UNPACK(VU_VERTEX_POSITIONS, count, VIF_UNPACK_V3_16);
 				short *h = (short *)(dst + 0xC);
 				for (int i = 0; i < count; i++) {
 					const char *rs = src + elemStride * indices[i];
@@ -2762,13 +2881,13 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 			}
 		}
 
-		*(int *)dst = 0x14000008;
+		*(int *)dst = VIF_MSCAL(VSH_DRAW);
 		dst += 4;
 		if (fArrayFlag >= 2) {
-			*(int *)(dst - 4) = 0x14000006;
+			*(int *)(dst - 4) = VIF_MSCAL(VSH_MORPH);
 			if (pass == 0) {
 				src = (const char *)fArrayEndPtr;
-				vuBase = 18;
+				vuBase = VU_MORPH_VERTICES;
 				fmt = fArrayWeightFormat;
 				elemStride = fArrayWeightStride;
 			} else {
@@ -2779,10 +2898,10 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 
 	if (fArrayFlag >= 2) {
 		if (fArrayFlag & 1) {
-			*(int *)dst = 0x14000000;
+			*(int *)dst = VIF_MSCAL(VSH_NOP);
 			dst += 4;
 		}
-		*(int *)dst = 0x6C028000;
+		*(int *)dst = VIF_UNPACK(0, 2, VIF_UNPACK_V4_32);
 		char *unpackData = dst + 4;
 		*(int *)unpackData = fDrawMode;
 		*(int *)(unpackData + 4) = fArrayFormat;
@@ -2793,7 +2912,7 @@ void gm_graph::send_block_indexed(int kind, const short *indices, int stride, in
 		*(int *)(unpackData + 0x18) = firstSpan;
 		*(int *)(unpackData + 0x1C) = wrapSpan;
 		dst += 0x24;
-		*(int *)dst = 0x14000008;
+		*(int *)dst = VIF_MSCAL(VSH_DRAW);
 		dst += 4;
 	}
 
@@ -2916,14 +3035,13 @@ void gm_graph::reset_state()
 	float bias2 = 0.0f;              /* negated, as in TexFactor */
 	fTexFactorBias2 = -bias2;
 	fTexFactor = value;
-	/* SetVertexShader(-1) */
-	SetVertexShader(-1);
+	SetVertexShader(GM_VSH_DEFAULT);
 
 	gm_enable_bit(this, GM_ENABLE_TEXTURE, 1);
 	gm_enable_bit(this, GM_ENABLE_BLEND, 1);
 	gm_enable_bit(this, GM_ENABLE_DEPTH_TEST, 1);
 	gm_enable_bit(this, GM_ENABLE_LIGHTING, 1);
-	gm_enable_bit(this, 0x40, 1);
+	gm_enable_bit(this, GM_ENABLE_PERSPECTIVE, 1);
 	FrontFace(1);
 	ShadeModel(1);
 	DepthMask(true);
@@ -2933,7 +3051,7 @@ void gm_graph::reset_state()
 	DepthFunc(GM_LEQUAL);
 	StencilFunc(GM_EQUAL, 0);
 	StencilOp(1, 1, 1);
-	VertexGen(2);
+	VertexGen(GM_VERTEXGEN_TRANSFORM);
 	ParticleSize(1.0f);
 	value.Set(0.0f, 0.0f, 1.0f, 1.0f);
 	ParticleCrop(value);
@@ -2949,7 +3067,7 @@ void gm_graph::reset_state()
 		SetLayer(i);
 		BlendFunc(gmResetBlend[i]);
 		ColorGen(gmResetColorGen[i], 0);
-		TexGen(0, GM_TEXGEN_TEXCOORD);
+		TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 		SetTexture(0);
 		TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGBA);
 		TexFilter(GM_FILTER_LINEAR, GM_FILTER_LINEAR_MIPMAP_LINEAR);
@@ -2958,14 +3076,14 @@ void gm_graph::reset_state()
 		TexCrop(value);
 		TexWrapRegion(0, 0, 0, 0);
 		TexLodFunc(0, 0, 0);
-		lp->fRegTest[2] = 27;
-		lp->fRegTex0[2] = 6;
-		lp->fRegTex1[2] = 20;
-		lp->fRegClamp[2] = 8;
-		lp->fRegAlpha[2] = 66;
+		lp->fRegPrmode[2] = PS2_GS_PRMODE;
+		lp->fRegTex0[2] = PS2_GS_TEX0_1;
+		lp->fRegTex1[2] = PS2_GS_TEX1_1;
+		lp->fRegClamp[2] = PS2_GS_CLAMP_1;
+		lp->fRegAlpha[2] = PS2_GS_ALPHA_1;
 		lp->fRegAlpha[1] = 128;
-		lp->fRegFog[2] = 61;
-		lp->fRegTest[0] = -1;
+		lp->fRegFog[2] = PS2_GS_FOGCOL;
+		lp->fRegPrmode[0] = -1;
 		lp->fRegFog[0] = -1;
 		lp++;
 	}
@@ -3057,15 +3175,15 @@ void gm_graph::flush_gpu_state()
 	if (f & 1) {
 		if (fState & 2) {
 			p[0] = 0;
-			p[2] = 26;
+			p[2] = PS2_GS_PRMODECONT;
 			int *q = p + 4;
 			q[0] = 128;
 			q[1] = 128;
-			q[2] = 59;
+			q[2] = PS2_GS_TEXA;
 			p = q + 4;
 		} else {
 			p[0] = 1;
-			p[2] = 26;
+			p[2] = PS2_GS_PRMODECONT;
 			p += 4;
 		}
 	}
@@ -3081,7 +3199,7 @@ void gm_graph::flush_gpu_state()
 		}
 		int mask = ~fColorMaskPacked;
 		p[0] = target[0];
-		p[2] = 76;
+		p[2] = PS2_GS_FRAME_1;
 		p[1] = mask;
 		p += 4;
 	}
@@ -3100,7 +3218,7 @@ void gm_graph::flush_gpu_state()
 			zv = 0;
 		p[0] = target[0];
 		p[1] = zv;
-		p[2] = 78;
+		p[2] = PS2_GS_ZBUF_1;
 		p += 4;
 	}
 
@@ -3141,14 +3259,14 @@ void gm_graph::flush_gpu_state()
 			ye++;
 		p[0] = x0 | ((xe - 1) << 16);
 		p[1] = y0 | ((ye - 1) << 16);
-		p[2] = 64;
+		p[2] = PS2_GS_SCISSOR_1;
 		p += 4;
 	}
 
 	unsigned dither = GM_ENABLE_DITHER;
 	if (f & dither) {
 		unsigned long long on = (fFlagsE & dither) != 0;
-		p[2] = 69;
+		p[2] = PS2_GS_DTHE;
 		*(unsigned long long *)p = on;
 		p += 4;
 	}
@@ -3171,19 +3289,19 @@ void gm_graph::flush_gpu_state()
 		else
 			t |= s_gsDepthFuncTbl[7] << 16;
 		p[0] = t;
-		p[2] = 71;
+		p[2] = PS2_GS_TEST_1;
 		p += 4;
 	}
 
 	if (f & 8) {
 		p[0] = (fStencilOpC >= 2);
-		p[2] = 74;
+		p[2] = PS2_GS_FBA_1;
 		p += 4;
 	}
 
 	if (f & 0x10) {
 		p[0] = 0;
-		p[2] = 63;
+		p[2] = PS2_GS_TEXFLUSH;
 		p += 4;
 	}
 
@@ -3208,8 +3326,8 @@ void gm_graph::flush_gpu_state()
 	char *tail = end;
 	int rem = (int)tail & 0xc;
 	int *hdr = (int *)cursor;
-	hdr[2] = 0x11000000;
-	hdr[3] = (qwc - 1) | 0x50000000;
+	hdr[2] = VIF_CODE(PS2_VIF_FLUSH);
+	hdr[3] = (qwc - 1) | VIF_CODE(PS2_VIF_DIRECT);
 	hdr[0] = 0;
 	hdr[1] = 0;
 	hdr[4] = (qwc - 2) | 0x8000;
@@ -3228,9 +3346,8 @@ void gm_graph::flush_gpu_state()
 	pkt->put_packet((int *)cursor, size);
 }
 
-/* Sends the VU1 state: write_vectors, write_matrices and write_layers into the
-   packet, then the tags 0x6C008000 / 0x14000004 and padding to 16 bytes
-   (fewer than 5 words: padding only, nothing is sent). */
+/* Sends the VU1 state: an UNPACK with the records of write_vectors, write_matrices and write_layers, and
+   VSH_LOAD_STATE, which runs them (fewer than 5 words: padding only, nothing is sent). */
 void gm_graph::flush_vsh_state()
 {
 	gm_packet *pk = &fPacket;
@@ -3264,13 +3381,13 @@ void gm_graph::flush_vsh_state()
 
 	wordCount += 4;
 	int qwc = wordCount / 4;
-	int tagBase = 0x6C008000;
-	int endTag = 0x14000004;
+	int tagBase = VIF_UNPACK(0, 0, VIF_UNPACK_V4_32);
+	int endTag = VIF_MSCAL(VSH_LOAD_STATE);
 	char *tail = end + 32;
 	int tailRem = (int)tail & 0xC;
 	int tag0 = ((qwc - 1) << 16) | tagBase;
 
-	*(int *)end = 0x8000;
+	*(int *)end = STATE_LAST;
 	*(int *)cursor = 0;
 	*(int *)(cursor + 4) = 0;
 	*(int *)(cursor + 8) = 0;
@@ -3300,20 +3417,20 @@ int *gm_graph::write_vectors(int *dst)
 		return dst;
 
 	if ((f & 0x20000) && (fState & 2)) {
-		dst = gmPutV4(dst, 1, 2, *(const vec4 *)&s_vuConst2);
-		dst = gmPutV4(dst, 1, 3, *(const vec4 *)&s_vuConst3);
-		dst = gmPutV4(dst, 1, 4, *(const vec4 *)&s_vuConst3);
-		dst = gmPutV4(dst, 1, 7, *(const vec4 *)&s_vuConst7);
-		dst = gmPutM4(dst, 2, 8, *(const mat4 *)&s_vuMat8);
-		dst = gmPutM4(dst, 2, 96, s_unitMatrix);
-		dst = gmPutM4(dst, 2, 12, *(const mat4 *)&s_vuMatPair[0]);
-		dst = gmPutM4(dst, 2, 16, *(const mat4 *)&s_vuMatPair[1]);
-		int addr = 128;
-		int cmd = 1;
+		dst = gmPutV4(dst, STATE_VECTOR, VU_WHITE, *(const vec4 *)&s_vuWhite);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_FAN_TAG, *(const vec4 *)&s_vuFanTag);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_DRAW_TAG, *(const vec4 *)&s_vuFanTag);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_BSPLINE, *(const vec4 *)&s_vuBspline);
+		dst = gmPutM4(dst, STATE_MATRIX, VU_PRIM_CLASSES, *(const mat4 *)&s_vuPrimClasses);
+		dst = gmPutM4(dst, STATE_MATRIX, VU_UNIT_MATRIX, s_unitMatrix);
+		dst = gmPutM4(dst, STATE_MATRIX, VU_BEZIER, *(const mat4 *)&s_vuBezier[0]);
+		dst = gmPutM4(dst, STATE_MATRIX, VU_BEZIER_TANGENT, *(const mat4 *)&s_vuBezier[1]);
+		int addr = VU_LAYERS;
+		int cmd = STATE_VECTOR;
 		int i = 3;
 		do {
-			dst = gmPutV4(dst, cmd, addr, *(const vec4 *)&s_vuConst128);
-			addr += 16;
+			dst = gmPutV4(dst, cmd, addr, *(const vec4 *)&s_vuLayerTag);
+			addr += VU_LAYER_SIZE;
 		} while (--i >= 0);
 	}
 
@@ -3323,9 +3440,9 @@ int *gm_graph::write_vectors(int *dst)
 		int cond = (t | (fTexGenMask & fTexEnableMask)) & fLayerEnableMask;
 		int old = nv;
 		if (cond)
-			nv |= 2;
+			nv |= VSH_REFLECTIONS;
 		else
-			nv &= ~2;
+			nv &= ~VSH_REFLECTIONS;
 		if (old != nv) {
 			fVshFlags = nv;
 			f |= 0xdf;
@@ -3341,42 +3458,42 @@ int *gm_graph::write_vectors(int *dst)
 		if (!(fFlagsE & GM_ENABLE_COLOR_2X))
 			c = 0.502f;
 		*(float *)&tmp[2] = c;
-		dst = gmPutV4(dst, 1, 32, *(const vec4 *)tmp);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_OPTIONS, *(const vec4 *)tmp);
 	}
 	if (f & 0x40000)
-		dst = gmPutV4(dst, 1, 38, fAmbient);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_AMBIENT, fAmbient);
 	if (f & 0x80000)
-		dst = gmPutV4(dst, 1, 33, fColor);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_COLOR, fColor);
 	if (f & 0x100000)
-		dst = gmPutV4(dst, 1, 34, fDiffuse);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_DIFFUSE, fDiffuse);
 	unsigned spec = f & 0x200000;
 	if (spec) {
-		dst = gmPutV4(dst, 1, 35, fSpecular);
-		dst = gmPutV4(dst, 1, 39, *(const vec4 *)&fSpecularExtraA);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_SPECULAR, fSpecular);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_FACTORS, *(const vec4 *)&fSpecularExtraA);
 	}
 	if (f & 0x400000)
-		dst = gmPutV4(dst, 1, 37, fEmission);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_EMISSION, fEmission);
 	if (f & 0x800000) {
-		dst = gmPutV4(dst, 1, 36, fTexFactor);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_TEX_FACTOR, fTexFactor);
 		if (!spec)
-			dst = gmPutV4(dst, 1, 39, *(const vec4 *)&fSpecularExtraA);
+			dst = gmPutV4(dst, STATE_VECTOR, VU_FACTORS, *(const vec4 *)&fSpecularExtraA);
 	}
 	if (f & 0x1000000) {
 		for (int i = 0; i < fMorphCount; i += 4)
-			dst = gmPutV4(dst, 1, 50 + i, *(const vec4 *)&fMorphWeights[i]);
+			dst = gmPutV4(dst, STATE_VECTOR, VU_MORPH_WEIGHTS + i, *(const vec4 *)&fMorphWeights[i]);
 	}
 	if (f & 0x2000000) {
 		for (int i = 0; i < fBlendCount; i++)
-			dst = gmPutM4(dst, 2, 104 + i * 4, fBlendMatrices[i]);
+			dst = gmPutM4(dst, STATE_MATRIX, VU_BLEND_MATRICES + i * 4, fBlendMatrices[i]);
 	}
 	if (f & 0x4000000) {
-		dst = gmPutV4(dst, 1, 44, fParticleVec);
-		dst = gmPutV4(dst, 1, 45, fParticleCrop);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PARTICLE, fParticleVec);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PARTICLE_CROP, fParticleCrop);
 	}
 	if (f & 0x8000000)
-		dst = gmPutV4(dst, 1, 46, fPatchVec);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PATCH, fPatchVec);
 	if (f & 0x10000000)
-		dst = gmPutV4(dst, 1, 47, fPatchSubdiv);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PATCH_SUBDIV, fPatchSubdiv);
 	if (f & 0x20000000) {
 		float sx = fPatchClip.z;
 		if (sx != 0.0f)
@@ -3385,8 +3502,8 @@ int *gm_graph::write_vectors(int *dst)
 		if (sy != 0.0f)
 			sy = fPatchCrop.w / sy;
 		vec4 t(fPatchCrop.x - fPatchClip.x * sx, fPatchCrop.y - fPatchClip.y * sy, sx, sy);
-		dst = gmPutV4(dst, 1, 48, fPatchClip);
-		dst = gmPutV4(dst, 1, 49, t);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PATCH_CLIP, fPatchClip);
+		dst = gmPutV4(dst, STATE_VECTOR, VU_PATCH_TEXCOORD, t);
 	}
 	return dst;
 }
@@ -3404,22 +3521,22 @@ int *gm_graph::write_matrices(int *dst)
 	if (f & 0xf) {
 		if (f & 1) {
 			mat4_stack *e = &fMatrixStack[0];
-			dst = gmPutM4(dst, 2, 64, *gmTop(e));
+			dst = gmPutM4(dst, STATE_MATRIX, VU_MODEL, *gmTop(e));
 		}
 		if (f & 2) {
 			mat4_stack *e = &fMatrixStack[1];
 			const mat4 *m = gmTop(e);
-			dst = gmPutM4(dst, 2, 68, *m);
+			dst = gmPutM4(dst, STATE_MATRIX, VU_VIEW, *m);
 			float nx = -m->m3.x;
 			float ny = -m->m3.y;
 			float nz = -m->m3.z;
 			vec4 t(m->m0.x * nx + m->m0.y * ny + m->m0.z * nz, m->m1.x * nx + m->m1.y * ny + m->m1.z * nz,
 			    m->m2.x * nx + m->m2.y * ny + m->m2.z * nz, 1.0f);
-			dst = gmPutV4(dst, 1, 42, t);
+			dst = gmPutV4(dst, STATE_VECTOR, VU_EYE, t);
 		}
 		if (f & 4) {
 			mat4_stack *e = &fMatrixStack[2];
-			dst = gmPutM4(dst, 2, 72, *gmTop(e));
+			dst = gmPutM4(dst, STATE_MATRIX, VU_PROJECTION, *gmTop(e));
 		}
 		if (f & 8) {
 			mat4_stack *e = &fMatrixStack[3];
@@ -3436,25 +3553,25 @@ int *gm_graph::write_matrices(int *dst)
 			float m3z = m->m3.z;
 			vec4 a(m0x, m1y, m2z * -depthMax, ratio * fogFar);
 			vec4 b(m3x + fPixelOffXAdj, m3y + fPixelOffYAdj, m3z * -depthMax + depthMax, -ratio);
-			dst = gmPutV4(dst, 1, 40, a);
-			dst = gmPutV4(dst, 1, 41, b);
+			dst = gmPutV4(dst, STATE_VECTOR, VU_VIEWPORT_SCALE, a);
+			dst = gmPutV4(dst, STATE_VECTOR, VU_VIEWPORT_OFFSET, b);
 		}
 	}
 
 	if (f & 0xf0) {
-		int addr = 137;
+		int addr = VU_LAYERS + VU_LAYER_MATRIX;
 		for (int i = 0; i < 4; i++) {
 			if ((16 << i) & f) {
 				mat4_stack &me =
 				    *(mat4_stack *)((char *)this + i * 96 + 1056);  /* fMatrixStack[4 + i] */
-				dst = gmPutM4(dst, 2, addr, *gmTop(&me));
+				dst = gmPutM4(dst, STATE_MATRIX, addr, *gmTop(&me));
 			}
-			addr += 16;
+			addr += VU_LAYER_SIZE;
 		}
 	}
 
 	if (f & 0xf0000000) {
-		int addr = 192;
+		int addr = VU_LIGHTS;
 		for (int i = 0; i < 4; i++) {
 			if ((0x10000000u << i) & f) {
 				lp = &fLights[i];
@@ -3464,11 +3581,12 @@ int *gm_graph::write_matrices(int *dst)
 					on = lp->fType;
 					src = &lp->fColor;
 				}
-				/* the VU reads the two w words as int flags */
+				/* for the VU1: not directional, not a point light */
 				*(int *)&lp->fParams.m2.w = (on != 0);
 				*(int *)&lp->fParams.m3.w = ((on ^ 1) != 0);
-				dst = gmPutV4(dst, 1, 80 + i, *src);
-				dst = gmPutM4(dst, 2, addr, lp->fParams);
+				dst = gmPutV4(dst, STATE_VECTOR, VU_LIGHT_COLORS + i, *src);
+				dst = gmPutM4(dst, STATE_MATRIX, addr, lp->fParams);
+				/* NOTE: bug: skips no place for a light that is not sent, so the next one takes it */
 				addr += 4;
 				fLightDir[0][i] = -lp->fParams.m3.x;
 				fLightDir[1][i] = -lp->fParams.m3.y;
@@ -3476,11 +3594,11 @@ int *gm_graph::write_matrices(int *dst)
 				fLightDir[3][i] = 0;
 			}
 		}
-		dst = gmPutM4(dst, 2, 76, *(const mat4 *)fLightDir);
+		dst = gmPutM4(dst, STATE_MATRIX, VU_LIGHT_DIRECTIONS, *(const mat4 *)fLightDir);
 	}
 
 	if (f & 0xf000000f) {
-		dst[0] = 3;
+		dst[0] = STATE_COMPUTE;
 		dst += 4;
 	}
 	return dst;
@@ -3488,9 +3606,9 @@ int *gm_graph::write_matrices(int *dst)
 
 /* For each of the 4 layers fLayerActiveMask holds 8 bits, one
    per GS register to resend, spaced by 4 (hence the guard mask 0x11111111).
-   Each record is a gmPutV4 (cmd 1, VU address 128 + 16 * layer + k) of the
-   register qword, recomputed where needed (TEST/TEX1/TEX0/CLAMP/ALPHA/FOG),
-   copied for COLORGEN/TEXGEN and scaled for the crop. */
+   Each record is a quadword of the layer (VU_LAYER_*), recomputed where
+   needed (PRMODE/TEX1/TEX0/CLAMP/ALPHA/FOGCOL), copied for VU_LAYER_GEN and
+   scaled for the crop. */
 int *gm_graph::write_layers(int *dst)
 {
 	int mask = fLayerActiveMask;
@@ -3498,35 +3616,36 @@ int *gm_graph::write_layers(int *dst)
 		return dst;
 
 	if (mask & 0xf)
-		fTestBits = (fFlagsE >> 13) & 0xf8;
+		fPrmodeBits = (fFlagsE >> 13) & 0xf8;
 
 	gm_layer *l = fLayers;
 	vec4 tmp;
-	int addr = 128;
+	int addr = VU_LAYERS;
 	for (int i = 0; i < 4; i++) {
 		if (mask & 0x11111111) {
 			if (mask & 0x1) {
-				int e = fTestBits;
+				int e = fPrmodeBits;
 				if (!l->fTexId)
 					e &= ~0x10;
-				if (e != l->fRegTest[0]) {
-					l->fRegTest[0] = e;
+				if (e != l->fRegPrmode[0]) {
+					l->fRegPrmode[0] = e;
 					float c = 1.0f;
 					if (e & 0x10)
 						c = 0.502f;
-					*(float *)&l->fRegTest[1] = c;
-					dst = gmPutV4(dst, 1, addr + 1, *(const vec4 *)l->fRegTest);
+					*(float *)&l->fRegPrmode[1] = c;
+					dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_PRMODE,
+					    *(const vec4 *)l->fRegPrmode);
 				}
 			}
 			if (mask & 0x10) {
 				l->fRegTex0[1] = (l->fRegTex0[1] & ~0x1c) | (l->fTexFuncB << 2) | (l->fTexFuncA << 3);
-				dst = gmPutV4(dst, 1, addr + 2, *(const vec4 *)l->fRegTex0);
+				dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_TEX0, *(const vec4 *)l->fRegTex0);
 			}
 			if (mask & 0x100) {
 				*(long long *)l->fRegTex1 = (long long)l->fTexLodA | ((long long)l->fTexMaxLod << 2)
 				    | ((long long)l->fTexFilterA << 5) | ((long long)l->fTexFilterB << 6) | 512
 				    | ((long long)l->fTexLodB << 19) | ((long long)l->fTexLodC << 32);
-				dst = gmPutV4(dst, 1, addr + 3, *(const vec4 *)l->fRegTex1);
+				dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_TEX1, *(const vec4 *)l->fRegTex1);
 			}
 			if (mask & 0x1000) {
 				int wa = l->fTexWrapA;
@@ -3560,7 +3679,7 @@ int *gm_graph::write_layers(int *dst)
 					    | ((long long)minu << 4) | ((long long)maxu << 14) | ((long long)minv << 24)
 					    | ((long long)maxv << 34);
 				}
-				dst = gmPutV4(dst, 1, addr + 4, *(const vec4 *)l->fRegClamp);
+				dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_CLAMP, *(const vec4 *)l->fRegClamp);
 			}
 			if (mask & 0x10000) {
 				int b = l->fBlendSrc;
@@ -3572,7 +3691,7 @@ int *gm_graph::write_layers(int *dst)
 						v ^= ~(v >> 1) & 0x45;
 				}
 				l->fRegAlpha[0] = v;
-				dst = gmPutV4(dst, 1, addr + 5, *(const vec4 *)l->fRegAlpha);
+				dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_ALPHA, *(const vec4 *)l->fRegAlpha);
 			}
 			if (mask & 0x110000) {
 				int fog = 0;
@@ -3580,11 +3699,12 @@ int *gm_graph::write_layers(int *dst)
 					fog = fFogColorPacked;
 				if (fog != l->fRegFog[0]) {
 					l->fRegFog[0] = fog;
-					dst = gmPutV4(dst, 1, addr + 6, *(const vec4 *)l->fRegFog);
+					dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_FOGCOL,
+					    *(const vec4 *)l->fRegFog);
 				}
 			}
 			if (mask & 0x1000000)
-				dst = gmPutV4(dst, 1, addr + 7, *(const vec4 *)&l->fColorGenMode);
+				dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_GEN, *(const vec4 *)&l->fColorGenMode);
 			if (mask & 0x10000000) {
 				if (fFlagsE & GM_ENABLE_TEXTURE_FIT) {
 					float sx = l->fCropScaleX;
@@ -3593,24 +3713,24 @@ int *gm_graph::write_layers(int *dst)
 					tmp.y = l->fTexCrop.y * sy;
 					tmp.z = l->fTexCrop.z * sx;
 					tmp.w = l->fTexCrop.w * sy;
-					dst = gmPutV4(dst, 1, addr + 8, tmp);
+					dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_CROP, tmp);
 				} else {
-					dst = gmPutV4(dst, 1, addr + 8, l->fTexCrop);
+					dst = gmPutV4(dst, STATE_VECTOR, addr + VU_LAYER_CROP, l->fTexCrop);
 				}
 			}
 		}
 		mask >>= 1;
-		addr += 16;
+		addr += VU_LAYER_SIZE;
 		l++;
 	}
 	return dst;
 }
 
-static int gmLoadArchiveEntry(const char *path, const char *name, void **out, int *size)
+static int gmLoadSection(const char *path, const char *name, void **out, int *size)
 {
 	FILE *f;
-	gmArcHeader hdr;
-	gmArcEntry ent;
+	gmElfHeader hdr;
+	gmElfSection ent;
 	char *names = 0;
 	int i;
 
@@ -3686,10 +3806,9 @@ inline void gm_graph::flush_state()
 		flush_textures();
 		if (fFlagsB & 0x10000) {
 			int shaderArg = fVertexShaderId;
-			/* -2 and -3 are the two built-in vertex shaders loaded by Init. */
-			if (shaderArg == -2)
+			if (shaderArg == GM_VSH_PARTICLE)
 				shaderArg = fResHandle0;
-			else if (shaderArg == -3)
+			else if (shaderArg == GM_VSH_PATCH)
 				shaderArg = fResHandle1;
 			fPacket.put_list((int *)shaderArg);
 		}
