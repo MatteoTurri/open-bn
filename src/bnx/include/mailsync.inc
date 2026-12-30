@@ -1,138 +1,122 @@
-/*
- * Mailer requests that wait for the folder thread (mx_SyncFolder) and return its result.
- */
+// Requests to the folder thread of the mailer that wait for the result
 
-/* Deletes a mail; returns 0, ERR_NOSPACE, or 1 on another error or when the request could not start. */
+// Returns 0, ERR_NOSPACE or 1
 stock remove_message(folder, index)
 {
-    new ret;
-    SystemCommand(SYSCMD_BUSY, 1);
-    if (!mx_RemoveMsgStart(folder, index))
-    {
-        SystemCommand(SYSCMD_BUSY, 0);
-        return 1;
-    }
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(ret))
-        {
-            break;
-        }
-        sleep;
-    }
-    SystemCommand(SYSCMD_BUSY, 0);
-    return ret;
+	new ret;
+
+	SystemCommand(SYSCMD_BUSY, 1);
+	if(!mx_RemoveMsgStart(folder, index)) { // the thread is busy
+		SystemCommand(SYSCMD_BUSY, 0);
+		return 1;
+	}
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(ret)) { // done
+			break;
+		}
+		sleep;
+	}
+
+	SystemCommand(SYSCMD_BUSY, 0);
+	return ret;
 }
 
-/* Sorts folder; index, a mail before, becomes its index after. Returns 0, ERR_NOSPACE or 1, as remove_message. */
+// index follows its mail
 stock sort_messages(folder, key, order, &index)
 {
-    new ret;
-    SystemCommand(SYSCMD_BUSY, 1);
-    if (!mx_SortMsgStart(folder, key, order, index))
-    {
-        SystemCommand(SYSCMD_BUSY, 0);
-        return 1;
-    }
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(ret))
-        {
-            break;
-        }
-        sleep;
-    }
-    SystemCommand(SYSCMD_BUSY, 0);
-    return ret;
+	new ret;
+
+	SystemCommand(SYSCMD_BUSY, 1);
+	if(!mx_SortMsgStart(folder, key, order, index)) {
+		SystemCommand(SYSCMD_BUSY, 0);
+		return 1;
+	}
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(ret)) { // done
+			break;
+		}
+		sleep;
+	}
+
+	SystemCommand(SYSCMD_BUSY, 0);
+	return ret;
 }
 
-/* Has the list of folder read, if it is not in memory; returns the result of the folder thread. */
+// Reads the list of folder, if it is not in memory yet
 stock update_message_list(folder)
 {
-    new ret;
-    SystemCommand(SYSCMD_BUSY, 1);
-    mx_UpdateListStart(folder);
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(ret))
-        {
-            break;
-        }
-        sleep;
-    }
-    SystemCommand(SYSCMD_BUSY, 0);
-    return ret;
+	new ret;
+
+	SystemCommand(SYSCMD_BUSY, 1);
+	mx_UpdateListStart(folder);
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(ret)) { // done
+			break;
+		}
+		sleep;
+	}
+
+	SystemCommand(SYSCMD_BUSY, 0);
+	return ret;
 }
 
-/*
- * Saves a mail to folder (mode: the WRITE_* mode; src_folder, src_index: the mail replied to or forwarded); returns
- * the index of the new mail, -1 if it was not saved. A failed save sets error to its errno (ERR_NOSPACE).
- */
+// Returns the index of the new mail, or -1 with the errno in error
 stock save_message(folder, index, to[], cc[], bcc[], subject[], body[], mode, src_folder, src_index, &error)
 {
-    new new_index;
-    SystemCommand(SYSCMD_BUSY, 1);
-    if (!mx_SetMsgStart(folder, index, to, cc, bcc, subject, body, mode, src_folder, src_index, error))
-    {
-        SystemCommand(SYSCMD_BUSY, 0);
-        return -1;
-    }
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(new_index))
-        {
-            break;
-        }
-        sleep;
-    }
-    SystemCommand(SYSCMD_BUSY, 0);
-    return new_index;
+	new new_index;
+
+	SystemCommand(SYSCMD_BUSY, 1);
+	if(!mx_SetMsgStart(folder, index, to, cc, bcc, subject, body, mode, src_folder, src_index, error)) {
+		SystemCommand(SYSCMD_BUSY, 0);
+		return -1; // the thread is busy
+	}
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(new_index)) {
+			break;
+		}
+		sleep;
+	}
+
+	SystemCommand(SYSCMD_BUSY, 0);
+	return new_index;
 }
 
-/* Reads the body of a mail; returns 0, 1 if it was cut to maxlen bytes, -1 if it could not be read. */
+// Returns 1 if the text was cut, -1 on an error
 stock read_message_body(folder, index, body[], maxlen)
 {
-    new ret;
-    if (!mx_GetMsgBodyStart(folder, index, body, maxlen))
-    {
-        return -1;
-    }
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(ret))
-        {
-            break;
-        }
-        sleep;
-    }
-    return ret;
+	new ret;
+
+	if(!mx_GetMsgBodyStart(folder, index, body, maxlen)) { // the thread is busy
+		return -1;
+	}
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(ret)) {
+			break;
+		}
+		sleep;
+	}
+	return ret;
 }
 
-/*
- * The same with each line prefixed by quote_mark, between head and tail (without a quote_mark: head, the body, a
- * newline, tail); folder -1 takes the text of mx_SetMsgBody.
- */
+// Puts quote_mark before each line, and the text between head and tail
 stock read_quoted_body(folder, index, body[], maxlen, quote_mark[], head[], tail[])
 {
-    new ret;
-    if (!mx_GetMsgBodyStart(folder, index, body, maxlen, quote_mark, head, tail))
-    {
-        return -1;
-    }
-    sleep;
-    for (; ; )
-    {
-        if (mx_SyncFolder(ret))
-        {
-            break;
-        }
-        sleep;
-    }
-    return ret;
-}
+	new ret;
 
+	if(!mx_GetMsgBodyStart(folder, index, body, maxlen, quote_mark, head, tail)) {
+		return -1;
+	}
+	sleep;
+	for(;;) {
+		if(mx_SyncFolder(ret)) {
+			break;
+		}
+		sleep;
+	}
+	return ret;
+}

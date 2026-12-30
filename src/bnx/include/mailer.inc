@@ -1,26 +1,20 @@
-/*
- * The natives of the mailer library (/opt0/bn/modules/mailer.so), in the order of its FuncTable: the mailboxes,
- * the messages, the address book and the preferences of the mailer. They are all variadic; the comments give the
- * arguments they read. A mail is named by its folder and its index, the line in the sorted list of the folder. A
- * *Start native hands a request to the folder thread and returns 1, or 0 if the thread is busy or an argument is
- * missing; mx_SyncFolder gives the result. A *Block one does it at once and returns the result.
- */
+// The natives of mailer.so, all variadic; a mail is its folder and its line in the list
 
-/* The mail folders. */
+// The mail folders
 const FOLDER_INBOX = 0;
-const FOLDER_OUTBOX = 1; /* sent mail */
+const FOLDER_OUTBOX = 1;
 const FOLDER_DRAFT = 2;
-const FOLDER_QUEUE = 3;  /* mail waiting to be sent */
+const FOLDER_QUEUE = 3; // waiting to be sent
 
-/* States of mx_SetMsgStatus. */
+// States of mx_SetMsgStatus
 const MSG_READ = 0;
 const MSG_UNREAD = 1;
 const MSG_LOCK = 2;
 const MSG_UNLOCK = 3;
 
-/* Sort keys and orders of mx_GetMsgOrder and mx_SortMsgStart. */
-const SORT_KEY_UNSORTED = 0; /* the folder as it was read */
-const SORT_KEY_NUMBER = 1;   /* the order the mails arrived in, shown as no sort */
+// Sort keys and orders
+const SORT_KEY_UNSORTED = 0;
+const SORT_KEY_NUMBER = 1; // the order of arrival, shown as no sort
 const SORT_KEY_SIZE = 2;
 const SORT_KEY_DATE = 3;
 const SORT_KEY_FROM = 4;
@@ -29,214 +23,138 @@ const SORT_KEY_TO = 11;
 const SORT_ASCEND = 0;
 const SORT_DESCEND = 1;
 
-/* Errors of the folder updates and of the transfers: the errno of the library, and two of the scripts' own. */
-const ERR_NOSPACE = 28; /* ENOSPC: the disk is full */
-const ERR_NOCONN = 29;  /* the network is down */
-const ERR_NODATA = 30;  /* the basic settings of the account are incomplete (mx_IsReadySend, mx_IsReadyRecv) */
+// Errors of the folders and of the transfers
+const ERR_NOSPACE = 28;
+const ERR_NOCONN = 29;
+const ERR_NODATA = 30;
 
-/* The errors of a receiving besides ERR_NOSPACE: some of those of the POP3 client of the library (Sylpheed's). */
-const PS_SOCKET = 2;   /* socket I/O */
-const PS_AUTHFAIL = 3; /* the server refused the user or the password */
-const PS_PROTOCOL = 4; /* the server answered with an error */
-const PS_IOERR = 6;    /* file I/O */
-const PS_LOCKBUSY = 9; /* the mailbox is locked */
+// Errors of the POP3 client
+const PS_SOCKET = 2;
+const PS_AUTHFAIL = 3;
+const PS_PROTOCOL = 4;
+const PS_IOERR = 6;
+const PS_LOCKBUSY = 9;
 
-/* The screens of the mailer, as bits of the history that main keeps and passes to the pages ("hist"): the ones
- * opened on the way from the list. */
+// The screens of the mailer; mailopt gets one as "hist"
 enum
 {
-    SCREEN_LIST = 1,
-    SCREEN_WRITE,
-    SCREEN_READ,
-    SCREEN_INFO,
-    SCREEN_ADDR,
-    SCREEN_ADDR_PICK, /* the address book, to pick an address for the mail being written */
-    SCREEN_ADDR_EDIT,
-    SCREEN_SET,
-    SCREEN_SET_EDIT,
-    SCREEN_SET_PART,
-    SCREEN_SORT,
-    SCREEN_SORT_EDIT,
-    SCREEN_REFRESH,
+	SCREEN_LIST = 1,
+	SCREEN_WRITE,
+	SCREEN_READ,
+	SCREEN_INFO,
+	SCREEN_ADDR,
+	SCREEN_ADDR_PICK,
+	SCREEN_ADDR_EDIT,
+	SCREEN_SET,
+	SCREEN_SET_EDIT,
+	SCREEN_SET_PART,
+	SCREEN_SORT,
+	SCREEN_SORT_EDIT,
+	SCREEN_REFRESH,
 };
 
-/* How the write page starts (its "send" argument; "old" is the mode it was first opened in). */
+// How the write page starts, its argument "send"
 enum
 {
-    WRITE_NEW,
-    WRITE_REPLY,
-    WRITE_FORWARD,
-    WRITE_ADD_ADDR,  /* back from the address book with an address for the recipients */
-    WRITE_REWRITE,   /* the selected mail, edited again */
-    WRITE_FROM_ARGS, /* the to, subject and body arguments of main */
-    WRITE_RETURN,    /* back from the address book without an address */
+	WRITE_NEW,
+	WRITE_REPLY,
+	WRITE_FORWARD,
+	WRITE_ADD_ADDR,
+	WRITE_REWRITE,
+	WRITE_FROM_ARGS, // the to, subject and body of main
+	WRITE_RETURN,
 };
 
-/* Modes of the address book (the "mode" argument of mailaddr). */
+// Modes of the address book
 const ADDR_MODE_BOOK = 0;
-const ADDR_MODE_PICK = 1; /* picks an address for the mail being written */
+const ADDR_MODE_PICK = 1;
 
-/* States of a transfer (mx_SyncSend, mx_SyncRecv). */
+// States of a transfer
 const SYNC_DONE = 0;
 const SYNC_CONNECT = 1;
-const SYNC_TRANSFER = 2; /* the mails are being sent or received */
+const SYNC_TRANSFER = 2;
 const SYNC_CLOSE = 3;
 
-/* Bits of the result of reading the settings (the config argument of mx_GetInitResult). */
-const INIT_BADPASS_RECV = 0x01; /* the password of the account cannot be decoded */
-const INIT_BADPASS_SMTP = 0x02; /* the password of the SMTP server cannot be decoded */
-const INIT_NOACCOUNT = 0x04;    /* the account cannot be read */
+// Bits of config of mx_GetInitResult
+const INIT_BADPASS_RECV = 0x01; // the password cannot be decoded
+const INIT_BADPASS_SMTP = 0x02;
+const INIT_NOACCOUNT = 0x04;
 
-/* The select of the yes/no dialog (maildlgyesno): the button selected first, then the answer. */
+// The select of maildlgyesno
 const ANSWER_YES = 0;
 const ANSWER_NO = 1;
-const ANSWER_CANCEL = -1; /* closed with the cross button */
+const ANSWER_CANCEL = -1;
 
-/* Modes of the address editor (the "mode" argument of mailaedit). */
+// Modes of the address editor
 const AEDIT_CHANGE = 0;
 const AEDIT_NEW = 1;
-const AEDIT_OVERWRITE = 2; /* the new address is already in the book: the entry is replaced */
+const AEDIT_OVERWRITE = 2;
 
-/* Results of "ACHK" in the address editor. */
+// Results of "ACHK" in the address editor
 const AEDIT_CHECK_OK = 0;
-const AEDIT_CHECK_EMPTY = 1;  /* a new entry without name and address: nothing to save */
+const AEDIT_CHECK_EMPTY = 1;
 const AEDIT_CHECK_NOADDR = 2;
-const AEDIT_CHECK_EXISTS = 3; /* the address is already in the book */
+const AEDIT_CHECK_EXISTS = 3;
 
-/* Values of the preference SIG_TYPE: what the signature of a new mail holds. */
+// SIG_TYPE, the signature of a new mail
 const SIGNATURE_NONE = 0;
 const SIGNATURE_ADDR = 1;
-const SIGNATURE_NAME_ADDR = 2; /* the name and the address */
-const SIGNATURE_TEXT = 3;      /* the preference SIG_TEXT */
+const SIGNATURE_NAME_ADDR = 2;
+const SIGNATURE_TEXT = 3;
 
-/* The lists of mail and of addresses: the lines shown at once, and the scroll in progress. */
 const LIST_LINES = 7;
 enum
 {
-    SCROLL_NONE,
-    SCROLL_DOWN, /* a line added at the bottom: the top ones go when it ends */
-    SCROLL_UP,
+	SCROLL_NONE,
+	SCROLL_DOWN,
+	SCROLL_UP,
 };
 
 #pragma library "mailer"
-/* Does nothing; returns 1. */
-native mlModuleCall(...);
-/* Creates the mail folders on the disk and starts the library and its threads, the first time. */
-native mx_Init(...);
-/* (index, text[], maxlen): the address book entry index as "name <address>"; maxlen does not limit the text. */
-native mx_GetAddr2(...);
-/* (index, name[], maxlen) */
-native mx_GetAddrName(...);
-/* (index, addr[], maxlen); these three return 1, or 0 if an argument is missing. */
-native mx_GetAddrAddr(...);
-/* (skip, addr[]): the entry other than skip with address addr, -1 if none, -2 if the book cannot be read. */
-native mx_CheckAddr(...);
-/*
- * (index, text[]): stores "name <address>" in entry index, -1 for a new entry. Returns 0, 1 if an argument is
- * missing, 2 if text is too long; 0 also if the entry could not be written.
- */
-native mx_SetAddr(...);
-/*
- * (index, name[], addr[]): the same with the name and the address apart. Returns 1, also if the entry could not be
- * written, 0 if an argument is missing.
- */
-native mx_SetAddr2(...);
-/* (index) */
+native mlModuleCall(...); // does nothing
+native mx_Init(...); // works the first time only
+native mx_GetAddr2(...); // index, text[], maxlen (not applied): "name <address>"
+native mx_GetAddrName(...); // index, name[], maxlen
+native mx_GetAddrAddr(...); // index, addr[], maxlen
+native mx_CheckAddr(...); // skip, addr[]: another entry with addr, or -1
+native mx_SetAddr(...); // index (-1: a new entry), text[]; 0 even if it is not written
+native mx_SetAddr2(...); // index, name[], addr[]; 1 even if it is not written
 native mx_RemoveAddr(...);
 native mx_CountAddr(...);
-/* (text[]): the text that the mx_GetMsgBody and mx_GetMsgQBody natives read with folder or index -1. */
-native mx_SetMsgBody(...);
-/* (folder, index, body[], maxlen): mx_GetMsgBodyStart without quoting, done at once. */
-native mx_GetMsgBodyBlock(...);
-/* (folder, index, body[], maxlen, quote_mark[], head[], tail[]): mx_GetMsgBodyStart done at once. */
-native mx_GetMsgQBodyBlock(...);
-/*
- * (folder, index, body[], maxlen, quote_mark[] = "", head[] = "", tail[] = ""): starts reading the body:
- * each line prefixed by quote_mark, between head and tail. The result is 0, 1 if cut to maxlen bytes, -1 on error.
- */
-native mx_GetMsgBodyStart(...);
-/* (the arguments of mx_SetMsgStart): the save done at once; the source mail is read in every mode. */
-native mx_SetMsgBlock(...);
-/*
- * (folder, index, to[], cc[], bcc[], subject[], body[], mode, src_folder, src_index, &error): starts saving a
- * mail (index is not used); mode is the WRITE_* mode, src_folder and src_index the mail replied to or
- * forwarded, not read in WRITE_NEW and WRITE_REWRITE. The result is the line of the new mail, -1 if not saved,
- * and error gets the errno of a failure.
- */
-native mx_SetMsgStart(...);
-/* (folder, &count) */
-native mx_CountMsg(...);
-/* (folder, &count) */
+native mx_SetMsgBody(...); // text[], for the bodies read with index -1
+native mx_GetMsgBodyBlock(...); // folder, index, body[], maxlen
+native mx_GetMsgQBodyBlock(...); // as mx_GetMsgBodyStart
+native mx_GetMsgBodyStart(...); // folder, index, body[], maxlen, quote_mark[] = "", head[] = "", tail[] = ""
+native mx_SetMsgBlock(...); // as mx_SetMsgStart
+native mx_SetMsgStart(...); // folder, index, to[], cc[], bcc[], subject[], body[], mode, src_folder, src_index, &error
+native mx_CountMsg(...); // folder, &count, as the next
 native mx_CountUnread(...);
-/* (folder, index): mx_RemoveMsgStart done at once; returns 0, ERR_NOSPACE or 1 on another error. */
-native mx_RemoveMsgBlock(...);
-/* (folder, index): starts deleting a mail; the result is that of mx_RemoveMsgBlock. */
+native mx_RemoveMsgBlock(...); // folder, index, as the next
 native mx_RemoveMsgStart(...);
-/*
- * (line = -1): starts sending the mail at line of the queue, or the whole queue if there is none. Returns 1, 0 if a
- * sending is in progress or on error.
- */
-native mx_RefreshSend(...);
-/* Starts receiving the mail; returns 1, 0 if a receiving is in progress or on error. */
+native mx_RefreshSend(...); // line = -1: the whole queue
 native mx_RefreshRecv(...);
-/*
- * The preferences by name: mx_GetPref(name[], &value), mx_GetPrefStr(name[], text[], maxlen),
- * mx_SetPref(name[], value), mx_SetPrefStr(name[], text[]). They return 1, 0 on error; for an unknown name only
- * mx_SetPref returns 0.
- */
-native mx_GetPref(...);
-native mx_GetPrefStr(...);
-native mx_SetPref(...);
-native mx_SetPrefStr(...);
-/*
- * Sets the preferences of the servers to their defaults: the protocol, the mail left on the server, the ports, POP
- * before SMTP and the SMTP authentication with its user and password. The other ones do not change.
- */
-native mx_DefaultPref(...);
-/*
- * (&count, &mail_total, &done, &total, &left): the mails received so far, the mails on the server, the bytes done
- * (received or skipped) of total, the mails left on the server over the size limit. The totals are -1 until they are
- * known. Returns the SYNC_* state.
- */
-native mx_SyncRecv(...);
-/* 0, ERR_NOSPACE or the PS_* error of the last receiving, PS_IOERR if it was stopped in the middle of a mail. */
-native mx_SyncRecvError(...);
-/*
- * (&count, &mail_total, &done, &total, &last_no): as mx_SyncRecv; last_no is the number of the last mail in the sent
- * mail, or in the queue of the one that failed.
- */
-native mx_SyncSend(...);
-/* 0, ERR_NOSPACE, -1, -2 if it was stopped, or the PS_* error of the POP3 login before the last sending. */
-native mx_SyncSendError(...);
-/* (folder, index, status): status is a MSG_* state; returns 1, 0 on error. */
-native mx_SetMsgStatus(...);
-/* (folder, key, order, &index): mx_SortMsgStart done at once; returns 0, ERR_NOSPACE or 1 on another error. */
-native mx_SortMsgBlock(...);
-/*
- * (folder, key, order, &index): starts sorting folder, a SORT_KEY_* key; index, a mail before, becomes its
- * index after. The result is that of mx_SortMsgBlock.
- */
-native mx_SortMsgStart(...);
-/* (folder, &key, &order) */
-native mx_GetMsgOrder(...);
-/* Saves the preferences and, if the account or the check of new mail changed, restarts the check. */
-native mx_Restart(...);
-/* 0 when the account can send, 1 when it is not set up, 2 when a basic setting is missing. */
-native mx_IsReadySend(...);
-/* 0 when the account can receive, 1 when it is not set up, 2 when a basic setting is missing. */
+native mx_GetPref(...); // name[], &value
+native mx_GetPrefStr(...); // name[], text[], maxlen
+native mx_SetPref(...); // name[], value
+native mx_SetPrefStr(...); // name[], text[]
+native mx_DefaultPref(...); // for the servers only
+native mx_SyncRecv(...); // &count, &mail_total, &done, &total, &left; totals -1 at first; returns SYNC_*
+native mx_SyncRecvError(...); // 0, ERR_NOSPACE or PS_*; PS_IOERR if stopped in a mail
+native mx_SyncSend(...); // the same, with &last_no for &left
+native mx_SyncSendError(...); // 0, -1, -2 if stopped, ERR_NOSPACE or PS_*
+native mx_SetMsgStatus(...); // folder, index, MSG_*
+native mx_SortMsgBlock(...); // as mx_SortMsgStart
+native mx_SortMsgStart(...); // folder, key, order, &index
+native mx_GetMsgOrder(...); // folder, &key, &order
+native mx_Restart(...); // saves the preferences and restarts the check of new mail
+native mx_IsReadySend(...); // 0 yes, 1 not set up, 2 a setting is missing; as the next
 native mx_IsReadyRecv(...);
-/* Stops the sending; returns 1, 0 if it has gone through to the end or has already been stopped. */
 native mx_SendCancel(...);
-/* Stops the receiving; returns 1, 0 if it has gone through to the end or has already been stopped. */
 native mx_RecvCancel(...);
-/*
- * (folder, index, text[], maxlen, flags = 0), and To, Cc, Bcc: flags 1 unfolds the header, 2 puts one
- * address per line. Returns 1 if cut to maxlen bytes, 0, -1 on error; so do the Addr, Name, XMailer, Subject and
- * ReplyTo natives.
- */
-native mx_GetMsgFrom(...);
-/* (folder, index, text[], maxlen): the address alone; the Name natives give the name alone. */
-native mx_GetMsgFromAddr(...);
+
+// The text natives return 1 if it was cut, 0 if not, -1 on an error
+native mx_GetMsgFrom(...); // folder, index, text[], maxlen, flags = 0
+native mx_GetMsgFromAddr(...); // folder, index, text[], maxlen
 native mx_GetMsgFromName(...);
 native mx_GetMsgTo(...);
 native mx_GetMsgToAddr(...);
@@ -247,46 +165,25 @@ native mx_GetMsgCcName(...);
 native mx_GetMsgBcc(...);
 native mx_GetMsgBccAddr(...);
 native mx_GetMsgBccName(...);
-/* (folder, index, text[], maxlen) */
 native mx_GetMsgXMailer(...);
-/* (folder, index, text[], maxlen, strip = 0): strip 1 removes a leading "Re:", 2 "Fw:" or "Fwd:". */
-native mx_GetMsgSubject(...);
-/*
- * (folder, index, text[], maxlen, format[] = ""): the Date header, or the date written with format. Returns 1, 0 on
- * error; so do the two below, mx_GetMsgUnread and mx_GetMsgLock.
- */
-native mx_GetMsgDate(...);
-/* (folder, index, text[], maxlen): the date in the date format of the system; YMDHM adds the time. */
+native mx_GetMsgSubject(...); // strip = 0: 1 takes off "Re:", 2 "Fw:" or "Fwd:"
+
+// The date and the flags return 1, or 0 on an error
+native mx_GetMsgDate(...); // format[] = "", as in strftime
 native mx_GetMsgDateYMD(...);
 native mx_GetMsgDateYMDHM(...);
-/* (folder, index, text[], maxlen): the flag as the text "0" or "1"; so does mx_GetMsgLock. */
-native mx_GetMsgUnread(...);
+native mx_GetMsgUnread(...); // "0" or "1", as the next
 native mx_GetMsgLock(...);
-/* (folder, index): returns the size in bytes, -1 on error. */
 native mx_GetMsgSize(...);
-/* (folder, index, text[], maxlen, no_from = 0, flags = 0): Reply-To, or From unless no_from. */
-native mx_GetMsgReplyTo(...);
-/* (folder, index): 1 for a multipart mail, -1 on error. */
+native mx_GetMsgReplyTo(...); // no_from = 0: From if there is no Reply-To
 native mx_IsMultiPart(...);
-/* The free space of the partition in KB, less the 128 MB kept free and 384 KB: negative if none, -1 if unknown. */
-native mx_GetFree(...);
-/*
- * (&failed, &config): config has the INIT_* bits of reading the settings, failed is 0. Returns 1, or 0 with nothing
- * set if mx_Init did not work.
- */
-native mx_GetInitResult(...);
-/* Returns whether the network is up. */
+native mx_GetFree(...); // in KB, below 0 if there is no room
+native mx_GetInitResult(...); // &failed, &config: INIT_*; 0 if mx_Init did not work
 native mx_GetNetworkUp(...);
-/* (folder, index): 0 when the address of the account is in To, 1 in Cc, 2 in neither, -1 on error. */
-native mx_CheckToCcBcc(...);
-/* (text[], length): if text is longer, cuts it after length characters and appends "...". */
-native mx_TrimString(...);
-/* (folder, line): the number of the mail at line of the list, -1 if none. */
-native mx_Line2MsgNum(...);
-/* (folder, msg_no): the line of mail msg_no, -1 if none. */
-native mx_MsgNum2Line(...);
-/* (folder): starts reading the list of folder, if it is not in memory yet. */
-native mx_UpdateListStart(...);
-/* (&result): returns 1 when the request of a *Start native has ended, with its result, 0 before. */
-native mx_SyncFolder(...);
+native mx_CheckToCcBcc(...); // the account is in 0 To, 1 Cc, 2 neither
+native mx_TrimString(...); // text[], length: ends with "..." if cut
+native mx_Line2MsgNum(...); // folder, line; -1 if none
+native mx_MsgNum2Line(...); // folder, msg_no; -1 if none
+native mx_UpdateListStart(...); // folder, if it is not in memory yet
+native mx_SyncFolder(...); // &result of a *Start native; returns 1 when it has ended
 #pragma library

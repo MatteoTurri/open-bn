@@ -8,5 +8,5 @@ insert_final_newline = true
 
 # the scripts (docs/scripts.md)
 [src/bnx/**.{sma,inc}]
-indent_style = space
-indent_size = 4
+indent_style = tab
+tab_width = 4

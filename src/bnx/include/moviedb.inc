@@ -1,24 +1,22 @@
-/*
- * The albums of the movie pages and the values and the columns of the movie database (the sce_movie table).
- */
+// The albums of the movie pages and the database of the movies, sce_movie
 
-/* Albums (the album mode of the pages), in the order of the radio buttons. */
-const ALBUM_COLLECTION = 0; /* the albums of the hard disk, rows of the movie database */
-const ALBUM_DISC = 1;       /* the DVD video in the drive */
+// Albums, in the order of the radio buttons
+const ALBUM_COLLECTION = 0; // the albums of the hard disk
+const ALBUM_DISC = 1;
 const ALBUM_FAVORITE = 2;
 
-/* Values of the content_attr column. */
-const ATTR_MOVIE = 0;       /* a movie of an album */
-const ATTR_FAV_MOVIE = 1;   /* a movie of a favorite album */
-const ATTR_ALBUM = 128;     /* an album: a folder of movies */
+// Values of content_attr
+const ATTR_MOVIE = 0;
+const ATTR_FAV_MOVIE = 1;  // in a favorite album
+const ATTR_ALBUM = 128;    // a folder of movies
 const ATTR_FAV_ALBUM = 129;
-const ATTR_SETTINGS = 256;  /* the row that keeps the sort order, in content_type */
+const ATTR_SETTINGS = 256; // the row with the sort order
 
-/* Values of the content_type column of a movie. */
-const CONTENT_REAL = 259; /* RealMedia, played by the RealPlayer */
-const CONTENT_PSS = 260;  /* a .pss or .psm movie */
+// Values of content_type
+const CONTENT_REAL = 259; // RealMedia
+const CONTENT_PSS = 260;  // .pss or .psm
 
-/* The fields of datGetData for a row of sce_movie (select *: the column number plus one). */
+// Fields of a row of sce_movie
 const COL_TITLE = 1;
 const COL_ALBUM_NAME = 2;
 const COL_CREATE_DATE = 3;
@@ -28,14 +26,13 @@ const COL_CONTENT_TYPE = 6;
 const COL_CONTENT_SUBTYPE = 7;
 const COL_CONTENT_ATTR = 8;
 
-/* The most albums of a kind, and the most movies of an album. */
-const MAX_ITEMS = 999;
+const MAX_ITEMS = 999; // albums of a kind, and movies of an album
 
-/* The errors of add_album. */
+// Errors of add_album
 const ADD_ALBUM_FAILED = -1;
-const ADD_ALBUM_NO_NAME = -2; /* the name given on the software keyboard is empty */
-const ADD_ALBUM_FULL = -3;    /* there are MAX_ITEMS albums already */
+const ADD_ALBUM_NO_NAME = -2;
+const ADD_ALBUM_FULL = -3;
 
-/* The sort orders of the albums, kept in the content_type of the ATTR_SETTINGS row; the items of optmenu_sort. */
-const SORT_NEWEST = 0; /* by create_date, newest first */
+// Sort orders, kept in the content_type of ATTR_SETTINGS
+const SORT_NEWEST = 0; // by create_date
 const SORT_OLDEST = 1;
