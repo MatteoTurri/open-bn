@@ -63,9 +63,9 @@ int changeUTF8toUCS4(const unsigned char *src, unsigned *out)
 
 static const long TAG_JBOH = 0x4A424F48;
 
-/* skbStart(objId, x, y, w, h, maxlen, &outLen, packed): opens the software
-   keyboard and puts the script to sleep (AMX_ERR_SLEEP) until skbSync reports
-   the end of the session. */
+/* skbStart(objId, keyboard, inputMode, flags, lengthUnit, maxLength, chars, allowOnly): opens the software
+   keyboard (TextIM::Open) and puts the script to sleep (AMX_ERR_SLEEP) until skbSync reports the end of the
+   session. */
 static cell AMX_NATIVE_CALL n_skbStart(AMX *amx, cell *params)
 {
 	Object *obj;
@@ -97,9 +97,9 @@ static cell AMX_NATIVE_CALL n_skbStart(AMX *amx, cell *params)
 	return -1;
 }
 
-/* skbStartEx(objId, x, y, w, h, maxlen, text, packed, modes): like skbStart,
-   with an initial text (converted to UCS4) and a string of digits, each one a
-   keyboard mode (up to 15). */
+/* skbStartEx(objId, keyboard, inputMode, flags, lengthUnit, maxLength, chars, allowOnly, keys): like skbStart,
+   with chars in UTF-8 (converted to UCS4) and a string of digits, each one the SKB_CODE_* of a key to disable
+   (up to 15). */
 static cell AMX_NATIVE_CALL n_skbStartEx(AMX *amx, cell *params)
 {
 	string text = CellToString(amx, params[7]);

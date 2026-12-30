@@ -71,7 +71,7 @@ static uid_t s_suid;
 
 /* The TM thread and its state. */
 static pthread_t s_tmThread;
-static int s_tmProgress;       /* result of the last run */
+static int s_tmResult;         /* result of the last run */
 static int s_tmMode;           /* 0 = download the package, nonzero = fetch the update info */
 static int s_tmRunning;        /* nonzero while the thread runs */
 static int s_tmDone;           /* the update info changed */
@@ -558,7 +558,7 @@ static int MakeTmDir(char *out, const char *suffix, const char *path)
 
 /*
  * Body of the TM thread: as root, fetches the update info (s_tmMode != 0) or
- * downloads the package to its file; the result goes to s_tmProgress.
+ * downloads the package to its file; the result goes to s_tmResult.
  */
 static void *TmThread(void *arg)
 {
@@ -573,7 +573,7 @@ static void *TmThread(void *arg)
 		r = DownloadToFile(s_tmPkgFile.c_str(), s_tmPkgUrl.c_str(), s_conf.user.c_str(),
 		    s_conf.password.c_str());
 	}
-	s_tmProgress = r;
+	s_tmResult = r;
 	RestoreUid();
 	s_tmRunning = 0;
 	return 0;
@@ -638,7 +638,7 @@ static cell AMX_NATIVE_CALL n_sysUpdateTMSync(AMX *amx, cell *params)
 		if (r != 0)
 			*cptr = 0;
 		else
-			*cptr = s_tmProgress;
+			*cptr = s_tmResult;
 	}
 	return r;
 }

@@ -109,14 +109,14 @@ public:
 	/* 0x10 */ Buffer buf;
 	/* 0x14 */ int postForm;  /* send buf as a form (loader flag 8) */
 	/* 0x18 */ int postEscaped;  /* send buf URL-escaped as a form, version 100 (loader flag 16) */
-	/* 0x1C */ int timeout;  /* option 100 (default 500), clamped to [0, 1000] */
+	/* 0x1C */ int fadeoutTime;  /* option 100 (default 500), clamped to [0, 1000] */
 	/* 0x20 */ bool opt200;  /* option 200: load into the node list instead of a window (4 bytes) */
-	/* 0x24 */ int flags;  /* bit 0 = option 10100: window hidden */
+	/* 0x24 */ int flags;  /* bit 0 = option 10100: background hidden */
 	/* 0x28 */ int info;  /* node list index, returned by xmlLoadGetInfo(100) */
 	/* 0x2C */ vector<TrapErrorRange> traps;
 
 	XmlLoadData()
-	        : thread(0), state(0), error(200), mode(0), postForm(0), postEscaped(0), timeout(500), opt200(0),
+	        : thread(0), state(0), error(200), mode(0), postForm(0), postEscaped(0), fadeoutTime(500), opt200(0),
 	          flags(0), info(0)
 	{
 		++instance_count;
@@ -262,7 +262,7 @@ static void XmlLoadDone(void *userdata, int status, SceneWindow::CreateArg *arg)
 }
 
 /*
- * xmlLoadStart(url, post, arg, mode): applies the replace words and the
+ * xmlLoadStart(url, name, arg, mode): applies the replace words and the
  * window path to `url`, recycles or creates the load state and starts a
  * thXmlLoader with XmlLoadDone as completion callback.
  */
@@ -270,7 +270,7 @@ static cell AMX_NATIVE_CALL n_xmlLoadStart(AMX *amx, cell *params)
 {
 	SceneWindow *w = GetSceneWindow(amx);
 	string url = CellToString(amx, params[1]);
-	string post = CellToString(amx, params[2]);
+	string name = CellToString(amx, params[2]);
 	string arg = CellToString(amx, params[3]);
 	XmlLoadData *d;
 	thXmlLoader *ld;
@@ -302,13 +302,13 @@ static cell AMX_NATIVE_CALL n_xmlLoadStart(AMX *amx, cell *params)
 		d->mode = SceneWindow::MODE_BG;
 		break;
 	}
-	ld = new thXmlLoader(url, post, arg, d->mode,
+	ld = new thXmlLoader(url, name, arg, d->mode,
 	    d->opt200 ? THXML_DOCUMENT_ONLY
 	              : (d->postForm != 0 ? THXML_POST_FORM : (d->postEscaped != 0 ? THXML_POST_ESCAPED : 0)),
 	    amx, XmlLoadDone, d->buf);
 	d->thread = ld;
 	ld->m_clientPsmlVersion = w->psml_version;
-	((thXmlLoader *)d->thread)->m_fadeoutTime = d->timeout;
+	((thXmlLoader *)d->thread)->m_fadeoutTime = d->fadeoutTime;
 	d->thread->addThreadIdleList(2, 1);
 	return 0;
 }
@@ -380,8 +380,8 @@ static cell AMX_NATIVE_CALL n_xmlLoadSetPost(AMX *amx, cell *params)
 }
 
 /*
- * xmlLoadSetOptionI(option, value): 100 = timeout, clamped to [0, 1000];
- * 200 = load into the node list; 10100 = hide the window (local windows only).
+ * xmlLoadSetOptionI(option, value): 100 = fade-out time, clamped to [0, 1000];
+ * 200 = load into the node list; 10100 = hide the background (local windows only).
  */
 
 static cell AMX_NATIVE_CALL n_xmlLoadSetOptionI(AMX *amx, cell *params)
@@ -395,11 +395,11 @@ static cell AMX_NATIVE_CALL n_xmlLoadSetOptionI(AMX *amx, cell *params)
 	}
 	switch (params[1]) {
 	case 100:
-		d->timeout = params[2];
-		if (d->timeout < 0)
-			d->timeout = 0;
-		if (d->timeout > 1000)
-			d->timeout = 1000;
+		d->fadeoutTime = params[2];
+		if (d->fadeoutTime < 0)
+			d->fadeoutTime = 0;
+		if (d->fadeoutTime > 1000)
+			d->fadeoutTime = 1000;
 		return 0;
 	case 200:
 		d->opt200 = params[2] != 0;

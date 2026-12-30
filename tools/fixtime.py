@@ -29,6 +29,7 @@ without any time syscall having been rewritten, it exits 4 (the time was not fix
 result is not reliable; the same with --cwd and no getcwd rewritten).
 FIXTIME_ALLOW_NONE=1 disables this last check."""
 import ctypes
+import errno
 import os
 import signal
 import struct
@@ -281,27 +282,29 @@ def main():
                 sys.stderr.write(f'fixtime: stop {p} sig={sig_of(st)} ev={st >> 16}\n')
             seen.add(p)
             sig, event, deliver = os.WSTOPSIG(st), st >> 16, 0
-            if sig == (0x80 | signal.SIGTRAP):    # syscall stop (TRACESYSGOOD)
-                op, arch, sp, nr, args = syscall_info(p)
-                if op == SYSINFO_ENTRY:
-                    pending[p] = (arch, nr, args)
-                elif op == SYSINFO_EXIT and p in pending:
-                    entry = pending.pop(p)
-                    fixed += fix_exit(p, entry, args, epoch)
-                    fixed_cwd += fix_cwd(p, entry, args, cwd)
-            elif event:
-                if event == 4:                    # PTRACE_EVENT_EXEC: new image
-                    pending.pop(p, None)
-                    if epoch is not None:
-                        hide_vdso(p, syscall_info(p)[2])
-            elif sig == signal.SIGSTOP and new:
-                pass                              # first stop of a newly created child
-            else:                                 # real signal, SIGTRAP included: deliver it
-                deliver = sig
             try:
+                if sig == (0x80 | signal.SIGTRAP):    # syscall stop (TRACESYSGOOD)
+                    op, arch, sp, nr, args = syscall_info(p)
+                    if op == SYSINFO_ENTRY:
+                        pending[p] = (arch, nr, args)
+                    elif op == SYSINFO_EXIT and p in pending:
+                        entry = pending.pop(p)
+                        fixed += fix_exit(p, entry, args, epoch)
+                        fixed_cwd += fix_cwd(p, entry, args, cwd)
+                elif event:
+                    if event == 4:                    # PTRACE_EVENT_EXEC: new image
+                        pending.pop(p, None)
+                        if epoch is not None:
+                            hide_vdso(p, syscall_info(p)[2])
+                elif sig == signal.SIGSTOP and new:
+                    pass                              # first stop of a newly created child
+                else:                                 # real signal, SIGTRAP included: deliver it
+                    deliver = sig
                 ptrace(PTRACE_SYSCALL, p, None, ctypes.c_void_p(deliver))
-            except Fail as e:
-                if e.errno != 3:                  # ESRCH: killed from outside, waitpid will report it
+            except (Fail, OSError) as e:
+                # ESRCH: killed while stopped (from outside, or by the exit_group of another
+                # thread, as in qemu-user), waitpid will report it
+                if e.errno != errno.ESRCH:
                     raise
     except (Fail, OSError) as e:
         die(f'tracing failed, command killed: {e}', 3)
