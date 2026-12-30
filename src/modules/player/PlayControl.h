@@ -25,7 +25,7 @@ public:
 
 private:
 	int RippingStart(int mode, char *path);
-	void RippingGetStat(int *state, int *track, int *percent);
+	void RippingGetStat(int *state, int *track, int *percent); /* track: percent of the current track */
 	void RippingCancel();
 	int CdpCommand(int command, int arg);
 	int HdpCommand(int command, int arg);

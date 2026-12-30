@@ -965,7 +965,7 @@ int PDDeleteTrack(int track)
 	return ret;
 }
 
-/* The number of tracks on the device: -1 without a device, -8 without a disc. */
+/* The tracks on the disc of the device: -1 without a device, -4 without a disc (scan), -8 if it cannot be read. */
 int PDGetTracks(int scan)
 {
 	int ret;

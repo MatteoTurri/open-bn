@@ -22,8 +22,8 @@
 
 struct Shortcut {
 	/* 0x00 */ string label;  /* replaced when an entry with the same keys is set */
-	/* 0x04 */ string key1;
-	/* 0x08 */ string key2;
+	/* 0x04 */ string key1;   /* the url of the page */
+	/* 0x08 */ string key2;   /* its arguments */
 
 	Shortcut(const string &a, const string &b, const string &c) : label(a), key1(b), key2(c) {}
 	Shortcut(const Shortcut &o) : label(o.label), key1(o.key1), key2(o.key2) {}
@@ -64,7 +64,7 @@ static inline void ShortcutTop(vector<Shortcut> *sc, vector<Shortcut>::iterator 
 }
 
 /*
- * shortcutSet(page, name, key, url): if an entry with the same key and url
+ * shortcutSet(page, label, url, args): if an entry with the same url and args
  * exists it is renamed and moved to the front; otherwise a new entry is added
  * at the front if there is room (at most 4). Returns 0, or -1 if the page is
  * full; the page is saved in both cases.
@@ -157,7 +157,7 @@ static cell AMX_NATIVE_CALL n_shortcutGet(AMX *amx, cell *params)
 	return 0;
 }
 
-/* shortcutDel(page, key, url): removes the matching entry, then saves the page. */
+/* shortcutDel(page, url, args): removes the matching entry, then saves the page. */
 static cell AMX_NATIVE_CALL n_shortcutDel(AMX *amx, cell *params)
 {
 	int page = params[1];

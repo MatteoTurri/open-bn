@@ -161,7 +161,7 @@ typedef struct {
 	/* 0x053C */ int list_index;
 	/* 0x0540 */ int list_count;
 	/* 0x0544 */ int track_count;
-	/* 0x0548 */ int toc_first; /* reported with track_count by PLAYER_CD_GET_TOC */
+	/* 0x0548 */ int toc_first; /* the number of audio tracks: reported with track_count by PLAYER_CD_GET_TOC */
 	/* 0x054C */ CDP_TRACK toc[99];
 	/* 0x0B7C */ u_char disc_pos[4]; /* BCD track, minute, second, frame on the disc: the position of play */
 	/* 0x0B80 */ u_char index; /* BCD index of the Q subchannel: 0 in the pregap, where the time counts down */
