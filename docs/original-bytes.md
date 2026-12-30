@@ -16,7 +16,7 @@ and third-party material that its license lets us redistribute (the vendored lib
 GPL toolchain sources). Sony's bytes never enter it, as in n64decomp/sm64 and zeldaret/oot: they are
 extracted from the user's ELF into gitignored directories and included again at build time.
 
-- An **asset** is a run of bytes that no compiler produced from our sources: audio, microcode, keys,
+- An **asset** is a run of bytes that no compiler produced from our sources: audio, keys,
   high-entropy tables, encrypted code. Strings, constant tables, jump tables, vtables and the
   `AMX_NATIVE_INFO` tables are not assets: the compiler emits them from the source, so they are source.
 - Never transcribe an asset into a tracked file: no C array with the bytes, no `.word`/`.byte` of
@@ -47,7 +47,7 @@ the linked binary. Details: `docs/dnas.md`.
 
 They enter in two ways.
 
-**Assets inside a compiled object** (`config/assets.txt`, 145 rows, 668,172 B). The object is
+**Assets inside a compiled object** (`config/assets.txt`, 143 rows, 636,524 B). The object is
 declared in our source and its initializer is an `#include` of a file of `assets/`:
 
 ```c
@@ -67,7 +67,6 @@ by the data gate like any other data, and placed by the symbol, not by address.
 | content | rows | bytes | source |
 |---|---:|---:|---|
 | audio banks and sequences (CSL `SSsq`, `SShd`, ADPCM `bbsebd`) | 12 | 611,222 | `src/audio/sound.c` |
-| VU1 microcode, two programs loaded by `gm_graph::Init` (produced by `dvp-as`, not gcc) | 2 | 31,648 | `src/gfx/gm_graph.cpp` |
 | DNAS keys, RSA public keys, DES keys and IVs, high-entropy tables, root CAs | 123 | 25,198 | `src/dnas/` |
 | keys, IVs and key derivation inputs of the CFD module | 8 | 104 | `src/cfd/cfd.c`, `cfd2.c` |
 

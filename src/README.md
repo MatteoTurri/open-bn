@@ -23,7 +23,7 @@ decoding) run as worker threads built on `thread/`.
 | `xml/` | XML DOM and SAX parser |
 | `scene/` | scene graph: objects, hooks, animations, camera and lights, 3D widgets (icons, models, particles, clouds, ...) |
 | `ui/` | text widgets and menus: labels, text fields, text editor, message box |
-| `gfx/` | graphics: GS/VU1 drawing (`gm_*`), model loader (GMO), texture manager, image loaders, vector math, text rendering, IPU decoder |
+| `gfx/` | graphics: GS/VU1 drawing (`gm_*`, with the programs of the VU1 in `gm_vu1_prog.dsm`), model loader (GMO), texture manager, image loaders, vector math, text rendering, IPU decoder |
 | `fw/` | low-level PS2 graphics framework: GS device, DMA packets and memory |
 | `image/` | image pipeline: decoders and encoders (BMP, GIF, JPEG, MNG, PNG, TIFF), raw images, scaling, EXIF, decoder thread |
 | `fs/` | file layer: BB* filesystem and URL functions, file list and file operation threads, icon loader, media checker, database thread |

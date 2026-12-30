@@ -65,7 +65,7 @@ void Particle::DrawThis(gm_graph &g)
 	g.SetEnableBits(bits);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_TEXTURE);
 	g.SetTexture(tex_handle);
-	g.SetVertexShader(-2);
+	g.SetVertexShader(GM_VSH_PARTICLE);
 
 	const float *m = &world_mat.m0.x;
 	float scale = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);

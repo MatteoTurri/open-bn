@@ -240,7 +240,7 @@ void Icon::DrawThis(gm_graph &g)
 	g.SetTexture(texture);
 	g.BlendFunc(blend_mode);
 	g.ShadeModel(shading & 1);
-	g.SetEnableBits(g.fFlagsE & ~0x10);
+	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CLIP);
 	g.SetEnableBits(g.fFlagsE | GM_ENABLE_CULL_FACE);
 	g.FrontFace(1);
 	if ((flags & (ICON_SHADOW | ICON_TRANSLUCENT)) != ICON_TRANSLUCENT) {
@@ -289,7 +289,7 @@ void Icon::DrawThis(gm_graph &g)
 		g.MatrixMode(GM_MATRIX_MODEL);
 	}
 	g.ShadeModel(1);
-	g.SetEnableBits(g.fFlagsE | 0x10);
+	g.SetEnableBits(g.fFlagsE | GM_ENABLE_CLIP);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_CULL_FACE);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_ANTIALIAS);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_COLOR_2X);
@@ -843,7 +843,7 @@ static void IconBlitLayer(gm_graph &g, int colorBuf, int tex, int flip)
 		bits = g.fFlagsE & ~GM_ENABLE_TEXTURE;
 	g.SetEnableBits(bits);
 	g.SetTexture(tex);
-	g.TexGen(0, GM_TEXGEN_TEXCOORD);
+	g.TexGen(GM_TEXGEN_COPY, GM_TEXGEN_TEXCOORD);
 	g.TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGB);
 	g.SetArrays(s_iconQuad, GM_VERTEX_PT, 4, 1, 0, 0);
 	g.DrawArrays(GM_PRIM_TRIANGLE_STRIP, 0, 4, 1, 0);

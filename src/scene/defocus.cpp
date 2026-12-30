@@ -63,7 +63,7 @@ void Defocus::DrawThis(gm_graph &g)
 	g.TexFunc(GM_TEXFUNC_MODULATE, GM_TEXFUNC_RGB);
 
 	vec4 origColor = GetWorldColor();
-	g.VertexGen(0);
+	g.VertexGen(GM_VERTEXGEN_NONE);
 
 	for (int i = 0; i < level; i++) {
 		g.BlendFunc(GM_BLEND_COPY);
@@ -78,7 +78,7 @@ void Defocus::DrawThis(gm_graph &g)
 		DrawKernelPass(g, -1, render_target_id, level);
 	}
 
-	g.VertexGen(2);
+	g.VertexGen(GM_VERTEXGEN_TRANSFORM);
 	g.SetEnableBits(g.fFlagsE & ~GM_ENABLE_COLOR_2X);
 	g.SetPixelOffset(off.x, off.y);
 }

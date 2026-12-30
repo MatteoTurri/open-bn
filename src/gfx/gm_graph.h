@@ -18,15 +18,17 @@
 #include "gm_types.h"
 #include "gm_vertex.h"
 
-/* Enable bits (SetEnableBits, the fFlagsE word). Bits 16..20 are the attribute bits of the GS
-   PRIM register (IIP, TME, FGE, ABE, AA1) shifted left by 13 (write_layers); bits 21..25 set the
-   GS DTHE, TEST and ZBUF registers; the low byte goes to the VU1 program. Bits 4 (set by
-   Camera::ViewSetup) and 6 (set by reset_state) are VU1 options the code does not explain. */
+/* Enable bits (SetEnableBits, the fFlagsE word). Bits 16..20 are those of the GS PRMODE register (IIP, TME, FGE,
+   ABE, AA1) shifted left by 13 (write_layers); bits 21..25 set the GS DTHE, TEST and ZBUF registers; the low byte
+   is for the VU1 program (gm_vu1_prog.dsm), which does not read GM_ENABLE_TEXTURE_FIT and
+   GM_ENABLE_COLOR_2X. */
 #define GM_ENABLE_LIGHTING     0x00000001
-#define GM_ENABLE_VERTEX_BLEND 0x00000002  /* morph weights or blend matrices (gmo_bone::draw) */
+#define GM_ENABLE_NORMALIZE    0x00000002  /* normalize the normals, after morphing and blending */
 #define GM_ENABLE_CULL_FACE    0x00000004
 #define GM_ENABLE_FRONT_FACE   0x00000008  /* FrontFace: with GM_ENABLE_CULL_FACE, keep the front faces */
+#define GM_ENABLE_CLIP         0x00000010  /* clip triangle strips; without it the clipped triangles are lost */
 #define GM_ENABLE_TEXTURE_FIT  0x00000020  /* texture coordinates 0..1 span the image, not its GS texture */
+#define GM_ENABLE_PERSPECTIVE  0x00000040  /* perspective-correct texture coordinates */
 #define GM_ENABLE_COLOR_2X     0x00000080  /* vertex color scale 1.0 instead of 0.502 */
 #define GM_ENABLE_SMOOTH_SHADE 0x00010000  /* ShadeModel: Gouraud shading (IIP) */
 #define GM_ENABLE_TEXTURE      0x00020000
@@ -117,6 +119,14 @@ enum {
 	GM_WRAP_REGION_REPEAT
 };
 
+/* Modes of TexGen(mode, source): what the VU1 program makes of the source. */
+#define GM_TEXGEN_COPY       0  /* the source as it is */
+#define GM_TEXGEN_MATRIX     1  /* times the texture matrix */
+#define GM_TEXGEN_PROJECTED  2  /* the same, divided by its w */
+#define GM_TEXGEN_NORMALIZED 3  /* the same as GM_TEXGEN_MATRIX, normalized */
+#define GM_TEXGEN_SCREEN     4  /* the same as GM_TEXGEN_MATRIX, plus the position on the screen */
+#define GM_TEXGEN_DISPLACED  5  /* the position on the screen of the vertex moved by GM_TEXGEN_MATRIX */
+
 /* Sources of TexGen(mode, source): the vertex attribute that becomes the texture coordinates
    (the GM_VERTEX_* flag of that attribute), or the reflection vector. */
 #define GM_TEXGEN_POSITION   GM_VERTEX_POSITION
@@ -124,6 +134,28 @@ enum {
 #define GM_TEXGEN_TEXCOORD   GM_VERTEX_TEXCOORD
 #define GM_TEXGEN_TEXCOORD1  (2 * GM_VERTEX_TEXCOORD)  /* the second coordinate set */
 #define GM_TEXGEN_REFLECTION 0x1000
+
+/* Modes of ColorGen(mode, arg): what the vertex color of the layer is, before it is multiplied by Color. With `arg` the
+   lights change its alpha too. */
+enum {
+	GM_COLORGEN_DIFFUSE,   /* (lights + Ambient) * Diffuse * vertex color */
+	GM_COLORGEN_SPECULAR,  /* highlights * Specular + Emission */
+	GM_COLORGEN_FACTOR     /* TexFactor */
+};
+
+/* Basis of DrawRectPatch: which sides of the patch are those of a B-spline and not of a Bezier surface, 1 the start and
+   2 the end of its rows, 4 and 8 of its columns. */
+#define GM_PATCH_BEZIER  0
+#define GM_PATCH_BSPLINE 15
+
+/* Modes of VertexGen. */
+#define GM_VERTEXGEN_NONE      0  /* the positions are in clip space already */
+#define GM_VERTEXGEN_TRANSFORM 2
+
+/* Vertex shaders of SetVertexShader, besides those of CreateVertexShader. */
+#define GM_VSH_DEFAULT  (-1)  /* any of the next two */
+#define GM_VSH_PARTICLE (-2)  /* DrawArrays and DrawParticle */
+#define GM_VSH_PATCH    (-3)  /* DrawArrays and DrawRectPatch */
 
 /* Light types (Light). */
 enum {
@@ -166,16 +198,16 @@ struct gm_layer {
 	/* 0x54 */ int fTexMaxLod;
 	/* The records below are sent to the VU as one qword each (write_layers);
        word 2 is the GS register address. */
-	/* 0x58 */ int fRegTest[4];   /* test bits (-1 forces a resend), color scale, 27 */
+	/* 0x58 */ int fRegPrmode[4]; /* PRMODE (-1 forces a resend), then the scale of the vertex colors */
 	/* 0x68 */ int fRegTex0[4];   /* TEX0_1 */
 	/* 0x78 */ int fRegTex1[4];   /* TEX1_1 */
 	/* 0x88 */ int fRegClamp[4];  /* CLAMP_1 */
 	/* 0x98 */ int fRegAlpha[4];  /* ALPHA_1, FIX = 128 */
 	/* 0xA8 */ int fRegFog[4];    /* FOGCOL (-1 forces a resend) */
-	/* 0xB8 */ int fColorGenMode;
-	/* 0xBC */ int fColorGenArg;
+	/* 0xB8 */ int fColorGenMode;  /* GM_COLORGEN_* */
+	/* 0xBC */ int fColorGenArg;  /* the lights change the alpha too */
 	/* 0xC0 */ int fTexGenMode;
-	/* 0xC4 */ int fTexGenCode;
+	/* 0xC4 */ int fTexGenCode;  /* VU1 address of the source */
 	/* 0xC8 */ int pad_C8[2];
 	/* 0xD0 */ vec4 fTexCrop;
 }; /* size = 0xE0 */
@@ -185,10 +217,10 @@ struct gm_light {
 	/* 0x00 */ int fType;  /* GM_LIGHT_* */
 	/* 0x04 */ int pad_04[3];
 	/* 0x10 */ vec4 fColor;
-	/* Sent to the VU as one matrix (write_matrices). m0: cone factors (x, y);
-       m1: range squared, range and two more range factors; m2: position, its w
-       the int flag "not directional"; m3: normalized direction, its w the int
-       flag "directional". */
+	/* Sent to the VU as one matrix. m0: slope and offset of the cone; m1: range
+       squared, constant, linear and quadratic attenuation; m2: position, m3:
+       normalized direction, with the int flags "not directional" and "not a
+       point light" in w. */
 	/* 0x20 */ mat4 fParams;
 }; /* size = 0x60 */
 
@@ -391,8 +423,8 @@ public:
 	/* 0x0C0 */ float fPixelOffYRaw;
 	/* 0x0C4 */ float fPixelOffXAdj;
 	/* 0x0C8 */ float fPixelOffYAdj;
-	/* 0x0CC */ int fResHandle0;
-	/* 0x0D0 */ int fResHandle1;
+	/* 0x0CC */ int fResHandle0;  /* GM_VSH_PARTICLE */
+	/* 0x0D0 */ int fResHandle1;  /* GM_VSH_PATCH */
 	/* 0x0D4 */ int fResHandle2;
 	/* 0x0D8 */ const void *fArrayPtr;
 	/* 0x0DC */ int fArrayFormat;
@@ -421,7 +453,7 @@ public:
 	/* 0x938 */ unsigned fFlagsC;  /* dirty: depth/fog range, lights, pixel offset */
 	/* 0x93C */ unsigned fLayerActiveMask;  /* dirty: blend/texture per layer */
 	/* 0x940 */ unsigned fFlagsE;  /* GM_ENABLE_* bits */
-	/* 0x944 */ int fVshFlags;  /* sent to the VU: bit 1 specular or texgen, bit 3 point light */
+	/* 0x944 */ int fVshFlags;  /* sent to the VU: VSH_REFLECTIONS, VSH_POINT_LIGHTS */
 	/* 0x948 */ int fPointLightMask;  /* GM_ENABLE_LIGHT0 << light index: not a directional light */
 	/* 0x94C */ unsigned fLayerEnableMask;
 	/* 0x950 */ unsigned fTexEnableMask;
@@ -447,14 +479,14 @@ public:
 	/* 0xCF0 */ vec4 fSpecular;
 	/* 0xD00 */ vec4 fEmission;
 	/* 0xD10 */ vec4 fTexFactor;
-	/* 0xD20 */ float fSpecularExtraA, fSpecularExtraB;
-	/* 0xD28 */ float fTexFactorBias, fTexFactorBias2;
+	/* 0xD20 */ float fSpecularExtraA, fSpecularExtraB;  /* slope and offset of the highlight */
+	/* 0xD28 */ float fTexFactorBias, fTexFactorBias2;  /* TexFactor(..., bias, -bias2) */
 	/* 0xD30 */ int fColorBufferId;
 	/* 0xD34 */ int fDepthBufferId;
 	/* 0xD38 */ int fVertexShaderId;
 	/* 0xD3C */ int fCurListOrVsh;
 	/* 0xD40 */ int fColorMaskPacked;
-	/* 0xD44 */ int fVertexGenMode;
+	/* 0xD44 */ int fVertexGenMode;  /* GM_VERTEXGEN_* */
 	/* 0xD48 */ int fAlphaFuncA, fAlphaFuncB;
 	/* 0xD50 */ int fDepthFuncVal;
 	/* 0xD54 */ int fStencilFuncA, fStencilFuncB;
@@ -464,15 +496,15 @@ public:
 	/* 0xD80 */ vec4 fParticleCrop;
 	/* 0xD90 */ vec4 fPatchVec;      /* w = patch level */
 	/* 0xDA0 */ vec4 fPatchSubdiv;   /* x, y */
-	/* 0xDB0 */ vec4 fPatchClip;
-	/* 0xDC0 */ vec4 fPatchCrop;
+	/* 0xDB0 */ vec4 fPatchClip;     /* the part of the patch to draw: x, y, w, h */
+	/* 0xDC0 */ vec4 fPatchCrop;     /* its texture coordinates: x, y, w, h */
 	/* 0xDD0 */ float fLightDir[4][4];  /* row r, column i: minus component r of the direction of light i */
-	/* 0xE10 */ int fTestBits;  /* GS PRIM attribute bits derived from fFlagsE (write_layers) */
-	/* 0xE14 */ int fDrawMode;  /* 0 arrays, 1 particles, 2 rect patch: first word of the block header */
+	/* 0xE10 */ int fPrmodeBits;  /* GS PRMODE bits derived from fFlagsE (write_layers) */
+	/* 0xE14 */ int fDrawMode;  /* GM_DRAW_* */
 	/* 0xE18 */ int fDrawTagHi;  /* GIF tag high word of the current draw */
 	/* 0xE1C */ int fDrawChunkCap;  /* vertices per block */
 	/* 0xE20 */ int fDrawChunkOverlap;  /* vertices repeated across a block boundary */
-	/* 0xE24 */ int fDrawPatchBasis;
+	/* 0xE24 */ int fDrawPatchBasis;  /* GM_PATCH_* */
 	/* 0xE28 */ char pad_E28[0x8];
 }; /* size = 0xE30 */
 

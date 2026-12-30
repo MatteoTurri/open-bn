@@ -3,7 +3,7 @@
 
 The denominator of the data gate (tools/datacheck.py: .rodata + .data + .ctors +
 .dtors, 1,083,856 B) also holds bytes that are not matching work: assets (audio),
-encrypted code, high-entropy DNAS tables, VU microcode. This module reads them
+encrypted code, high-entropy DNAS tables. This module reads them
 and counts them per class.
 
     python3 tools/dataregions.py           # per-class summary + consistency + overlapping ok blocks
@@ -15,7 +15,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, 'config', 'data_regions.txt')
-CLASSES = ('asset', 'encrypted', 'asset-dnas', 'vu', 'crt', 'pad')
+CLASSES = ('asset', 'encrypted', 'asset-dnas', 'crt', 'pad')
 
 
 def regions():

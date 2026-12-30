@@ -896,7 +896,7 @@ void gmo_bone::draw()
 	int saved = model->enable_bits;
 	if (n > 0) {
 		g->SetMorphWeights(&morph_weights[0], n);
-		model->enable_bits = saved | GM_ENABLE_VERTEX_BLEND;
+		model->enable_bits = saved | GM_ENABLE_NORMALIZE;
 	}
 
 	n = (int)blend_offsets.size();
@@ -906,7 +906,7 @@ void gmo_bone::draw()
 			if (b)
 				b->set_local_offset(blend_offsets[i]);
 		}
-		model->enable_bits = saved | GM_ENABLE_VERTEX_BLEND;
+		model->enable_bits = saved | GM_ENABLE_NORMALIZE;
 	}
 
 	model->current_bone = this;
@@ -1427,7 +1427,7 @@ void gmo_mesh::draw()
 	}
 
 	if (shader_flags & 3)
-		g->SetVertexShader((shader_flags & 1) ? -2 : -3);
+		g->SetVertexShader((shader_flags & 1) ? GM_VSH_PARTICLE : GM_VSH_PATCH);
 	g->CallList(vb_handle);
 }
 
@@ -1903,13 +1903,13 @@ void gmo_layer::activate(int mask)
 	}
 	if (flags & 8) {
 		switch (tex_gen_mode) {
-		case 2: {
+		case GM_TEXGEN_PROJECTED: {
 			static mat4 sphere(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 2.0f, 0.0f,
 			    0.0f, 0.0f, 0.0f);
 			r = gmo_multiply(sphere, r);
 			break;
 		}
-		case 3: {
+		case GM_TEXGEN_NORMALIZED: {
 			static mat4 reflect(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
 			    0.0f, 0.0f, -1.0f, 1.0f);
 			r = gmo_multiply(reflect, r);

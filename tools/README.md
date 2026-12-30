@@ -25,6 +25,8 @@ or through the Makefile target shown.
   - `python3 tools/fixtime.py EPOCH -- command ...     (EPOCH in seconds, read as UTC: TZ=UTC)`
 - **`extract_assets.py`**: Extract the assets from the user's original ELF (never committed: docs/original-bytes.md).
   - `python3 tools/extract_assets.py           # extract (rewrites only the changed files)`
+- **`vuasm.py`** [container] `make check`: Assemble the programs of the vector units (.dsm) into C initializers, which the sources that load them include.
+  - `Usage: python3 tools/vuasm.py   (repository root, in the open-bn-env container; `make check` and tools/match run it)`
 - **`check_toolchain.py`**: Guard for the toolchain patches: gcc and ld carry only the allowed ones.
   - `Usage: python3 tools/check_toolchain.py`
 - **`scriptcheck.py`**: Gate of the scripts: every src/bnx/<path>.sma rebuilds its original module byte for byte.
