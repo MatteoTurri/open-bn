@@ -131,6 +131,8 @@ Another version of clang-format formats differently: `tools/format.py` refuses i
 
 - **`fetch_kit.py`**: Fetches the pieces of the PS2 Linux Kit (disc 2) the decomp needs and builds
   - `Usage: python3 tools/fetch_kit.py [--rpm-glob GLOB ...] [--purge-iso]`
+- **`fetch_sdk_gcc.py`** `make sdk-gcc`: Fetch the compilers of the PS2 SDK that built stage 2 of the Chloe library into docker/toolchain/sdk/.
+  - `Usage: python3 tools/fetch_sdk_gcc.py   (repository root; `make sdk-gcc`)`
 - **`setup_cxx_headers.sh`**: Prepares docker/toolchain/include/ to compile C++ with the Sony g++:
 
 ## Modules and programs (`BN_TARGET=<name>`; docs/modules.md, docs/programs.md)

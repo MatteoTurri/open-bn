@@ -133,6 +133,26 @@ Unlike the compiler patches it is inferred, not a backport: no source with the c
 Its limit: the effect is proven, the place of the change in ld's source is not. Another change with the same
 effect would give the same files.
 
+### The compilers of the PS2 SDK
+
+Stage 2 of Chloe (`docs/dnas.md`) is not a Linux program: Sony built it with the tool chains of its PS2 SDK.
+`make sdk-gcc` (`tools/fetch_sdk_gcc.py`) downloads them into `docker/toolchain/sdk/`: Sony's own i386 Linux binaries,
+not patched, from the compilers release of [decomp.me](https://decomp.me), plus the `cc1` and `cpp0` of June 2001 from
+the tool chain disc DTL-S2324 on archive.org (the 2.96 of decomp.me is of January 2002 and gives other code). Only
+`tools/chloe_stage2.py` uses them, with `-O2 -G0` and for a few files of `eeload/` one flag more:
+
+| programs | `cc1` | assembler |
+|---|---|---|
+| `eeload/`, `kpatch/eeload.c` | 2.9-ee-990721 | 2.9-ee-991111-01, the build of the disc DTL-S13010 |
+| `kpatch/libkernl/` | 2.9-ee-991111 | 2.96-ee-001003-1 |
+| `unpack/`, `romboot/`: the C files | 2.96-ee-001003 (June 2001) | 2.9-ee-991111 |
+| the other files for the EE | 2.96-ee-001003 (June 2001) | 2.96-ee-001003-1 |
+| `mbrserv/`, `kpatch/lbbyee.s` | IOP gcc 2.8.1 | its own |
+
+The code tells the pairs apart: for `eeload/`, of the five `cc1` 2.9 and eight assemblers tried, only this pair gives
+every function. The linker is that of `bn`, since the archives have none; the modules of the IOP are linked by
+`tools/irx.py`.
+
 ## 2. Inline asm
 
 Inline asm is not a way to steer code generation: no empty barriers, no `"+r"` pins, no pinned
