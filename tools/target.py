@@ -33,11 +33,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGISTRY = 'config/modules.txt'
 PROGRAMS = 'config/programs.txt'
 MAIN = 'bn'
+COMPILER = 'sony'    # docker/toolchain/sony
 
 
 def modules(registry=REGISTRY):
-    """{name: (archive member, sha1, size)} from config/modules.txt, or from another registry of the
-    same format (programs())."""
+    """{name: (archive member, sha1, size, compiler)} from config/modules.txt, or from another registry
+    of the same format (programs()). The compiler is a directory of docker/toolchain/."""
     out = {}
     path = os.path.join(ROOT, registry)
     if not os.path.exists(path):
@@ -47,14 +48,14 @@ def modules(registry=REGISTRY):
         if not line:
             continue
         f = [x.strip() for x in line.split('|')]
-        if len(f) != 4:
-            sys.exit(f'error: {registry}:{n}: 4 fields expected, found {len(f)}')
-        out[f[0]] = (f[1], f[2].lower(), int(f[3]))
+        if len(f) not in (4, 5):
+            sys.exit(f'error: {registry}:{n}: 4 or 5 fields expected, found {len(f)}')
+        out[f[0]] = (f[1], f[2].lower(), int(f[3]), f[4] if len(f) == 5 else COMPILER)
     return out
 
 
 def programs():
-    """{name: (archive member, sha1, size)} from config/programs.txt."""
+    """{name: (archive member, sha1, size, compiler)} from config/programs.txt."""
     return modules(PROGRAMS)
 
 
@@ -68,6 +69,7 @@ class Target:
             self.elf = 'orig/bn-jpn.elf'
             self.sha1 = None            # config/bn.yaml (tools/check.py reads it there)
             self.kind = 'main'
+            compiler = COMPILER
             cfg, exp, build, self.src = 'config', 'expected', 'build', 'src'
             self.output = 'build/relink/bn.elf'
         else:
@@ -78,10 +80,11 @@ class Target:
                 self.kind, entry, self.elf = 'programs', progs[name], f'orig/programs/{name}'
             else:
                 sys.exit(f'error: unknown target {name!r} (BN_TARGET): not bn and not in {REGISTRY} or {PROGRAMS}')
-            self.member, self.sha1, self.size = entry
+            self.member, self.sha1, self.size, compiler = entry
             cfg, exp, build = (f'{d}/{self.kind}/{name}' for d in ('config', 'expected', 'build'))
             self.src = f'src/{self.kind}/{name}'
             self.output = f'{build}/{name}.so' if self.kind == 'modules' else f'{build}/{name}'
+        self.toolchain = f'docker/toolchain/{compiler}'  # gcc, g++, cpp, cc1, cc1plus
         self.config = cfg
         self.symtab = f'{cfg}/symbol_addrs.txt'
         self.statics = f'{cfg}/static_funcs.txt'
@@ -190,7 +193,7 @@ def main():
     if '--sh' in sys.argv[1:]:
         # for shell scripts (tools/match.sh): eval "$(python3 tools/target.py --sh)"
         t = get()
-        for k in ('name', 'kind', 'elf', 'config', 'symtab', 'statics', 'units', 'asm', 'build', 'output'):
+        for k in ('name', 'kind', 'elf', 'config', 'symtab', 'statics', 'units', 'asm', 'build', 'output', 'toolchain'):
             print(f"T_{k.upper()}='{getattr(t, k)}'")
         return
     if '--get' in sys.argv[1:]:
@@ -204,8 +207,8 @@ def main():
         return
     t = get()
     print(f'target {t.name}')
-    for k in ('kind', 'elf', 'symtab', 'statics', 'units', 'asm', 'index', 'build', 'src', 'output'):
-        print(f'  {k:8s} {getattr(t, k)}')
+    for k in ('kind', 'elf', 'symtab', 'statics', 'units', 'asm', 'index', 'build', 'src', 'output', 'toolchain'):
+        print(f'  {k:9s} {getattr(t, k)}')
 
 
 if __name__ == '__main__':

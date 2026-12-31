@@ -30,7 +30,7 @@ endif
 NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functions.txt),$(wildcard build/dnas/bn-jpn.dec.elf)),,1)
 
 .PHONY: check check-bn check-target format link link-bn link-target link-in link-cmp \
-        env venv need-buildx sony-gcc sony-binutils small kit headers bootstrap \
+        env venv need-buildx sony-gcc sony-gcc-kit sony-binutils small kit headers bootstrap \
         split decrypt got-debt modules symtab scripts
 
 ## Build and verify
@@ -112,7 +112,7 @@ link-cmp:
 ## Toolchain setup
 
 # Everything a new machine needs: the Docker image, Sony gcc and binutils, the Small compiler, the PS2 Linux Kit headers.
-bootstrap: need-buildx env sony-gcc sony-binutils small kit headers
+bootstrap: need-buildx env sony-gcc sony-gcc-kit sony-binutils small kit headers
 	@echo "bootstrap  done; test it with: tools/match adler32 ref/zlib-1.1.3/adler32.c"
 
 env:
@@ -125,12 +125,16 @@ venv:
 	@.venv/bin/pip install -q --disable-pip-version-check clang-format==$$(python3 tools/format.py --version)
 	@echo "venv       $$(.venv/bin/clang-format --version)"
 
-# docker build --output (sony-gcc, sony-binutils, small) needs BuildKit: the buildx plugin.
+# docker build --output (sony-gcc, sony-gcc-kit, sony-binutils, small) needs BuildKit: the buildx plugin.
 need-buildx:
 	@docker buildx version >/dev/null 2>&1 || { echo "error: docker buildx not found; install it (Ubuntu/Mint: sudo apt install docker-buildx)" >&2; exit 2; }
 
 sony-gcc: need-buildx
 	cd docker && docker build --platform linux/amd64 -f Dockerfile.sonygcc --output=toolchain/sony .
+
+# The same compiler without the exception_receiver patch, for bn_asap (docs/compiler.md).
+sony-gcc-kit: need-buildx
+	cd docker && docker build --platform linux/amd64 -f Dockerfile.sonygcc --build-arg EXCEPTION_RECEIVER=0 --output=toolchain/sony-kit .
 
 sony-binutils: need-buildx
 	cd docker && docker build --platform linux/amd64 -f Dockerfile.sonybinutils --output=toolchain/sonybinutils .
