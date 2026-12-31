@@ -33,8 +33,9 @@ says how: `by_link_order`, `by_data`, `by_pointers` or `by_content` (true).
 
 Comparison: word by word; one of our words with an R_MIPS_32 relocation is
 `base(symbol) + word`, where base is the known address of the symbol (universe
-function, .dynsym OBJECT, already placed section of this unit); if the base is
-unknown the word is MASKED (counted separately, not as equal).
+function, .dynsym OBJECT, already placed section of this unit, global of a placed
+section of another unit); if the base is unknown the word is MASKED (counted
+separately, not as equal).
 .bss/.sbss have no bytes: only the size is reported.
 
 Skips: as for functions, in the skip column of config/units.txt, in the form
@@ -351,7 +352,22 @@ def hidden_globals(check_json, orig):
     return _HIDDEN
 
 
-def do_unit(unit, orig, check_json, hints=None):
+def placed_globals(placed):
+    """{name: original address} of the globals in the placed data blocks. placed: {unit: {section: result}}."""
+    seen = {}
+    for src, secs in placed.items():
+        obj = os.path.join(ROOT, TARGET.objdir, re.sub(r'[^A-Za-z0-9_]', '_', src), 'out.o')
+        addrs = {sec: r['addr'] for sec, r in secs.items() if r.get('state') == 'ok'}
+        if not addrs or not os.path.exists(obj):
+            continue
+        o = Elf(obj)
+        for name, value, size, typ, bind, shndx in o.symbols():
+            if bind != STB_LOCAL and shndx < len(o.secs) and o.secs[shndx]['nm'] in addrs:
+                seen.setdefault(name, set()).add(addrs[o.secs[shndx]['nm']] + value)
+    return {name: a.pop() for name, a in seen.items() if len(a) == 1}
+
+
+def do_unit(unit, orig, check_json, hints=None, others=None):
     src, flags, asflags, skip = unit
     base = re.sub(r'[^A-Za-z0-9_]', '_', src)
     obj = os.path.join(ROOT, f'{TARGET.objdir}/{base}/out.o')
@@ -637,6 +653,8 @@ def do_unit(unit, orig, check_json, hints=None):
                     base_addr = orig.objects[name][0]
                 elif shndx == 0 and name in hidden_addr:
                     base_addr = hidden_addr[name]
+                elif shndx == 0 and others and name in others:
+                    base_addr = others[name]
                 exp = struct.unpack_from('<I', theirs, off)[0]
                 dyn = orig.dynrel.get(delta + off)
                 if dyn and dyn[2]:
@@ -657,7 +675,10 @@ def do_unit(unit, orig, check_json, hints=None):
                     # an external symbol the original does not have at all
                     # (neither defined nor imported): the word cannot be masked,
                     # in the fork that field is another value (typically NULL),
-                    # e.g. EVP_CIPHER_get/set_asn1_iv in e_cbc_d.c/e_cbc_3d.c
+                    # e.g. EVP_CIPHER_get/set_asn1_iv in e_cbc_d.c/e_cbc_3d.c.
+                    # Or a global of another unit that is not exported: main tries
+                    # again once the blocks are placed
+                    res['unresolved'] = True
                     bad += 4
                     first_bad = first_bad if first_bad is not None else off
                 elif base_addr is None:
@@ -978,15 +999,25 @@ def main():
            'units': {}}
     failed = []
     shown = 0
+
+    def show(log):
+        nonlocal shown
+        for line in log:
+            if not STATS and line.startswith('DIFF'):
+                shown += 1
+                if shown > 20:
+                    continue
+            print(line)
+
+    def unresolved(res):
+        return any(r.get('unresolved') for r in (res or {}).values())
+
+    hints, chints = {}, {}
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         for unit, (res, log) in zip(units, pool.map(lambda u: do_unit(u, orig, check_json), units)):
-            for line in log:
-                if not STATS and line.startswith('DIFF'):
-                    shown += 1
-                    if shown > 20:
-                        continue
-                print(line)
+            if not unresolved(res):    # else the log comes from step 4
+                show(log)
             if res is None:
                 continue
             out['units'][unit[0]] = res
@@ -1013,6 +1044,17 @@ def main():
                             res[sec]['by_content'] = True
                     out['units'][unit[0]] = res
         info(f'by content: {sum(len(h) for h in chints.values())} blocks without anchors placed')
+    # step 4: pointers to globals of other units that .dynsym lacks (the option table of bn_asap), compared
+    # now that the blocks of those units are placed; a scoped run takes them from the last full one
+    redo = [u for u in units if unresolved(out['units'].get(u[0]))]
+    if redo:
+        full = os.path.join(ROOT, TARGET.datacheck_json)
+        placed = json.load(open(full))['units'] if (only or SCOPED) and os.path.exists(full) else {}
+        others = placed_globals({**placed, **out['units']})
+        for u in redo:
+            res, log = do_unit(u, orig, check_json, {**hints.get(u[0], {}), **chints.get(u[0], {})}, others)
+            show(log)
+            out['units'][u[0]] = res
     for u, res in out['units'].items():
         for sec, r in res.items():
             if r['state'] == 'fail' and not r['skip']:

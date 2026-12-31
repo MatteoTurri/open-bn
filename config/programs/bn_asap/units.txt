@@ -5,7 +5,7 @@ src/programs/bn_asap/gsbuf.c | -fno-common -O3 -g | -g2 |
 src/programs/bn_asap/bn_asap.cpp | -fno-common -O3 -g | -g2 | 
 src/programs/bn_asap/lib/mymalloc.c | -Isrc/lib -O3 -g | -g2 | 
 src/programs/bn_asap/input/mypad.cpp | -O3 -g | -g2 | 
-src/programs/bn_asap/options.c | -fno-common -O3 -g | -g2 | data:.data
+src/programs/bn_asap/options.c | -fno-common -O3 -g | -g2 | 
 src/programs/bn_asap/readtim2.cpp | -fno-common -O2 -g | -g2 | 
 src/programs/bn_asap/fw/dmem.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
 src/programs/bn_asap/fw/fw_ev.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
