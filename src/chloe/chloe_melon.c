@@ -7,6 +7,6 @@
 
 int ChloeMelon(ChloeObj *p)
 {
-	p->cryptResult = (int)crypt((const char *)p->propC, (const char *)p->propD);
+	p->sbiosAddr = (int)crypt((const char *)p->program, (const char *)p->programSize);
 	return 0;
 }

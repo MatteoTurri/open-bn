@@ -22,7 +22,7 @@ int ChloeLemon(ChloeObj *p)
 	p->ioctlFn = ioctl;
 	p->lstatFn = lstat;
 	p->mallocFn = (ChloeFn)malloc;
-	p->freeFn = (ChloeFn)free;
+	p->freeFn = free;
 	p->memsetFn = (ChloeFn)memset;
 	p->memcpyFn = (ChloeFn)memcpy;
 	p->hash ^= 0x81238066;

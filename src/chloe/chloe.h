@@ -1,7 +1,7 @@
 /* Chloe: the path from Linux back to the native PS2 (bn_do_reboot in src/app/bnexec.cpp).
- * When ChloeBanana loads a block from /dev/hda, the steps Rings..Pudding fill a ChloeObj and
- * ChloeMaple decrypts and runs the encrypted stage ChloeDoushite..ChloeUsotsuki; otherwise the
- * steps Cake..Pekoe go through /dev/akmem and "BootNative". Both end by running /sbin/reboot. */
+ * When ChloeBanana loads a program from /dev/hda, the steps Rings..Pudding fill a ChloeObj and
+ * ChloeMaple decrypts and runs stage 1 (stage1.c), which commits stage 2 to /dev/akmem, and /sbin/reboot
+ * starts it; otherwise the steps Cake..Pekoe run, a decoy that never gets to the reboot. */
 
 #ifndef CHLOE_H
 #define CHLOE_H
@@ -19,14 +19,14 @@ typedef struct ChloeObj {
 	/* 0x00 */ unsigned int hash;  /* state checksum, updated by the setters */
 	/* 0x04 */ int memSize;  /* memory size (ChloeRings) */
 	/* 0x08 */ int pageSize;  /* getpagesize() */
-	/* 0x0C */ int propA;  /* property A (ChloePeach) */
-	/* 0x10 */ int propB;  /* property B (ChloePeach) */
-	/* 0x14 */ int propC;  /* property C (ChloeCocoa); crypt() key in ChloeMelon */
-	/* 0x18 */ int propD;  /* property D (ChloeCocoa); crypt() salt in ChloeMelon */
-	/* 0x1C */ int blobAddr;  /* address of an external blob (ChloeRings) */
-	/* 0x20 */ int blobDistance;  /* distance between two external blobs (ChloeCrisp) */
-	/* 0x24 */ int cryptResult;  /* crypt() result (ChloeMelon) */
-	/* 0x28 */ int sysmipsArg;  /* sysmips() argument (ChloePudding) */
+	/* 0x0C */ int argCount; /* arguments of the program (ChloePeach) */
+	/* 0x10 */ int args; /* their strings, a char ** */
+	/* 0x14 */ int program; /* program read from the disk (ChloeCocoa); crypt() key in ChloeMelon */
+	/* 0x18 */ int programSize; /* its size; crypt() salt in ChloeMelon */
+	/* 0x1C */ int stage2; /* ChloeKnife, stage 2 still encrypted (ChloeRings) */
+	/* 0x20 */ int stage2Size; /* its size (ChloeCrisp) */
+	/* 0x24 */ int sbiosAddr; /* address of the kernel variable sbios; crypt() result in ChloeMelon */
+	/* 0x28 */ int sysmipsArg; /* the MIPS_TASKFLAGS of the process, saved by ChloeLime */
 	/* 0x2C */ ChloeFn openFn;
 	/* 0x30 */ ChloeFn readFn;
 	/* 0x34 */ ChloeFn writeFn;
@@ -35,7 +35,7 @@ typedef struct ChloeObj {
 	/* 0x40 */ ChloeFn lseekFn;
 	/* 0x44 */ ChloeFn lstatFn;
 	/* 0x48 */ ChloeFn mallocFn;
-	/* 0x4C */ ChloeFn freeFn;
+	/* 0x4C */ void (*freeFn)(void *);
 	/* 0x50 */ ChloeFn memsetFn;
 	/* 0x54 */ ChloeFn memcpyFn;
 	/* 0x58 */ int pad_58[6];  /* not used by the Chloe* functions */
@@ -45,9 +45,11 @@ typedef struct ChloeObj {
 extern "C" {
 #endif
 
-/* Blob boundary markers: only their addresses are used, to compute blob
-   sizes by subtraction (ChloeUsotsuki - ChloeDoushite is the size of the
-   encrypted blob run by ChloeMaple). */
+/* The first key of the cipher of the two encrypted programs. */
+#define CHLOE_KEY 35
+
+/* The start and the end of the two programs: stage 1 (ChloeDoushite, ChloeUsotsuki) and stage 2
+   (ChloeKnife, ChloeFork). */
 extern char ChloeDoushite[];
 extern char ChloeUsotsuki[];
 extern char ChloeKnife[];
@@ -59,7 +61,7 @@ int ChloeRings(ChloeObj *p, int memSize);
 /* chloe_berry.c */
 int ChloeBerry(ChloeObj *p);
 /* chloe_cake.c */
-int ChloeCake(void *buf, int size, int nslots, int slots);
+int ChloeCake(void *buf, int size, int argCount, int args);
 int ChloeSlices(ChloeObj *p, unsigned int addr);
 int ChloePlum(ChloeObj *p, int value);
 /* chloe_candy.c */
@@ -90,8 +92,8 @@ int ChloeChips(ChloeObj *p);
 int ChloeYogurt(ChloeObj *p);
 int ChloeWatermelon(ChloeObj *p);
 /* chloe_peach.c */
-int ChloePeach(ChloeObj *p, int propA, int propB);
-int ChloeCocoa(ChloeObj *p, int propC, int propD);
+int ChloePeach(ChloeObj *p, int argCount, int args);
+int ChloeCocoa(ChloeObj *p, int program, int programSize);
 /* chloe_pie.c */
 int ChloePie(ChloeObj *p);
 int ChloeTart(ChloeObj *p);

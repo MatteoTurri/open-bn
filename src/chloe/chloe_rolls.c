@@ -14,7 +14,7 @@ int ChloeRolls(ChloeObj *p)
 }
 
 /* Looks up the kernel symbol "sbios" in /proc/ksyms and stores its address
-   in cryptResult. The name never appears as a literal: it is derived byte by byte
+   in sbiosAddr. The name never appears as a literal: it is derived byte by byte
    from a copy of "disable_irq". */
 int ChloeChocolate(ChloeObj *p)
 {
@@ -43,7 +43,7 @@ int ChloeChocolate(ChloeObj *p)
 			break;
 		if (sscanf(line, "%x %s", &addr, sym) >= 2) {
 			if (strcmp(sym, name) == 0) {
-				p->cryptResult = addr;
+				p->sbiosAddr = addr;
 				break;
 			}
 		}

@@ -39,7 +39,7 @@ int ChloeMaple(ChloeObj *p)
 		return -errno;
 	}
 
-	key = 35;
+	key = CHLOE_KEY;
 	for (i = 0; i < size; i++) {
 		unsigned char b = ChloeDoushite[i];
 		buf[i] = b ^ key;
@@ -58,6 +58,6 @@ int ChloeRings(ChloeObj *p, int memSize)
 	p->hash = 0x12345678;
 	p->memSize = memSize;
 	p->pageSize = getpagesize();
-	p->blobAddr = (int)ChloeKnife;
+	p->stage2 = (int)ChloeKnife;
 	return 0;
 }

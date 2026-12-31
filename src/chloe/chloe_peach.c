@@ -4,18 +4,18 @@
 
 #include "chloe.h"
 
-int ChloePeach(ChloeObj *p, int propA, int propB)
+int ChloePeach(ChloeObj *p, int argCount, int args)
 {
-	p->propA = propA;
-	p->propB = propB;
+	p->argCount = argCount;
+	p->args = args;
 	p->hash += 0x8CD2434;
 	return 0;
 }
 
-int ChloeCocoa(ChloeObj *p, int propC, int propD)
+int ChloeCocoa(ChloeObj *p, int program, int programSize)
 {
-	p->propC = propC;
-	p->propD = propD;
+	p->program = program;
+	p->programSize = programSize;
 	p->hash <<= 3;
 	return 0;
 }

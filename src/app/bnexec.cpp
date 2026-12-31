@@ -123,9 +123,9 @@ static BnBootEnt g_bootTable[32] = {
 };
 
 static char g_ps1DiscVer[64];
-static int g_dlSlotCount;
-static char *g_dlSlotPtr[10];
-static char g_dlSlotBuf[10][256];
+static int g_bootArgCount;
+static char *g_bootArgs[10];
+static char g_bootArgBuf[10][256];
 static char g_iconSysBuf[0x10000];
 static char g_e26Boot[256];
 static BnBootEnt g_curBoot;
@@ -493,10 +493,10 @@ static cell AMX_NATIVE_CALL n_err10026(AMX *amx, cell *params)
 	return type;
 }
 
-/* Loads the Chloe blob from /dev/hda and, if present, runs it on the
- * context object (steps Rings..Pudding); otherwise runs the native chain
- * Cake..Pekoe. Either way it ends by running /sbin/reboot. The download
- * slots armed by err10023 are passed to ChloePeach/ChloeCake. */
+/* Loads the boot program of /dev/hda and, if present, has Chloe start it in
+ * place of Linux (steps Rings..Pudding) at the /sbin/reboot below; otherwise
+ * runs the chain Cake..Pekoe, which never returns. The arguments set by
+ * err10022 go to the boot program through ChloePeach/ChloeCake. */
 static void bn_do_reboot(void)
 {
 	ChloeObj ctx;
@@ -506,7 +506,7 @@ static void bn_do_reboot(void)
 	buf = ChloeBanana("/dev/hda", &size);
 	if (buf != 0) {
 		ChloeRings(&ctx, 0x2000000);
-		ChloePeach(&ctx, g_dlSlotCount, (int)g_dlSlotPtr);
+		ChloePeach(&ctx, g_bootArgCount, (int)g_bootArgs);
 		ChloeCocoa(&ctx, (int)buf, size);
 		ChloeLemon(&ctx);
 		ChloeSnacks(&ctx);
@@ -528,7 +528,7 @@ static void bn_do_reboot(void)
 		ChloeMaple(&ctx);
 		ChloePudding(&ctx);
 	} else {
-		ChloeCake(buf, size, g_dlSlotCount, (int)g_dlSlotPtr);
+		ChloeCake(buf, size, g_bootArgCount, (int)g_bootArgs);
 		ChloeSlices(&ctx, 0xBFC00000);
 		ChloePlum(&ctx, 0);
 		ChloeOrange(&ctx, "BootNative");
@@ -891,28 +891,28 @@ static cell AMX_NATIVE_CALL n_err10021(AMX *amx, cell *params)
 	return n;
 }
 
-/* Writes the script string params[2] into download slot params[1]. */
+/* Sets argument params[1] of the boot program to the script string params[2]. */
 static cell AMX_NATIVE_CALL n_err10022(AMX *amx, cell *params)
 {
 	int i = params[1];
 	string s = CellToString(amx, params[2]);
 
-	memset(g_dlSlotBuf[i], 0, 256);
+	memset(g_bootArgBuf[i], 0, 256);
 	/* NOTE: bug: the script string is used as the format string */
-	sprintf(g_dlSlotBuf[i], s.c_str());
+	sprintf(g_bootArgBuf[i], s.c_str());
 	return 0;
 }
 
-/* Arms params[1] download slots for the reboot (g_dlSlotPtr[i] points to
- * slot i), then raises AMX error 1. */
+/* Arms the reboot with params[1] arguments (g_bootArgs[i] points to
+ * argument i), then raises AMX error 1. */
 static cell AMX_NATIVE_CALL n_err10023(AMX *amx, cell *params)
 {
 	int n = params[1];
 
-	g_dlSlotCount = n;
+	g_bootArgCount = n;
 	if (n > 0) {
-		char **p = g_dlSlotPtr;
-		char *b = g_dlSlotBuf[0];
+		char **p = g_bootArgs;
+		char *b = g_bootArgBuf[0];
 
 		do {
 			*p = b;
