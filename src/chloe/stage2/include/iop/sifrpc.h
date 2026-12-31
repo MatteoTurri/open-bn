@@ -1,0 +1,71 @@
+/* sifcmd: SIF remote procedure calls between the IOP and the EE. */
+
+#ifndef IOP_SIFRPC_H
+#define IOP_SIFRPC_H
+
+#include <types.h>
+
+typedef void (*sceSifEndFunc)(void *);
+typedef void *(*sceSifRpcFunc)(u_int fno, void *buff, int size);
+
+typedef struct _sif_rpc_data {
+	void *paddr;
+	u_int pid;
+	int tid;            /* the bit of the event flag the caller waits on */
+	u_int mode;
+} sceSifRpcData;
+
+typedef struct _sif_client_data {
+	struct _sif_rpc_data rpcd;
+	u_int command;
+	void *buff;
+	void *cbuff;
+	sceSifEndFunc func;
+	void *para;
+	struct _sif_serve_data *serve;
+} sceSifClientData;
+
+typedef struct _sif_receive_data {
+	struct _sif_rpc_data rpcd;
+	void *src;
+	void *dest;
+	int size;
+} sceSifReceiveData;
+
+typedef struct _sif_serve_data {
+	u_int command;
+	sceSifRpcFunc func;
+	void *buff;
+	int size;
+	sceSifRpcFunc cfunc;
+	void *cbuff;
+	int csize;
+	sceSifClientData *client;
+	void *paddr;
+	u_int fno;
+	void *receive;
+	int rsize;
+	int rmode;
+	u_int rid;
+	struct _sif_serve_data *link;
+	struct _sif_serve_data *next;
+	struct _sif_queue_data *base;
+} sceSifServeData;
+
+typedef struct _sif_queue_data {
+	int key;
+	int active;
+	struct _sif_serve_data *link;
+	struct _sif_serve_data *start;
+	struct _sif_serve_data *end;
+	struct _sif_queue_data *next;
+} sceSifQueueData;
+
+void sceSifInitRpc(u_int mode);
+int sceSifGetOtherData(sceSifReceiveData *rd, void *src, void *dest, int size, u_int mode);
+void sceSifSetRpcQueue(sceSifQueueData *qd, int key);
+void sceSifRegisterRpc(sceSifServeData *sd, u_int command, sceSifRpcFunc func, void *buff, sceSifRpcFunc cfunc,
+    void *cbuff, sceSifQueueData *qd);
+void sceSifRpcLoop(sceSifQueueData *qd);
+
+#endif /* IOP_SIFRPC_H */

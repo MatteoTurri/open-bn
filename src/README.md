@@ -45,9 +45,17 @@ decoding) run as worker threads built on `thread/`.
 fills a context object, then decrypts and runs two embedded encrypted stages, a
 user-space loader that writes the second stage to physical memory through
 `/dev/akmem`, and a bare-metal EE program that takes the machine over from Linux.
-The two stages are encrypted blobs extracted from the original at build time.
+The first stage is `chloe/stage1.c`, the second the programs of `chloe/stage2/`; the
+build encrypts them and puts them in the data (`../tools/chloe.py`).
 
-Every `.c`/`.cpp` is a compilation unit listed in `../config/units.txt` with its
+`chloe/stage2/` is code of the PS2 SDK, not of Linux, with headers and compilers of its
+own. Each folder is a step of the chain (`../docs/dnas.md`, "Chloe"): `unpack/` and
+`romboot/` take the machine from Linux to the kernel of the ROM, `kpatch/` patches that
+kernel with the program loader of `eeload/`, and `mbrserv/` has the IOP modules that
+decrypt the program of the disk. `kpatch` and `eeload` were linked with two versions of
+the SDK's kernel library, each in its `libkernl/`.
+
+Every other `.c`/`.cpp` is a compilation unit listed in `../config/units.txt` with its
 compiler flags.
 
 ## Includes

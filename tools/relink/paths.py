@@ -19,7 +19,7 @@ import target as _target  # noqa: E402
 OUT = 'build/relink'              # pipeline outputs
 DL = f'{OUT}/dl'                  # downloaded/extracted third-party files (fetch.py)
 LIBS = f'{OUT}/libs'              # shared libraries for -L / -rpath-link (make_libs.py)
-BLOBS = f'{OUT}/blobs'            # non-compiled bytes as .o files (make_blobs.py)
+BLOBS = f'{OUT}/blobs'            # bytes of no unit as .o files (make_blobs.py)
 MERGED = f'{OUT}/merged'          # unit .o files rebuilt with a blob at head/tail (make_blobs.py)
 INPUTS_SHA1 = f'{OUT}/inputs.sha1'  # sha1 of the input .o files (link_order.py; re-checked by link.sh)
 

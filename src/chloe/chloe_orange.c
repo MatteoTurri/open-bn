@@ -33,9 +33,9 @@ int ChloeChips(ChloeObj *p)
 	return 0;
 }
 
-/* Device B constructor: the same eleven libc functions as ChloeLemon in a
-   different slot order (only openFn and writeFn coincide), so the field names
-   of ChloeObj are positional, not semantic. Mixes the hash. */
+/* Device B constructor: the same eleven libc functions as ChloeLemon in a different slot order (only openFn and
+   writeFn coincide), so the fields do not hold what their names say until ChloeFreezing calls ChloeLemon again.
+   Mixes the hash. */
 int ChloeYogurt(ChloeObj *p)
 {
 	p->openFn = open;
@@ -46,7 +46,7 @@ int ChloeYogurt(ChloeObj *p)
 	p->lseekFn = (ChloeFn)free;
 	p->lstatFn = (ChloeFn)memset;
 	p->mallocFn = (ChloeFn)close;
-	p->freeFn = (ChloeFn)malloc;
+	p->freeFn = (void (*)(void *))malloc;
 	p->memsetFn = (ChloeFn)lseek;
 	p->memcpyFn = (ChloeFn)ioctl;
 	p->hash ^= 0x90212312;

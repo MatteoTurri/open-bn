@@ -7,6 +7,6 @@
 /* Records the ChloeKnife..ChloeFork blob size, then installs the device B table. */
 int ChloeCrisp(ChloeObj *p)
 {
-	p->blobDistance = (int)ChloeFork - (int)ChloeKnife;
+	p->stage2Size = (int)ChloeFork - (int)ChloeKnife;
 	return ChloeYogurt(p);
 }

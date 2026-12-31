@@ -30,7 +30,8 @@ of it is tracked. Every path and binary comes from `tools/relink/paths.py`.
    data-only units go after the unit with the preceding data block. The same order is consistent with
    every other section. Gaps between the expected end of an object and the next one are pieces no
    object provides (blobs).
-5. **make_blobs.py**: the blobs cut from the user's ELF (Chloe, ATOK tables, DNAS tables in `.text`).
+5. **make_blobs.py**: the blobs cut from the user's ELF (ATOK tables, DNAS tables in `.text`) and the two
+   encrypted stages of Chloe, which `tools/chloe.py` builds from source.
    A blob that does not start or end on 16 bytes shares a section with a neighbouring unit, whose
    object is rebuilt from its gate `.s` with the bytes included at the head or the tail.
 6. **link.sh**:

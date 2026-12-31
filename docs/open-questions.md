@@ -131,11 +131,3 @@ compiler. A change to the headers that `bnexec.cpp` includes can break this func
   seems dropped from `ext_list_movie`.
 - The unused `static` buffers of the `precheck_*` functions: the `.bss` proves their size, not their owners.
 - The `DL_ERR_*` codes (`src/modules/download/download.h`) skip -51001, -51004, -51015 and -51016.
-
-## Chloe
-
-`docs/dnas.md` describes both stages and the reboot path. Open:
-
-- The two encrypted blobs are copied from the original. Decompiling them and having the build encrypt them
-  would need the encoders of all four layers of stage 2.
-- The `kpatch` program inside the loader and its IRX module are not decompiled.

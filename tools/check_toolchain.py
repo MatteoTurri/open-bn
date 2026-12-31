@@ -24,7 +24,8 @@ for the targets that name it in config/programs.txt.
 
 The same for the Small 2.1.0 compiler of the scripts (docker/small/README.md,
 `make small`): one patch, a fix of a write past a buffer, pinned with the
-binary.
+binary. The compilers of the PS2 SDK (docker/toolchain/sdk/, `make sdk-gcc`) are
+Sony's binaries, unpatched: pinned too.
 
 Usage: python3 tools/check_toolchain.py
 """
@@ -88,6 +89,48 @@ BINARIES = {
     'docker/toolchain/small/sc':
         '2f1a4b0d47b905c6590f8b84b2f90deca1076dd9077145502ca0d4b6c686e7a4',
 }
+# the compilers of the PS2 SDK that build stage 2 of Chloe, as tools/fetch_sdk_gcc.py downloads them
+BINARIES.update({
+    'docker/toolchain/sdk/ee-2.96-001003/bin/ee-gcc':
+        'b8c284d16c9c0a0e8788e9522c46881e224ad01fa1c732aed43f821cc32f168b',
+    'docker/toolchain/sdk/ee-2.96-001003/ee/bin/as':
+        'b8cfdb6ecb6931642914020f92a62e653378f57230eed4895f69afa050d47b5e',
+    'docker/toolchain/sdk/ee-2.96-001003/lib/gcc-lib/ee/2.96-ee-001003-1/cc1':
+        '8d3c3452c64c06d592c6f988e8575da153c346c1a4e889a063cb9c96db55c6c8',
+    'docker/toolchain/sdk/ee-2.96-001003/lib/gcc-lib/ee/2.96-ee-001003-1/cpp0':
+        'ceca222329e6ebf32401898d9ed003bcbb060a6f531ab5678fc119bfa3d2ae68',
+    'docker/toolchain/sdk/ee-2.9-990721/bin/ee-gcc':
+        'b0ab3ba80dfb799248a4eaa0f582ed113e826978a63fddc7648fb678ac7f59fc',
+    'docker/toolchain/sdk/ee-2.9-990721/lib/gcc-lib/ee/2.9-ee-990721/cc1':
+        'eb286f7b3d4e4baf214555e191d3a1d912e1005c6e84d3f3f8cdddb6907636c4',
+    'docker/toolchain/sdk/ee-2.9-990721/lib/gcc-lib/ee/2.9-ee-990721/cpp':
+        '6d7fd611a9d5eb1104559f7b5372b2f79b714a729bb8db3b0f433899ec6760de',
+    'docker/toolchain/sdk/ee-2.9-991111/bin/ee-gcc':
+        '89f4b3d0c81271d627cc6ec402c9ffe265e853c1fec5857c744f0f204cd16995',
+    'docker/toolchain/sdk/ee-2.9-991111/ee/bin/as':
+        '82e98546816d6d97ede5cda29deff86bb0c93b9fa456dd6a50520475bee39ff3',
+    'docker/toolchain/sdk/ee-2.9-991111/lib/gcc-lib/ee/2.9-ee-991111/cc1':
+        '548c962776e6d01ea0e83a08dc8ea99b87eb7b77bcfd2350d5bce7dc9395398d',
+    'docker/toolchain/sdk/ee-2.9-991111/lib/gcc-lib/ee/2.9-ee-991111/cpp':
+        '260a2ae5d55d223539be9f4a09a9890a1bc12bcdccf50e015d95e581089df499',
+    # a script of decomp.me's runs as.bin with the ld.so and the libc of the archive
+    'docker/toolchain/sdk/ee-2.9-991111-01/ee/bin/as':
+        '8690a5090a0c8f2ccb8e6ebe9d60131ed1f2214ab22962758a90fc4abcbeebbf',
+    'docker/toolchain/sdk/ee-2.9-991111-01/lib/ld-2.3.6.so':
+        'd5a16aee4a04db7fa27a5c071a0bef62002ee679bf5ecce51e383003cf840fd8',
+    'docker/toolchain/sdk/ee-2.9-991111-01/lib/libc-2.3.6.so':
+        '7b091aee7173e3a7cbddc6630fa6b0d0106944b5618b0b27c2c058ea9c3d92eb',
+    'docker/toolchain/sdk/ee-2.9-991111-01/ee/bin/as.bin':
+        'cb909465e826106e8ad11f11bb201476a0b64a5012829cd2a440ca3eaf732a03',
+    'docker/toolchain/sdk/iop-2.8.1/bin/iop-gcc':
+        'dc6d434b0683035cd5b1f8df6ed0746bfba57b59fd44a04dc8044c83112e8686',
+    'docker/toolchain/sdk/iop-2.8.1/lib/gcc-lib/mipsel-scei-elfl/2.8.1/as':
+        '1886a69827cd1f6aaef4b2514def6ee8e1c7a0725dd076851d519e8028531243',
+    'docker/toolchain/sdk/iop-2.8.1/lib/gcc-lib/mipsel-scei-elfl/2.8.1/cc1':
+        '0f64ca93e7139af918539eb2d2220c0f37846c90592fa1af2345fdc983dee595',
+    'docker/toolchain/sdk/iop-2.8.1/lib/gcc-lib/mipsel-scei-elfl/2.8.1/cpp':
+        'cb83c67b058851afe9ad3b15aa41bdbe7e3ce4445783e8277949d822982bbd22',
+})
 # compatibility patches for modern hosts; they do not touch codegen
 NEUTRAL = {'docker/patches/obstack-2.95.2.h.patch'}
 
@@ -144,7 +187,7 @@ def main():
         if not os.path.exists(p):
             bad = 1
             print(f'toolchain  error: {rel} missing'
-                  ' (make sony-gcc / make sony-gcc-kit / make sony-binutils / make small)')
+                  ' (make sony-gcc / make sony-gcc-kit / make sony-binutils / make small / make sdk-gcc)')
             continue
         got = hashlib.sha256(open(p, 'rb').read()).hexdigest()
         if got != want:

@@ -133,6 +133,26 @@ Unlike the compiler patches it is inferred, not a backport: no source with the c
 Its limit: the effect is proven, the place of the change in ld's source is not. Another change with the same
 effect would give the same files.
 
+### The compilers of the PS2 SDK
+
+Stage 2 of Chloe (`docs/dnas.md`) is not a Linux program: Sony built it with the tool chains of its PS2 SDK.
+`make sdk-gcc` (`tools/fetch_sdk_gcc.py`) downloads them into `docker/toolchain/sdk/`: Sony's own i386 Linux binaries,
+not patched, from the compilers release of [decomp.me](https://decomp.me), plus the `cc1` and `cpp0` of June 2001 from
+the tool chain disc DTL-S2324 on archive.org (the 2.96 of decomp.me is of January 2002 and gives other code). Only
+`tools/chloe_stage2.py` uses them, with `-O2 -G0` and for a few files of `eeload/` one flag more:
+
+| programs | `cc1` | assembler |
+|---|---|---|
+| `eeload/`, `kpatch/eeload.c` | 2.9-ee-990721 | 2.9-ee-991111-01, the build of the disc DTL-S13010 |
+| `kpatch/libkernl/` | 2.9-ee-991111 | 2.96-ee-001003-1 |
+| `unpack/`, `romboot/`: the C files | 2.96-ee-001003 (June 2001) | 2.9-ee-991111 |
+| the other files for the EE | 2.96-ee-001003 (June 2001) | 2.96-ee-001003-1 |
+| `mbrserv/`, `kpatch/lbbyee.s` | IOP gcc 2.8.1 | its own |
+
+The code tells the pairs apart: for `eeload/`, of the five `cc1` 2.9 and eight assemblers tried, only this pair gives
+every function. The linker is that of `bn`, since the archives have none; the modules of the IOP are linked by
+`tools/irx.py`.
+
 ## 2. Inline asm
 
 Inline asm is not a way to steer code generation: no empty barriers, no `"+r"` pins, no pinned
@@ -151,6 +171,9 @@ registers, no instructions transcribed as `.word`. It is allowed to name a mangl
 A macro of a kit header that expands to asm is ordinary use of the platform: `PS2_GIFTAG_CLEAR_TAG`
 of `linux/ps2/ee.h` (an `sq $0`) in `_ps2_gs_set_finish` (`src/fw/fw_pk.c`), where the original re-reads and masks the words
 after the store, which gcc would not do after a C assignment.
+
+The programs of `src/chloe/stage2/` are apart: they are not Linux programs, and use asm for what C cannot say (CP0, the
+caches, `sync`, system calls, the control registers of VU0).
 
 ## 3. Flags
 
@@ -406,6 +429,10 @@ programmer could have written.
 | `fwGetXYOffset_SingleBuffer` | a pointer to `gs_env.originX` | plain fields (its multi-buffer twin uses them) |
 | `fwGsBlk*` | word copies of the kick-base environments | copying the typed packets uses 64-bit moves |
 | `n_imgDecStart`, `n_imgDecStringStart` | the first read of the script is an explicit `amx_GetUserData` into a local | the inline accessor takes one more saved register |
+| `iop_patch` (`src/chloe/stage2/kpatch/loadfile.c`) | the stub written through a pointer to its first call | indices of `lbbyee_stub` |
+| `iop_find_loadfile` (same file), `ExpandScratchPad` (`kpatch/libkernl/tlb/tlb.c`) | a variable used again for another value | a variable for each value |
+| `InitTLB32MB` (`kpatch/libkernl/tlbfunc.c`) | the counter pinned to `$25`, which a call may change | a plain counter |
+| `src/chloe/stage2/eeload/main.c` | `sceSifInitRpc` and `sceSifExitCmd` called without a prototype | with it, two functions differ by a register |
 | `ref/rcom-1.1.0` `kit_integer_items.c`, `bsafe_ai_cbc_iv8.c`, `bn_me_word.c` | offsets into layout-parallel structures and allocations | |
 
 Byte parsing (icon and `.ico` files, the decrypted DNAS records, the Chloe header, VIF/DMA packet

@@ -20,15 +20,16 @@ Usage of each tool named here: `tools/README.md`.
 | functions | `tools/check.py` | a function that does not match, or a GOT identity outside the debt |
 | data | `tools/datacheck.py` | a placed data block that differs |
 | exceptions | `tools/ehcheck.py` | an `.eh_frame` / `.gcc_except_table` block that is not `ok` |
+| Chloe | `tools/chloe.py` (full run only) | an encrypted stage of Chloe that, built from source, differs from the original (`docs/dnas.md`) |
 | scripts | `tools/scriptcheck.py` (full run only) | a script of `src/bnx/` that does not rebuild its original module, or one missing from `config/scripts.txt` (`docs/scripts.md`) |
 
-The format check, `vuasm.py`, `check.py`, `datacheck.py`, `ehcheck.py` and `scriptcheck.py` run in the `open-bn-env` container,
-the other steps on the host. Before comparing, `tools/check.py` checks the SHA1 of `orig/bn-jpn.elf` against
-`config/bn.yaml`.
+The format check, `vuasm.py`, `check.py`, `datacheck.py`, `ehcheck.py`, `chloe.py` and `scriptcheck.py` run in the
+`open-bn-env` container, the other steps on the host. Before comparing, `tools/check.py` checks the SHA1
+of `orig/bn-jpn.elf` against `config/bn.yaml`.
 
 `BN_TARGET=<name> make check` runs the same steps on a module or a program (`docs/modules.md`,
 `docs/programs.md`), with its paths (`config/modules/<name>/`, `build/modules/<name>/`, or `programs/`
-instead of `modules/`), and without the scripts step; the assets step also extracts the target's
+instead of `modules/`), and without the Chloe and scripts steps; the assets step also extracts the target's
 `assets.txt`, if it has one.
 The non-compiled data regions of `config/data_regions.txt` are bn's only.
 
@@ -173,9 +174,9 @@ unit has a copy equal to the original, as in `siji.cpp` of `atok12engine`.
 ## Data (`tools/datacheck.py`)
 
 The data gate compares `.rodata`, `.data`, `.ctors` and `.dtors` byte by byte: 1,083,856 B in the
-original (249,860 + 833,624 + 268 + 104). Of these, **67,120 B** were not produced by a compiler from
-our sources and are listed with their class in `config/data_regions.txt` (only ranges, never bytes):
-the two encrypted Chloe stages, the ATOK IME tables, two crt1.o objects and 48 bytes of linker padding.
+original (249,860 + 833,624 + 268 + 104). Of these, **67,120 B** are in no unit and are listed
+with their class in `config/data_regions.txt` (only ranges, never bytes): the two encrypted Chloe stages,
+which `tools/chloe.py` compares, the ATOK IME tables, two crt1.o objects and 48 bytes of linker padding.
 The other **1,016,736 B** are compiled data, all verified. Asset bytes inside a compiled object (audio
 banks, DNAS keys) are included from `assets/` by the source and compared like any other data
 (`docs/original-bytes.md`), and so are the VU1 programs, which `tools/vuasm.py` assembles into `build/vu/`.

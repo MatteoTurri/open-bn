@@ -30,13 +30,13 @@ endif
 NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functions.txt),$(wildcard build/dnas/bn-jpn.dec.elf)),,1)
 
 .PHONY: check check-bn check-target format link link-bn link-target link-in link-cmp \
-        env venv need-buildx sony-gcc sony-gcc-kit sony-binutils small kit headers bootstrap \
+        env venv need-buildx sony-gcc sony-gcc-kit sony-binutils small sdk-gcc kit headers bootstrap \
         split decrypt got-debt modules symtab scripts
 
 ## Build and verify
 
 # Check the formatting of src/, compile every unit and compare functions, data and exception tables with the original;
-# for bn also the scripts (docs/scripts.md).
+# for bn also the encrypted stages of Chloe (docs/dnas.md) and the scripts (docs/scripts.md).
 check: $(if $(TARGET),check-target,check-bn)
 
 # A module or a program (BN_TARGET=<name>): functions, data and exception tables (docs/modules.md,
@@ -64,6 +64,7 @@ check-bn:
 	@$(DOCKER) python3 tools/check.py
 	@$(DOCKER) python3 tools/datacheck.py
 	@$(DOCKER) python3 tools/ehcheck.py
+	@$(if $(UNITS),true,$(DOCKER) python3 tools/chloe.py)
 	@$(if $(UNITS),true,$(DOCKER) python3 tools/scriptcheck.py)
 
 # The scripts alone (src/bnx/, config/scripts.txt): ARGS=<path> for some, ARGS=-v for one line each.
@@ -112,8 +113,9 @@ link-cmp:
 
 ## Toolchain setup
 
-# Everything a new machine needs: the Docker image, Sony gcc and binutils, the Small compiler, the PS2 Linux Kit headers.
-bootstrap: need-buildx env sony-gcc sony-gcc-kit sony-binutils small kit headers
+# Everything a new machine needs: the Docker image, Sony gcc and binutils, the Small compiler, the PS2 SDK compilers,
+# the PS2 Linux Kit headers.
+bootstrap: need-buildx env sony-gcc sony-gcc-kit sony-binutils small sdk-gcc kit headers
 	@echo "bootstrap  done; test it with: tools/match adler32 ref/zlib-1.1.3/adler32.c"
 
 env:
@@ -143,6 +145,10 @@ sony-binutils: need-buildx
 # The Small 2.1.0 compiler of the scripts (docker/small/README.md) into docker/toolchain/small/sc.
 small: need-buildx
 	cd docker && docker build --platform linux/amd64 -f Dockerfile.small --output=toolchain/small .
+
+# The compilers of the PS2 SDK, for stage 2 of Chloe (docs/compiler.md), into docker/toolchain/sdk/.
+sdk-gcc:
+	@python3 tools/fetch_sdk_gcc.py
 
 # glibc and kernel headers from the PS2 Linux Kit disc 2 (archive.org) into docker/kit/rootfs.
 kit:

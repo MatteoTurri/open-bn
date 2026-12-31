@@ -42,8 +42,9 @@ Requirements, on Linux (tested on Arch and Ubuntu 22.04/24.04, which Linux Mint
 - Your user in the `docker` group (`sudo usermod -aG docker $USER`, then log out
   and back in).
 - About 6 GB of disk. The first build needs network access: github.com for the
-  clone, archive.org for the kit packages and the link inputs, plus ftp.gnu.org,
-  Docker Hub and the Debian/Ubuntu package mirrors while the images build.
+  clone and the PS2 SDK compilers, archive.org for the kit packages, the link inputs
+  and two more files of those compilers, plus ftp.gnu.org, Docker Hub and the
+  Debian/Ubuntu package mirrors while the images build.
 
 Clone the repository and run everything below from its root:
 
@@ -67,7 +68,7 @@ cd ..
 Set up the toolchain and build:
 
 ```sh
-make bootstrap      # Docker image, Sony gcc and binutils, Small compiler, PS2 Linux Kit headers
+make bootstrap      # Docker image, Sony gcc and binutils, Small and PS2 SDK compilers, PS2 Linux Kit headers
 make check          # compile every unit and every script and compare them with the original
 make link           # link the executable: build/relink/bn.elf
 make link-cmp       # compare it with the original (prints the SHA1)
@@ -79,6 +80,7 @@ archive.org. The first `make check` also writes the reference disassembly
 (`expected/asm/`); after that a full check takes under a minute on 16 cores.
 After a pull that changes `docker/patches/`, rebuild the tool it patches: `make sony-binutils` for `ld-*.patch`,
 `make sony-gcc` and `make sony-gcc-kit` for the others (`make small` after one that changes `docker/small/`).
+A clone made before the PS2 SDK compilers were needed gets them with `make sdk-gcc`.
 
 ## Repository layout
 
@@ -118,5 +120,6 @@ How the checks, the link and the compiler work: [`docs/`](docs/).
 The tools, build files and documentation written for this project, and the changes and additions
 made to `src/` here, are under the MIT license ([`LICENSE`](LICENSE)). The sources in `src/` reconstruct a
 program by Sony Computer Entertainment, over which no rights are claimed or granted; the libraries in `ref/`,
-the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of libps2dev in `src/programs/bn_asap/lib/` and
-the Small toolkit's `core.inc` and `float.inc` in `src/bnx/include/` (`smallkit-license.txt`) keep their own licenses.
+the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of libps2dev in `src/programs/bn_asap/lib/`, the
+files of newlib and libgcc in `src/chloe/stage2/` (`libc/`, `eeload/libc/`, `eeload/libgcc/`) and the Small toolkit's
+`core.inc` and `float.inc` in `src/bnx/include/` (`smallkit-license.txt`) keep their own licenses.

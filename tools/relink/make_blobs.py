@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Non-compiled bytes for the link: blobs extracted from orig/bn-jpn.elf at build time.
+"""Bytes for the link that are in no unit: blobs extracted from orig/bn-jpn.elf at build time.
 
 Usage: python3 tools/relink/make_blobs.py   (repository root, in the open-bn-env container: it
        needs pyelftools and the Sony gas is a Linux i386 binary; `make link` calls it via `make link-in`)
 
 Reads build/relink/order.json (written by link_order.py). For each blob:
   - mode 'object': build/relink/blobs/blob_<sec>_<addr>.{bin,s,o}, a .o with only
-    the section and the original bytes (its line is already in link_order.txt). gas 2.9EE has
+    the section and the bytes of the blob (its line is already in link_order.txt). gas 2.9EE has
     no .incbin: the bytes go into a generated .inc (.word/.byte) pulled in with .include;
   - mode 'head'/'tail': the bytes share a section with a unit (the start or the
     end is not 16-aligned, while every gas 2.9EE .o starts at 16): the unit's .o is rebuilt
@@ -17,7 +17,8 @@ The .s files are assembled with the .o's directory as cwd and relative .include 
 paths seen by as end up in the .mdebug of the link (bn.unstripped.elf; the cpt.offset of bn.elf
 is copied from the original), and must be fixed, independent of the checkout directory.
 The bytes never enter the repository: build/ is gitignored and the .bin files are rebuilt from
-the user's ELF. The original's SHA1 (config/bn.yaml) is checked before extracting.
+the user's ELF. The original's SHA1 (config/bn.yaml) is checked before extracting. The encrypted
+stages of Chloe are not extracted: tools/chloe.py builds them from source.
 
 With BN_TARGET=<module> the blobs are the `blob` lines of config/modules/<name>/link.txt instead
 (mode 'object' only), written to build/modules/<name>/link/blobs/ (tools/relink/link_module.sh).
@@ -28,6 +29,7 @@ from elftools.elf.elffile import ELFFile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import OUT as HERE, ORIG, AS, BLOBS, MERGED  # noqa: E402
 import target  # noqa: E402  (tools/, on the path of paths.py)
+import chloe  # noqa: E402
 SECDIR = {'.data': '.data', '.rodata': '.rdata', '.text': '.text'}  # gcc 2.95 directives
 
 
@@ -111,12 +113,12 @@ SECTION_HEAD = {'.text': '\t.text', '.data': '\t.data', '.rodata': '\t.rdata',
                 '.eh_frame': '\t.section\t.eh_frame,"aw",@progbits'}
 
 
-def object_blob(stem, sec, title):
+def object_blob(stem, sec, title, origin="bytes from the user's ELF"):
     """Assemble <stem>.o: only the section `sec`, with the bytes of <stem>.inc."""
     al = 2 if sec == '.eh_frame' else 4
     d, name = os.path.split(stem)
     open(stem + '.s', 'w').write(
-        f'# blob {title} (bytes from the user\'s ELF)\n'
+        f'# blob {title} ({origin})\n'
         f'\t.abicalls\n{SECTION_HEAD[sec]}\n\t.align\t{al}\n\t.include\t"{name}.inc"\n')
     sh(f'cd {d} && {os.path.abspath(AS)} -mips2 -m5900 -o {name}.o {name}.s')
 
@@ -173,7 +175,11 @@ def main():
     labels = blob_labels(elf, o['blobs'])
     for k, b in enumerate(o['blobs']):
         n = b['end'] - b['start']
-        data = vread(elf, raw, b['start'], n)
+        data, origin = chloe.stage_bytes(b['start']), 'built by tools/chloe.py'
+        if data is None:
+            data, origin = vread(elf, raw, b['start'], n), "bytes from the user's ELF"
+        if len(data) != n:
+            sys.exit(f'error: blob {b["name"]}: {len(data)} B built from source, {n} B in the original')
         stem = b['file'][:-2]
         open(stem + '.bin', 'wb').write(data)
         lab = labels.get(k, ())
@@ -188,7 +194,8 @@ def main():
             lab = [x for x in lab if x not in dup]
         write_inc(stem + '.inc', data, lab)
         if b['mode'] == 'object':
-            object_blob(stem, b['sec'], f'{b["cls"]} [{b["name"]}] 0x{b["start"]:08x}..0x{b["end"]:08x}')
+            object_blob(stem, b['sec'], f'{b["cls"]} [{b["name"]}] 0x{b["start"]:08x}..0x{b["end"]:08x}',
+                        origin)
         else:
             merges.setdefault(b['unit'], []).append(b)
     for u, bl in merges.items():

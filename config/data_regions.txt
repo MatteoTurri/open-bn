@@ -1,4 +1,4 @@
-# Data regions that no compiler produced from our sources.
+# Data regions that are in no unit.
 # Only ranges and classes: the bytes never enter the repo (docs/original-bytes.md).
 # Everything not listed here is "compiled": data the compiler emits from a C/C++ source,
 # compared by the data gate. Read by tools/dataregions.py (consistency check).
@@ -9,8 +9,8 @@
 #          asset-dnas = high-entropy DNAS tables (like the dnas2_* rows of the local GOT debt)
 #          crt        = objects of glibc's crt1.o (like `_start`, outside the function universe)
 #          pad        = linker padding between two objects (input section alignment): zeros of no unit
-0x10002560 | 0x100029e0 | encrypted  | Chloe stage 1        | ChloeDoushite..ChloeUsotsuki, src/chloe/chloe.h
-0x100029f0 | 0x1000d150 | encrypted  | Chloe stage 2        | ChloeKnife..ChloeFork
+0x10002560 | 0x100029e0 | encrypted  | Chloe stage 1        | ChloeDoushite..ChloeUsotsuki, built from src/chloe/stage1.c (tools/chloe.py)
+0x100029f0 | 0x1000d150 | encrypted  | Chloe stage 2        | ChloeKnife..ChloeFork, built from src/chloe/stage2/ (tools/chloe.py)
 # 0x1000d180..0x100a25cc (CSL audio banks) is the initialized .data of src/audio/sound.c, content from
 # config/assets.txt (snd_* rows); the 48 zero bytes 0x1000d150..0x1000d180 are linker padding for the
 # 64-byte alignment of sound.o (pad row below).

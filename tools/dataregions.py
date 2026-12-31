@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data regions that no compiler produced (config/data_regions.txt).
+"""Data regions that are in no unit (config/data_regions.txt).
 
 The denominator of the data gate (tools/datacheck.py: .rodata + .data + .ctors +
 .dtors, 1,083,856 B) also holds bytes that are not matching work: assets (audio),
