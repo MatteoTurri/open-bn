@@ -3,8 +3,7 @@
 Two parts of `bn` are stored encrypted in the shipped binary. The DNAS code (Sony's network
 authentication library) decrypts its own functions in place while they run; the Chloe blobs are
 encrypted programs that `bn` decrypts and runs once, to reboot the console out of Linux. The DNAS
-functions are decompiled and their protection is rebuilt by the build; the Chloe blobs are still
-copied from the original (`docs/original-bytes.md`, item 3).
+functions and the Chloe programs are decompiled, and the build makes their protections again.
 
 ## DNAS self-modifying regions
 
@@ -140,31 +139,51 @@ protection (the macros, the substitution step, `dnas_protect.py`).
 
 `bn` reboots the PS2 out of Linux through the `Chloe*` library (`src/chloe/`, 26 units; the names are
 obfuscated, sweets and fruit). The only entry point is `bn_do_reboot()` in `src/app/bnexec.cpp`
-(`bnReboot()`, armed by `bn_arm_reboot()`), and it always ends with `execl("/sbin/reboot")`.
+(`bnReboot()`, armed by `bn_arm_reboot()`), which then runs `/sbin/reboot`.
 
 - `ChloeBanana("/dev/hda")` reads a 512-byte header (block count and first block at offsets 308/304)
   and loads that program from the disk.
 - If it is present, a chain of `Chloe*` calls fills a 112-byte `ChloeObj` (`src/chloe/chloe.h`): the
-  loaded program, the download slots, the address of the kernel symbol `sbios` from `/proc/ksyms`, a
+  loaded program, its arguments, the address of the kernel symbol `sbios` from `/proc/ksyms`, a
   table of libc functions, and a checksum that the steps update and `ChloeTart` checks. Defences on
   the way: `setrlimit(RLIMIT_CORE)`, the `MIPS_TASKFLAGS` `sysmips` call, an `lstat` of a path built
   encrypted, the `/dev/akmem` probe. Then `ChloeMaple` decrypts **stage 1** into a fresh page-aligned
   RWX buffer (XOR with a running key, initial value 35, that adds each encrypted byte rotated left by
   3), calls it with the context and wipes it.
 - The other chain (`ChloeCake` .. `ChloePekoe`) runs only when `ChloeBanana` fails, with an empty buffer,
-  and never reaches `execl`: it is a decoy.
+  and never reaches the reboot, because `ChloeStrawberry` and `ChloePizza` call each other: it is a decoy.
 
-**Stage 1** (`ChloeDoushite`..`ChloeUsotsuki`, 1,152 B of `.data`) is user-space PIC MIPS code. Through
+**Stage 1** (`ChloeDoushite`..`ChloeUsotsuki`, 1,152 B of `.data`) is `src/chloe/stage1.c`, one function of user-space
+PIC code that runs without a link: it uses no global or string and calls libc through the `ChloeObj`. Through
 `/dev/akmem` it loads at `0x81000000` (16 MB physical) stage 2 (decrypted with the same cipher), the program read from
-the disk at `+0x40000` and the download slots at `+0x3F000`, patches into stage 2 the address of the kernel's
-`sbios` variable, and commits the entry `0x81000000` with the argument `"PS2REBOOT"`.
+the disk at `+0x40000` and its arguments at `+0x3F000`, patches into the first instructions of stage 2 the address of
+the kernel's `sbios` variable, the sizes and the arguments, and commits the entry `0x81000000` with the argument
+`"PS2REBOOT"`.
 
-**Stage 2** (`ChloeKnife`..`ChloeFork`, 42,848 B of `.data`) is bare-metal EE code in four layers: a DES
-layer, a payload hidden in VIF1/VU1 and GS transfers, the payload itself, and a compressed loader. The payload
-takes the machine back from Linux through the SBIOS (an IOP reset), puts the ROM kernel, the loader and the
-disk program in place and jumps to the ROM kernel. The loader applies the kernel patch for the `0100J`/`0101J`
-ROMs and ends with `ExecPS2(0x100000, 0, 3, {"rom0:MBRBOOT", slot count, slot table})`: the disk program is
-the MBR program of the APA header, started as the native HDD boot does, with the downloads as arguments.
+**Stage 2** (`ChloeKnife`..`ChloeFork`, 42,848 B of `.data`) is bare-metal code in `src/chloe/stage2/`, a chain of
+programs each hidden in the one that starts it:
+
+1. `decrypt` (`unpack/decrypt.s`) decrypts the rest with DES (ECB, with the round keys already expanded).
+2. `unpack` (`unpack/unpack.c`) puts `romboot` together. Its bytes come in two VIF1 packets, which only unpack data into
+   the memory of VU1, and then go through the GS, written as a PSMCT32 image and read back as a PSMT8 one. The choices
+   in the packets are those of glibc's `rand()` with its default seed, so the build makes the same packets.
+3. `romboot` puts the ROM kernel, the loader and the disk program in place, resets the IOP through the SBIOS and
+   jumps to the ROM kernel, patched to start the loader once it has set itself up.
+4. `loader` (`romboot/loader.s`) decompresses `kpatch`.
+5. `kpatch` gives the kernel of the ROMs `0100J` and `0101J` a new EELOAD (`eeload/`), which passes the arguments of
+   OSDSYS on to the programs it starts. Then it resets the IOP, patches LOADFILE to load a module from memory and
+   loads `mbrstart` with it.
+6. `mbrstart`, a module of the IOP, decrypts and starts another, `mbrserv` (both in `mbrserv/`), which has
+   `SecrDiskBootFile` of SECRMAN decrypt the disk program.
+7. `kpatch` ends with `ExecPS2(0x100000, 0, 3, {"rom0:MBRBOOT", argument count, argument table})`: the disk program is
+   the MBR program of the APA header, started as the native HDD boot does. The arguments are those the scripts set
+   with `err10022`: the DES keys of the boot, then, encrypted with them, a command (`BootBrowser`, `BootLinux`,
+   `BootPs2Cd`, ...) and its own arguments, for some commands after a string of options.
+
+`tools/chloe.py` builds the two stages, encrypts them and compares them with the original (`make check`), and
+`tools/relink/make_blobs.py` puts them in the link. Stage 2 is built from the innermost program out
+(`tools/chloe_stage2.py`, with the encoders of `tools/chloe_layers.py`), with the compilers of the PS2 SDK
+(`docs/compiler.md`); 192 of its bytes come from the original (`docs/original-bytes.md`, item 3).
 
 ### `/dev/akmem`
 
@@ -183,11 +202,6 @@ PSBBN driver itself is in the 2.4.17 tree of https://github.com/CosmicScale/PSBB
    for the program (three words: the NetBSD header has a fourth, `env`).
 4. `/sbin/reboot`: the driver copies the pages to their addresses and jumps to the entry with
    `a0 = argc`, `a1 = argv`. `bn_do_reboot()` runs it right after the commit.
-
-The `Chloe*` functions are decompiled and matched like the rest of the program; the two blobs are not:
-they are the `encrypted` regions of `config/data_regions.txt`, cut from the original by
-`tools/relink/make_blobs.py` at link time. Decompiling them and encrypting them in the build, as for
-DNAS, is open (`docs/open-questions.md`).
 
 A kernel that replaces PSBBN's must offer `/dev/akmem` with these requests, the reboot path that runs the
 committed program, and a `/proc/ksyms` line `<address> sbios` (`ChloeChocolate` reads `"%x %s"`, so the

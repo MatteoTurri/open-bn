@@ -34,6 +34,7 @@ It does not cover:
   only to the changes and additions made on top of it.
 - ref/: third-party libraries, each under its own upstream license (see
   ref/README.md).
+- The third-party files in src/ that README.md lists, under their own licenses.
 - docker/sonygcc/ and docker/sonybinutils/ archives and patches from the
   PlayStation 2 Linux Kit and GNU projects, under their own licenses (GPL).
 - The original executable and every byte extracted from it, which never enter

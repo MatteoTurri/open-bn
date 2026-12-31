@@ -172,6 +172,9 @@ A macro of a kit header that expands to asm is ordinary use of the platform: `PS
 of `linux/ps2/ee.h` (an `sq $0`) in `_ps2_gs_set_finish` (`src/fw/fw_pk.c`), where the original re-reads and masks the words
 after the store, which gcc would not do after a C assignment.
 
+The programs of `src/chloe/stage2/` are apart: they are not Linux programs, and use asm for what C cannot say (CP0, the
+caches, `sync`, system calls, the control registers of VU0).
+
 ## 3. Flags
 
 The gate compiles every unit with `-O2` plus the cflags of its row in `config/units.txt`. The flags
@@ -426,6 +429,10 @@ programmer could have written.
 | `fwGetXYOffset_SingleBuffer` | a pointer to `gs_env.originX` | plain fields (its multi-buffer twin uses them) |
 | `fwGsBlk*` | word copies of the kick-base environments | copying the typed packets uses 64-bit moves |
 | `n_imgDecStart`, `n_imgDecStringStart` | the first read of the script is an explicit `amx_GetUserData` into a local | the inline accessor takes one more saved register |
+| `iop_patch` (`src/chloe/stage2/kpatch/loadfile.c`) | the stub written through a pointer to its first call | indices of `lbbyee_stub` |
+| `iop_find_loadfile` (same file), `ExpandScratchPad` (`kpatch/libkernl/tlb/tlb.c`) | a variable used again for another value | a variable for each value |
+| `InitTLB32MB` (`kpatch/libkernl/tlbfunc.c`) | the counter pinned to `$25`, which a call may change | a plain counter |
+| `src/chloe/stage2/eeload/main.c` | `sceSifInitRpc` and `sceSifExitCmd` called without a prototype | with it, two functions differ by a register |
 | `ref/rcom-1.1.0` `kit_integer_items.c`, `bsafe_ai_cbc_iv8.c`, `bn_me_word.c` | offsets into layout-parallel structures and allocations | |
 
 Byte parsing (icon and `.ico` files, the decrypted DNAS records, the Chloe header, VIF/DMA packet

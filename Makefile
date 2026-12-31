@@ -36,7 +36,7 @@ NEED_SPLIT = $(if $(and $(wildcard expected/asm/*.s),$(wildcard expected/functio
 ## Build and verify
 
 # Check the formatting of src/, compile every unit and compare functions, data and exception tables with the original;
-# for bn also the scripts (docs/scripts.md).
+# for bn also the encrypted stages of Chloe (docs/dnas.md) and the scripts (docs/scripts.md).
 check: $(if $(TARGET),check-target,check-bn)
 
 # A module or a program (BN_TARGET=<name>): functions, data and exception tables (docs/modules.md,
@@ -64,6 +64,7 @@ check-bn:
 	@$(DOCKER) python3 tools/check.py
 	@$(DOCKER) python3 tools/datacheck.py
 	@$(DOCKER) python3 tools/ehcheck.py
+	@$(if $(UNITS),true,$(DOCKER) python3 tools/chloe.py)
 	@$(if $(UNITS),true,$(DOCKER) python3 tools/scriptcheck.py)
 
 # The scripts alone (src/bnx/, config/scripts.txt): ARGS=<path> for some, ARGS=-v for one line each.

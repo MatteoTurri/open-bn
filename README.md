@@ -120,5 +120,6 @@ How the checks, the link and the compiler work: [`docs/`](docs/).
 The tools, build files and documentation written for this project, and the changes and additions
 made to `src/` here, are under the MIT license ([`LICENSE`](LICENSE)). The sources in `src/` reconstruct a
 program by Sony Computer Entertainment, over which no rights are claimed or granted; the libraries in `ref/`,
-the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of libps2dev in `src/programs/bn_asap/lib/` and
-the Small toolkit's `core.inc` and `float.inc` in `src/bnx/include/` (`smallkit-license.txt`) keep their own licenses.
+the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of libps2dev in `src/programs/bn_asap/lib/`, the
+files of newlib and libgcc in `src/chloe/stage2/` (`libc/`, `eeload/libc/`, `eeload/libgcc/`) and the Small toolkit's
+`core.inc` and `float.inc` in `src/bnx/include/` (`smallkit-license.txt`) keep their own licenses.

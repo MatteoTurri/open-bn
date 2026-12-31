@@ -12,7 +12,7 @@ or through the Makefile target shown.
   - `python3 tools/datacheck.py [--verbose] [--unit SRC]   (--unit writes build/datacheck-unit-<SRC>.json)`
 - **`ehcheck.py`** [container] `make check`: Gate of .eh_frame and .gcc_except_table: the exception tables, byte by byte.
   - `python3 tools/ehcheck.py [--verbose] [--unit SRC]     (UNITS=file for the scoped gate)`
-- **`dataregions.py`**: Data regions that no compiler produced (config/data_regions.txt).
+- **`dataregions.py`**: Data regions that are in no unit (config/data_regions.txt).
   - `python3 tools/dataregions.py           # per-class summary + consistency + overlapping ok blocks`
 - **`gotident.py`** [container] `make got-debt`: Identity of the GOT symbols of the green functions.
   - `python3 tools/gotident.py --write-debt [--add]    # regenerate config/got_debt.txt`
@@ -29,6 +29,11 @@ or through the Makefile target shown.
   - `Usage: python3 tools/vuasm.py   (repository root, in the open-bn-env container; `make check` and tools/match run it)`
 - **`check_toolchain.py`**: Guard for the toolchain patches: gcc and ld carry only the allowed ones.
   - `Usage: python3 tools/check_toolchain.py`
+- **`chloe.py`** [container] `make check`: Build the encrypted programs of the Chloe library from source and compare them with the original.
+  - `Usage: python3 tools/chloe.py   (repository root, in the open-bn-env container; `make check` runs it)`
+- **`chloe_stage2.py`**: Builds stage 2 of the Chloe library from src/chloe/stage2/ (docs/dnas.md, "Chloe").
+- **`chloe_layers.py`**: The layers around the programs of stage 2 of the Chloe library, in both directions (docs/dnas.md, "Chloe").
+- **`irx.py`**: Links IOP modules (IRX) from relocatable objects, for tools/chloe_stage2.py.
 - **`scriptcheck.py`**: Gate of the scripts: every src/bnx/<path>.sma rebuilds its original module byte for byte.
   - `Usage: python3 tools/scriptcheck.py [-v] [PATH ...]`
 - **`objdiff.py`**: Diff of the gate objects against a snapshot: what `make check` does not see but the link does.
@@ -76,7 +81,7 @@ or through the Makefile target shown.
   - `Usage: python3 tools/relink/make_libs.py [--kit-libc]   (repository root, after fetch.py)`
 - **`relink/link_order.py`**: Link order of the .o files: from the original's addresses to link_order.txt.
   - `Usage: python3 tools/relink/link_order.py   (repository root; called by `make link`)`
-- **`relink/make_blobs.py`**: Non-compiled bytes for the link: blobs extracted from orig/bn-jpn.elf at build time.
+- **`relink/make_blobs.py`**: Bytes for the link that are in no unit: blobs extracted from orig/bn-jpn.elf at build time.
   - `Usage: python3 tools/relink/make_blobs.py   (repository root, in the open-bn-env container: it`
 - **`relink/missing_syms.py`**: Symbols our .o files use that no .o / library of the link defines.
   - `Usage: python3 tools/relink/missing_syms.py   (repository root, after link_order.py,`

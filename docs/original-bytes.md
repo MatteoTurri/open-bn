@@ -85,7 +85,7 @@ A program has its list in `config/programs/<name>/assets.txt`, and its assets go
 `bn_asap` has one: five images (196,608 B), the two textures of a photon, the two fonts of the ST toolkit and its mouse
 cursors.
 
-**Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
+**Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 4 blobs, 57,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into
 the repository) and linked as objects in the place `tools/relink/link_order.py` computes from the
 original addresses. gas 2.9EE has no `.incbin`: the bytes go through a generated `.inc` of
@@ -93,11 +93,14 @@ original addresses. gas 2.9EE has no `.incbin`: the bytes go through a generated
 
 | content | section | bytes | class in `config/data_regions.txt` |
 |---|---|---:|---|
-| Chloe stage 1 and stage 2, encrypted code (`docs/dnas.md`, "Chloe") | `.data` | 44,000 | `encrypted` |
 | ATOK IME conversion tables (`atok12n_key`/`_roma`, `ps2ime_key`/`_roma`, serialized as hex strings) | `.data` | 23,040 | `asset` |
 | DNAS tables in `.text` (`_sce_dnas_pwrap_info_tbl`, `__sce_dnas2_symbol11001`, `__sce_dnas2_symbol12001`) | `.text` | 34,512 | outside the data gate (`.text`) |
 
 They are placed at the original addresses: if the layout changes they must be tied to symbols.
+
+The two encrypted stages of Chloe (44,000 B) are linked in the same way, but `tools/chloe.py` builds them from source.
+Only 192 B of the second come from the original: the round keys of its DES (128 B) and the filler before a module
+(64 B), which nothing reads.
 
 `edclient.so` has one: `__sce_dnas2_symbol70039`, the exclusion table of its DNAS regions (`.text`, 448 B), a
 `blob` line of `config/modules/edclient/link.txt`, cut from `orig/modules/edclient.so`.
