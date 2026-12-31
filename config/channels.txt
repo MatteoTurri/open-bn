@@ -1,0 +1,27 @@
+# The scripts of the network channels, each rebuilt from src/channels/<channel>/<path>.sma by its Small
+# compiler (docs/scripts.md). `make check` (tools/scriptcheck.py) compiles every row and checks the module it writes
+# against the sha1 and size of the original one.
+#
+# <channel>/<path> | sha1 of the .bnx the server of the channel gives | sha1 of the module the .bnx carries
+#      | size of the module | version of the library, then -d1 where the module has line records (-d0 otherwise)
+# <channel>/<path> | = <channel>/<path>: the server gives the same file as in that row, or the same module encrypted
+#      again; that row has the source
+#
+# ea: EA Channel, http://psbb.japan.ea.com/PSBB/main/menu1.xml
+ea/PSBB/main/bg                                      | 38d7a1f8fd4283c54c09814324aa3de717f1cc96 | cbe57db1530de22c757832b51d75f97a22bab8d5 | 3254 | KIT=8 -d1
+ea/PSBB/main/burnout                                 | f107f892bca876af4b1dac68b03eda80588c704a | 352e3eaa34c69c068398710ff889799f210ea625 | 5745 | KIT=8 -d1
+ea/PSBB/main/catalog                                 | 5937c65f4f7c171e99242ce4c91b73b246503ac7 | db26178b7db091559fe26c5535b0641ac8957b86 | 9691 | KIT=8 -d1
+ea/PSBB/main/catalogpage                             | bb7294a7da8ff3ed4947c04b878a83660833fee6 | a1ca9222e489fff03818140422b4036be41bd5e8 | 5672 | KIT=8 -d1
+ea/PSBB/main/fifa-index                              | 183b8c667bd55e689ef708f05e2c71d7841226ed | 6e55a11734192325b336ea2745d89953df359c77 | 5401 | KIT=8 -d1
+ea/PSBB/main/gamemenu2                               | 7a8d034e22aee90805bb54f7a4f5d9abb81155a1 | 89b48c985a9c2d01834736b2c631c419073e686a | 4829 | KIT=8 -d1
+ea/PSBB/main/gameslide                               | ad34a475f7b0842e0c5796383cbe05431b6bfea4 | de0b18a42cedc15b3e746e8e215182a3dca48d6d | 6745 | KIT=8 -d1
+ea/PSBB/main/gameslide_sbf                           | 51d845f42f0b01819272c8210f075f44d7cfe32f | d0aa0bdfeac06d58f84e43a30bfb47fb413ecc45 | 6693 | KIT=8 -d1
+ea/PSBB/main/info                                    | db59fd485d6d1a28a9ffd49cf5f03fd78f2b4146 | 1a5e767f5d925220138abccea4640aca9bc195fd | 5453 | KIT=8 -d1
+ea/PSBB/main/interview-sub                           | 8ab1d3651ea93887e43a0dfc752ec9afd956aa34 | 621002c4e6756907b2db662f13ea6a82b7cc0d43 | 5768 | KIT=8 -d1
+ea/PSBB/main/interview                               | d7df5bcc31b0603e96f0bca40f9401963d5a51ba | 8b38492c0dc983c56c910c82234c1d7960c63745 | 7343 | KIT=8 -d1
+ea/PSBB/main/intmenu                                 | 0e9eed6dc062025757c2d945a3ce18a9b8963c38 | 84d6ded1d9ad1540e31e52054f89af30a84993e8 | 4731 | KIT=8 -d1
+ea/PSBB/main/menu                                    | 9874006e305e23ec2c19cb836c733f0b57b49159 | 213336dbcb9364275d4231b92d8c111c6043db63 | 6140 | KIT=8 -d1
+ea/PSBB/main/open                                    | 56157afded25009f4e4c25f678dd8c5e56567483 | 226aa782ed78be980da221ec94355f877c9af793 | 3330 | KIT=8 -d1
+ea/PSBB/main/slideshow-full                          | ed9dd9d4a70e0c668a8f410b4f05bd51c0f83782 | 5da068befeb4896684766756e93166bf923ac3b1 | 7643 | KIT=8 -d1
+ea/PSBB/main/slideshow                               | b861fa1d2a81f9c730946f35b583891f53adc66b | 3e5a8cccf4e0dfa068e4cc02ffc66030e2366d4f | 5753 | KIT=8 -d1
+ea/PSBB/main/swbf                                    | 5202a3dde8ad965fa54a719365120b0be85dd5dc | 0120bcf522f071bb8aaee20df66d518eb78d1d98 | 5354 | KIT=8 -d1

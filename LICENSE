@@ -29,9 +29,10 @@ ref/README.md), the formatting configuration, and every change or addition
 made to src/ in this repository.
 
 It does not cover:
-- `bn`, the program by Sony Computer Entertainment that src/ reconstructs.
-  No rights over that program are claimed or granted; the license applies
-  only to the changes and additions made on top of it.
+- `bn`, the program by Sony Computer Entertainment that src/ reconstructs,
+  and the scripts of the network channels (src/channels/), by the company of
+  each one. No rights over them are claimed or granted; the license applies
+  only to the changes and additions made on top of them.
 - ref/: third-party libraries, each under its own upstream license (see
   ref/README.md).
 - The third-party files in src/ that README.md lists, under their own licenses.

@@ -67,7 +67,8 @@ check-bn:
 	@$(if $(UNITS),true,$(DOCKER) python3 tools/chloe.py)
 	@$(if $(UNITS),true,$(DOCKER) python3 tools/scriptcheck.py)
 
-# The scripts alone (src/bnx/, config/scripts.txt): ARGS=<path> for some, ARGS=-v for one line each.
+# The scripts alone (src/bnx/ and src/channels/): ARGS=<path> for some, ARGS=channels/<channel> for a channel, ARGS=-v
+# for one line each.
 scripts:
 	@$(DOCKER) python3 tools/scriptcheck.py $(ARGS)
 
