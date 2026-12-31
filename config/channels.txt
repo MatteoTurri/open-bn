@@ -47,3 +47,14 @@ biglobe/gui/logodsp                                  | 6004674ee6d6ab10ce37666a3
 biglobe/gui/winhelp                                  | f95758b903ff49abbab37651585cc66ed4d3e97b | b06891f1b40de915720cc3ea7734d0d31b14d654 | 4538 | KIT=5 -d1
 biglobe/index                                        | 009c49a755cf12ac42f09e471ad89d4ca5ef3359 | 4b9b76f918b66f45da678ed0912e67aff5e3bfdd | 7494 | KIT=5 -d1
 biglobe/info                                         | = capcom/amx/info
+
+# sonet: So-net, http://psbb.so-net.ne.jp/index.xml
+sonet/A00_01                                         | 957dcfcda0457cd6dfe490349fe420f6991b0c41 | 90f82cd25a600298f9114aeeda2c2ec7dab24a34 | 14348 | KIT=2
+sonet/B01_01                                         | c5ab59b4073718af02d8e4c8e0f7a7e19835392e | 880de7a47ce5b556fa88cd4ccf7c88d977eff61f | 17516 | KIT=2
+sonet/B04_01                                         | = sonet/B01_01
+sonet/bgfg/bg                                        | 7bb285aead832546ce1bbd5ed56ecb34197e8cad | 3dba6fe490e66ffa5fe875369139a49853d674a4 | 4599 | KIT=2
+sonet/image_manager                                  | a80e7a61e88f64b8654e1f727c1249f4c329b155 | 678d57abf55323e71ed33e01adc215ec2efc1f0e | 1818 | KIT=2
+sonet/parts/button_list_B00_01                       | 54dc134c59acc3edec3f9c111ec428d6b747c175 | 0ae7ae9ff8ed3b0fc35937a94b0c7a4623b22eac | 3217 | KIT=2
+sonet/parts/menu                                     | bc701208b503e35b0b8c496349176844aef26b73 | cebeaab04cabbd56e68e2d6106fd5a72086d5287 | 9805 | KIT=2
+sonet/parts/menu_item                                | 692a389362238c04cfff938c26e9cd804cf14ceb | ca7c1fd0c074f10260abf283f3ce076880f15c14 | 4485 | KIT=2 -d1
+sonet/parts/scroll_text                              | c93358ebab4cf471c031f9369bad3d85f8bb4c97 | 7f71c3a37f95b64e7429e09a6e7a9d0434ca859b | 8066 | KIT=2

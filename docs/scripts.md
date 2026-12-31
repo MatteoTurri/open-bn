@@ -142,6 +142,11 @@ scripts of `bn`, the repository has only the sources: no page, image, sound or `
 - `biglobe`: the BIGLOBE portal, 10 scripts, one of them the same file as CAPCOM's `info`. `index` is
   a text and a button; the parts are scripts of their own in `gui/` (the page does not use `gwindow`
   and `logodsp`) and answer to messages of four letters (`FRST`, `FADE`, `FOCS`, `PUSH`).
+- `sonet`: So-net, 9 scripts, one of them (`B04_01`) the same module as another. `A00_01` is the
+  first page and that of three sections, a ring with the items of the page; `B01_01` is all the
+  others, a menu with the details of the item, in panels that slide in. The ring is a list
+  (`parts/menu`, `include/listsys.inc`), with functions that `src/bnx/parts/general_menu.sma` has
+  too and whose names are from there, and its items (`parts/menu_item`, `include/listitem.inc`).
 
 ### The library
 
