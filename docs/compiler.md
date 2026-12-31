@@ -52,8 +52,8 @@ the `$gp` of the frame that threw (in PIC code `$gp` is call-clobbered, and noth
 path restores it); with it the pad reloads `$gp` from its stack slot, as the original does.
 
 The compiler that Sony distributed with the PS2 Linux Kit does not have the pattern (its `cc1plus` does
-not contain the name, and the C++ libraries of the kit have no such reload): PSBBN was built with another
-build of it. Upstream added it to `mips.md` on 2001-06-14, and gcc 3.0 has it.
+not contain the name, and the C++ libraries of the kit have no such reload): PSBBN, except `bn_asap`, was built
+with another build of it. Upstream added it to `mips.md` on 2001-06-14, and gcc 3.0 has it.
 
 Why this patch is admissible, and the requirements any other would have to meet:
 
@@ -79,6 +79,10 @@ The patch is necessary, not sufficient: how many landing pads a function has is 
 means the body builds too many such objects. `tools/check_toolchain.py` pins the list of patches and
 their SHA-256, and checks the SSE flags of the Dockerfile; another patch would need the same points
 proved again, not a new line in the list.
+
+The landing pads of `bn_asap` ([`programs.md`](programs.md)) do not reload `$gp`. For it `make sony-gcc-kit` builds the
+compiler without this patch, as the kit has it, into `docker/toolchain/sony-kit/`; the last field of its row in
+`config/programs.txt` selects it. With the compiler of `bn` 12 of its functions differ.
 
 #### `nonnull` in `build_x_typeid`
 

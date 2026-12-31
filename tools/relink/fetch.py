@@ -13,7 +13,8 @@ downloaded again. Two sources:
      downloads it). crtbegin.o, crtend.o and libgcc.a are extracted from it (rpm2cpio +
      cpio in the open-bn-env container, like fetch_kit.py) into
      build/relink/dl/gcc29/x/, and the members of libgcc.a into
-     build/relink/dl/ar/libgcc/ (read only by missing_syms.py).
+     build/relink/dl/ar/libgcc/ (read only by missing_syms.py). The kit's libstdc++ comes
+     from LIBSTD_1.RPM of the same folder, only if the link.txt of the target names it.
   2. PSBBN Definitive Patch v4.1.0 (archive.org, item psbbn-definitive-patch-v4.1,
      143 MB): PSBBN's libc and ld.so, libstdc++, libocm, and the reference libfreetype
      (needed only to know which symbols it resolves: the link uses a stub, make_libs.py).
@@ -28,14 +29,18 @@ VERBOSE = bool(os.environ.get('VERBOSE')) or '-v' in sys.argv[1:]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from paths import DL, DP, GCC29, GCCLIB, LIBGCC_AR, KIT_DISC2  # noqa: E402
+import target  # noqa: E402
 
-GCC_RPM = f'{DL}/gcc29/GCC-29_1.RPM'
-GCC_RPM_ISO_PATH = '/SCEI/RPMS/GCC-29_1.RPM'
-GCC_RPM_SHA1 = '327f42f209dbb1967e8b14591dca6d467143c9e4'
-GCC_FILES = {  # files extracted from the RPM -> sha1
-    'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtbegin.o': 'a20c88e0d19e777f20aee0ae94a3a40d7e996cb6',
-    'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtend.o': 'b2e8c0dfd30f8bfcd592e38541e0369528ca7a17',
-    'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/libgcc.a': 'd39ec0cb438e5cca7244c3799afedf0ec884086d',
+KIT_RPM_ISO_DIR = '/SCEI/RPMS'
+KIT_RPMS = {  # RPM of the kit's disc 2 -> (its sha1, {file extracted from it: sha1})
+    'GCC-29_1.RPM': ('327f42f209dbb1967e8b14591dca6d467143c9e4', {
+        'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtbegin.o': 'a20c88e0d19e777f20aee0ae94a3a40d7e996cb6',
+        'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/crtend.o': 'b2e8c0dfd30f8bfcd592e38541e0369528ca7a17',
+        'usr/lib/gcc-lib/mipsEEel-linux/2.95.2/libgcc.a': 'd39ec0cb438e5cca7244c3799afedf0ec884086d',
+    }),
+    'LIBSTD_1.RPM': ('e3773693ccc0ed1d9883af4313560f829cc9b05c', {
+        'usr/lib/libstdc++-3-libc6.2-2-2.10.0.so': '4a5f4193661a69b1fb690d9dfa9bd80c70a50158',
+    }),
 }
 
 DP_ITEM = 'https://archive.org/download/psbbn-definitive-patch-v4.1/'
@@ -66,7 +71,7 @@ def ok(p, want):
     return os.path.exists(p) and (want is None or sha1(p) == want)
 
 
-# ---- 1. GCC-29_1.RPM -----------------------------------------------------------------
+# ---- 1. The kit's RPMs ---------------------------------------------------------------
 
 def iso_extract(iso, path, dest):
     """Extract the file `path` (absolute, ISO 9660 level 1 names) from the ISO."""
@@ -127,28 +132,38 @@ def ar_members(path):
     return out
 
 
-def fetch_gcc():
-    if not all(ok(f'{GCC29}/{p}', w) for p, w in GCC_FILES.items()):
-        if not ok(GCC_RPM, GCC_RPM_SHA1):
-            if not os.path.exists(KIT_DISC2):
-                print(f'fetch: {KIT_DISC2} missing, downloading it with tools/fetch_kit.py (disc only)')
-                import fetch_kit
-                off, csize, usize = fetch_kit.zip_member(fetch_kit.ITEM_URL, fetch_kit.DISC)
-                fetch_kit.download_iso(fetch_kit.ITEM_URL, off, csize, usize, KIT_DISC2)
-            iso_extract(KIT_DISC2, GCC_RPM_ISO_PATH, GCC_RPM)
-            if sha1(GCC_RPM) != GCC_RPM_SHA1:
-                sys.exit(f'error: unexpected sha1 of {GCC_RPM}')
-        os.makedirs(GCC29, exist_ok=True)
-        # rpm2cpio/cpio in the container (the host may lack them), with the host's user
-        # so the files are not owned by root
-        script = (f'set -e; cd /work/{GCC29}; rpm2cpio /work/{GCC_RPM} | cpio -idmu --quiet '
-                  + ' '.join(GCC_FILES))
-        subprocess.run(['docker', 'run', '--rm', '--platform', 'linux/amd64', '--network', 'none',
-                        '--user', f'{os.getuid()}:{os.getgid()}', '-v', f'{os.getcwd()}:/work',
-                        'open-bn-env', 'sh', '-c', script], check=True)
-        for p, w in GCC_FILES.items():
-            if not ok(f'{GCC29}/{p}', w):
-                sys.exit(f'error: {p} not extracted from {GCC_RPM} or unexpected sha1')
+def fetch_kit_rpm(name):
+    """The files of KIT_RPMS[name] in GCC29, extracted from the RPM on the kit's disc."""
+    rpm, (rpm_sha1, files) = f'{DL}/gcc29/{name}', KIT_RPMS[name]
+    if all(ok(f'{GCC29}/{p}', w) for p, w in files.items()):
+        return
+    if not ok(rpm, rpm_sha1):
+        if not os.path.exists(KIT_DISC2):
+            print(f'fetch: {KIT_DISC2} missing, downloading it with tools/fetch_kit.py (disc only)')
+            import fetch_kit
+            off, csize, usize = fetch_kit.zip_member(fetch_kit.ITEM_URL, fetch_kit.DISC)
+            fetch_kit.download_iso(fetch_kit.ITEM_URL, off, csize, usize, KIT_DISC2)
+        iso_extract(KIT_DISC2, f'{KIT_RPM_ISO_DIR}/{name}', rpm)
+        if sha1(rpm) != rpm_sha1:
+            sys.exit(f'error: unexpected sha1 of {rpm}')
+    os.makedirs(GCC29, exist_ok=True)
+    # rpm2cpio/cpio in the container (the host may lack them), with the host's user
+    # so the files are not owned by root
+    script = f'set -e; cd /work/{GCC29}; rpm2cpio /work/{rpm} | cpio -idmu --quiet ' + ' '.join(files)
+    subprocess.run(['docker', 'run', '--rm', '--platform', 'linux/amd64', '--network', 'none',
+                    '--user', f'{os.getuid()}:{os.getgid()}', '-v', f'{os.getcwd()}:/work',
+                    'open-bn-env', 'sh', '-c', script], check=True)
+    for p, w in files.items():
+        if not ok(f'{GCC29}/{p}', w):
+            sys.exit(f'error: {p} not extracted from {rpm} or unexpected sha1')
+
+
+def fetch_kit_files():
+    fetch_kit_rpm('GCC-29_1.RPM')
+    conf = f'{target.get().config}/link.txt'
+    libs = [f'{GCC29}/{p}' for p in KIT_RPMS['LIBSTD_1.RPM'][1]]
+    if os.path.exists(conf) and any(p in open(conf).read() for p in libs):
+        fetch_kit_rpm('LIBSTD_1.RPM')
     if VERBOSE:
         print(f'ok  crtbegin.o crtend.o libgcc.a  -> {GCCLIB}')
     # members of libgcc.a: missing_syms.py reads them to know which symbols it defines.
@@ -230,7 +245,7 @@ def fetch_dp():
 
 
 def main():
-    fetch_gcc()
+    fetch_kit_files()
     fetch_dp()
 
 

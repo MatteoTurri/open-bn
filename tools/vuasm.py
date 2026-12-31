@@ -23,6 +23,7 @@ OUT = 'build/vu'
 PROGRAMS = [
     ('gm_vu1_prog0', 'src/gfx/gm_vu1_prog.dsm', {'PROG': 0}),
     ('gm_vu1_prog1', 'src/gfx/gm_vu1_prog.dsm', {'PROG': 1}),
+    ('bn_asap_vu1_prog', 'src/programs/bn_asap/gfx/gm_vu1_prog.dsm', {}),
 ]
 
 
@@ -52,7 +53,7 @@ def main():
         path = f'{OUT}/{name}.inc'
         # written only when it changes: match and the gate may run together
         if not os.path.exists(path) or open(path).read() != text:
-            tmp = f'{path}.{os.getpid()}.tmp'
+            tmp = f'{path}.{os.urandom(4).hex()}.tmp'    # not the pid: it is 1 in every container
             with open(tmp, 'w') as f:
                 f.write(text)
             os.replace(tmp, path)

@@ -53,7 +53,7 @@ fi
 # same for the assembler: an explicit ASEXTRA wins, otherwise units.txt
 [ -z "${ASEXTRA:-}" ] && [ -n "$UASFLAGS" ] && { ASEXTRA="$UASFLAGS"; note "asflags from config/units.txt: $ASEXTRA"; }
 
-TOOL=${TOOL:-docker/toolchain/sony}
+TOOL=${TOOL:-$T_TOOLCHAIN}
 I=docker/toolchain/include
 SYMTAB=$T_SYMTAB
 ELF=$T_ELF

@@ -38,12 +38,12 @@ public:
 
 	/* 0x00 */ int m_fd;
 	/* 0x04 */ struct ps2pad_modeinfo m_modeInfo;
-	/* 0x10 */ int m_padId;  /* 4 digital, 7 analogue (DualShock 2) */
+	/* 0x10 */ int m_padId;  /* 4 digital, 7 analog (DualShock 2) */
 	/* 0x14 */ int m_fdStat;
 	/* 0x18 */ unsigned char m_bufStat;  // buf[0]: 0 = valid packet
 	/* 0x19 */ unsigned char m_bufMode;  // buf[1]: mode byte
 	/* 0x1A */ unsigned short m_bufBtn;  // buf[2..3]: buttons, active low
-	/* 0x1C */ unsigned char m_neutral[16];  // raw analogue values, one block (see _InitButtonValues)
+	/* 0x1C */ unsigned char m_neutral[16];  // raw analog values, one block (see _InitButtonValues)
 	/* 0x2C */ char pad_2C[12];
 	/* 0x38 */ int m_readMode;
 	/* 0x3C */ unsigned char m_prevMode;
@@ -66,7 +66,7 @@ public:
 	/* 0xD0 */ unsigned char m_actAlignData[6];
 	/* 0xD6 */ myPadAct6 m_act;
 	/* 0xDC */ myPadBtn m_buttons[4];  /* held, auto-repeat, pressed, released */
-	/* 0xE4 */ int m_axis[4];  /* smoothed stick axes (128 = centre), read by PadAnalog */
+	/* 0xE4 */ int m_axis[4];  /* smoothed stick axes (128 = center), read by PadAnalog */
 	/* 0xF4 */ int m_press[12];  /* smoothed button pressures (0..255), read by PadAnalog */
 	/* 0x124 */ int m_leftXPrev;
 	/* 0x128 */ int m_leftX;

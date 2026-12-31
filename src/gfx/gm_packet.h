@@ -10,7 +10,7 @@
 
 struct gm_heap_block {
 	/* 0x00 */ gm_heap_block *next;  /* main free list, ascending addresses */
-	/* 0x04 */ int size;  /* payload size in qwords */
+	/* 0x04 */ int size;  /* size in qwords, header included */
 	/* 0x08 */ gm_heap_block *pend;  /* link of the pending list */
 	/* 0x0C */ int gen;  /* generation (fParity) at allocation */
 }; /* size = 0x10 */
@@ -47,7 +47,8 @@ public:
 
 	unsigned get_phys_addr(int *p);
 	void *get_virt_addr(int phys);
-	void get_heap_usage(int *total, int *used, int *maxfree);
+	/* `free` gets the free bytes, `maxfree` those of the largest free block. */
+	void get_heap_usage(int *total, int *free, int *maxfree);
 	void get_dbuf_usage(int *size, int *used, int *cap);
 
 	void put_list(int *p);
@@ -68,7 +69,7 @@ public:
 	void clear_micro(int val, int flag);
 
 private:
-	/* 0x00 */ int fChannel;  /* DMA channel, -1 = not open */
+	/* 0x00 */ int fChannel;  /* file descriptor of /dev/ps2mem, -1 = not open */
 	/* 0x04 */ int unk_04;
 	/* 0x08 */ ps2_vpu_struct *fVpu;  /* VPU1 handle (g_vpu1) */
 	/* 0x0C */ char *fExtraBuf;  /* extra buffer, freed with a fixed size of 0x8000 in term() */

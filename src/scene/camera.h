@@ -14,7 +14,7 @@ class gm_graph;
 class Camera : public Object {
 public:
 	/* 0x250 */ mat4 view;  /* view basis: world_mat with m0 and m2 negated */
-	/* 0x290 */ mat4 view_inv;  /* its inverse, the modelview matrix */
+	/* 0x290 */ mat4 view_inv;  /* its inverse, the view matrix */
 	/* 0x2D0 */ vec4 bg_color;  /* background color */
 	/* 0x2E0 */ int flag_back;  /* clear to bg_color (option BACK) */
 	/* 0x2E4 */ int screen_x;  /* viewport x */

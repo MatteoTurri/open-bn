@@ -1,0 +1,1189 @@
+/*
+ * The VU1 program of gm_graph (gm_graph::Init loads it). It gets the state and the vertices from gm_graph through
+ * VIF1, and sends to the GS the primitives of each draw command: transformed, lit, culled and clipped.
+ *
+ * It is the VIF packet that loads the code, sets up the double buffer and starts `init`. The instructions are pairs,
+ * one for each pipeline of the VU: the upper (floating point) and the lower. A branch takes effect after the next
+ * pair, and [e] ends the program after the next pair.
+ *
+ * A draw command goes through these routines, which leave three quadwords for each vertex in the output buffer, the
+ * GIF registers ST, RGBAQ and XYZF2:
+ *	normalize_normals, make_texcoords, make_colors, transform_positions, clip_strip
+ *
+ * Registers with a fixed use: vi11 output buffer, vi12 vertex block, vi13 current command, vi14 return address, vi15
+ * stack pointer. The stack grows down from the first vertex block. The routines of a draw command save vi02..vi05 if
+ * they change them, and not always the others.
+ */
+
+/* Entry points (MSCAL): the branches at the start of the program. */
+	.equ	ENTRY_INIT, 2
+
+/* The VIF1 double buffer: two vertex blocks. */
+	.equ	VERTEX_BLOCK_BASE, 128
+	.equ	VERTEX_BLOCK_SIZE, 288
+	.equ	BLOCK_VERTICES, 48
+
+/* A vertex block. The two quadwords before each attribute hold it for the last two vertices of the block before. */
+	.equ	POSITIONS, 2
+	.equ	NORMALS, 52
+	.equ	COLORS, 102
+	.equ	TEXCOORDS, 152
+
+/* Data memory. The addresses in quadwords are those of gm_graph.cpp, apart from EMISSION, AMBIENT and TEXCROP: there
+   they are 71, 72 and 73, and 70 is the specular color. bn_asap has no lighting, and TEXCROP is only for pictures with
+   a size that is not a power of two. */
+	.equ	COMMAND, 0		/* the command packet */
+	.equ	BUFFERS, 64		/* x: vertex block, y: output buffer of the next draw command */
+	.equ	GIF_TAG, 65		/* the GIF tag, without its PRIM; as it is, an empty packet */
+	.equ	WHITE, 66		/* the vertex color when the vertices have none */
+	.equ	OPTIONS, 67		/* x: OPTION_*, y: front face, z: TEXGEN_*, w: FORMAT_* it starts from */
+	.equ	COLOR, 68
+	.equ	EMISSION, 70
+	.equ	AMBIENT, 71
+	.equ	TEXCROP, 72
+	.equ	MODEL, 80
+	.equ	VIEW, 84
+	.equ	PROJECTION, 88
+	.equ	VIEWPORT, 92
+	.equ	LIGHT_DIRECTIONS, 96	/* x, y, z, w: one light each */
+	.equ	LIGHT_COLORS, 100
+	.equ	TEXTURE_MATRIX, 104
+	.equ	CLIP_MATRIX, 108	/* projection * view * model, with x and y divided by 4 */
+	.equ	LIGHT_MATRIX, 112	/* normal of the model to the cosines of the four lights */
+	.equ	OUTPUT_0, 704		/* the two output buffers: a GIF tag and three quadwords for each vertex */
+	.equ	OUTPUT_1, 864
+
+/* First word of a command. The packet ends with a command 0. */
+	.equ	COMMAND_STATE, 1	/* y: number of quadwords, z: address; the quadwords follow */
+	.equ	COMMAND_DRAW, 2		/* z: FORMAT_*, w: vertices up to the end of the first primitive;
+					   next quadword x: PRIM type, y: first vertex, z: vertices of each of the
+					   other primitives, w: vertices */
+
+/* OPTIONS.x: the word of gm_graph::Enable */
+	.equ	OPTION_TEXTURE, 1 << 0
+	.equ	OPTION_LIGHTING, 1 << 8
+	.equ	OPTION_CULL_FACE, 1 << 9
+	.equ	OPTION_CLIP, 1 << 11
+	.equ	OPTION_TEXTURE_FIT, 1 << 12
+	.equ	OPTION_PERSPECTIVE, 1 << 13
+
+/* Attributes of the vertices */
+	.equ	FORMAT_NORMAL, 2
+	.equ	FORMAT_COLOR, 4
+	.equ	FORMAT_TEXCOORD, 8
+
+	.equ	PRIM_TRIANGLE_STRIP, 4
+
+	.equ	CLIP_POINTS, 18		/* the second polygon buffer of clip_polygon, and the packet of draw_polygon */
+
+/* Condition flags of the MAC flag register: the sign of a component */
+	.equ	MAC_SIGN_X, 0x80
+	.equ	MAC_SIGN_Y, 0x40
+	.equ	MAC_SIGN_Z, 0x20
+	.equ	MAC_SIGN_XYZ, MAC_SIGN_X + MAC_SIGN_Y + MAC_SIGN_Z
+
+	.section .vutext
+	mpg	0, *
+	/* 0: nothing. It is called before 6, so that a packet swaps the double buffer twice. */
+	nop[e]				nop
+	nop				nop
+	nop				b	init			/* 2: ENTRY_INIT */
+	nop				nop
+	nop				b	load_vertices		/* 4: a vertex block has arrived */
+	nop				nop
+	nop				b	run_commands		/* 6: a command packet has arrived */
+	nop				nop
+/* 8: sends 201,000 empty packets. Nothing calls it. */
+entry_test:
+	nop				iaddiu	vi03, vi00, 1023
+	nop				iaddiu	vi01, vi00, 0x4000
+	nop				iaddiu	vi01, vi01, 0x4000	/* EOP, NLOOP 0 */
+	nop				isw.x	vi01, 0(vi03)
+	nop				iaddiu	vi02, vi00, 200
+test_outer:
+	nop				iaddiu	vi01, vi00, 999
+test_loop:
+	nop				xgkick	vi03
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				ibne	vi01, vi00, test_loop
+	nop				isubiu	vi01, vi01, 1
+	nop				ibne	vi02, vi00, test_outer
+	nop				isubiu	vi02, vi02, 1
+	nop				nop
+	nop[e]				nop
+	nop				nop
+
+/* Sets up the buffers and the constants. */
+init:
+	nop				isw.x	vi00, COMMAND(vi00)
+	nop				iaddiu	vi01, vi00, OUTPUT_0
+	nop				isw.y	vi01, BUFFERS(vi00)
+	nop				iaddiu	vi01, vi00, 0x412	/* registers: ST, RGBAQ, XYZF2 */
+	nop				isw.w	vi00, GIF_TAG(vi00)
+	nop				isw.z	vi01, GIF_TAG(vi00)
+	nop				iaddiu	vi01, vi00, 0x4000
+	nop				iaddiu	vi01, vi01, 0x4000	/* EOP */
+	nop				isw.x	vi01, GIF_TAG(vi00)
+	nop				iaddiu	vi01, vi00, 255
+	nop				isw.x	vi01, WHITE(vi00)
+	nop				isw.y	vi01, WHITE(vi00)
+	nop				isw.z	vi01, WHITE(vi00)
+	nop				isw.w	vi01, WHITE(vi00)
+	nop[e]				nop
+	nop				nop
+
+/* Makes the half of the double buffer that VIF1 has filled the current block. The last two positions, normals, colors
+   and texture coordinates of the block before go in front of its own, for the strips that go on from there. */
+load_vertices:
+	nop				ilw.x	vi02, BUFFERS(vi00)
+	nop				iaddiu	vi02, vi02, BLOCK_VERTICES
+	nop				xtop	vi01
+	nop				isw.x	vi01, BUFFERS(vi00)
+	nop				lq	vf01, POSITIONS-2(vi02)
+	nop				lq	vf02, POSITIONS-1(vi02)
+	nop				lq	vf03, NORMALS-2(vi02)
+	nop				lq	vf04, NORMALS-1(vi02)
+	nop				sq	vf01, POSITIONS-2(vi01)
+	nop				sq	vf02, POSITIONS-1(vi01)
+	nop				sq	vf03, NORMALS-2(vi01)
+	nop				sq	vf04, NORMALS-1(vi01)
+	nop				lq	vf01, COLORS-2(vi02)
+	nop				lq	vf02, COLORS-1(vi02)
+	nop				lq	vf03, TEXCOORDS-2(vi02)
+	nop				lq	vf04, TEXCOORDS-1(vi02)
+	nop				sq	vf01, COLORS-2(vi01)
+	nop				sq	vf02, COLORS-1(vi01)
+	nop				sq	vf03, TEXCOORDS-2(vi01)
+	nop				sq	vf04, TEXCOORDS-1(vi01)
+	nop[e]				nop
+	nop				nop
+
+/* Runs the commands of the packet. At its end, computes the matrices that depend on more than one of those of the
+   state. */
+run_commands:
+	nop				iaddiu	vi15, vi00, VERTEX_BLOCK_BASE
+	nop				iaddiu	vi14, vi00, next_command
+	nop				iaddiu	vi01, vi00, COMMAND
+next_command:
+	nop				ilw.x	vi02, 0(vi01)
+	nop				iaddiu	vi13, vi01, 0
+	nop				isubiu	vi03, vi02, COMMAND_DRAW
+	nop				nop
+	nop				ibeq	vi03, vi00, command_draw
+	nop				nop
+	nop				isubiu	vi03, vi02, COMMAND_STATE
+	nop				nop
+	nop				ibeq	vi03, vi00, command_state
+	nop				nop
+	nop				lq	vf16, MODEL(vi00)	/* vf16..vf19: model */
+	nop				lq	vf20, VIEW(vi00)	/* vf20..vf23: view */
+	nop				lq	vf21, VIEW+1(vi00)
+	nop				lq	vf22, VIEW+2(vi00)
+	nop				lq	vf23, VIEW+3(vi00)
+	mulax	acc, vf20, vf16x	lq	vf17, MODEL+1(vi00)
+	madday	acc, vf21, vf16y	esadd	p, vf16
+	maddaz	acc, vf22, vf16z	lq	vf18, MODEL+2(vi00)
+	maddw	vf01, vf23, vf16w	lq	vf19, MODEL+3(vi00)	/* vf01..vf04: view * model */
+	mulax	acc, vf20, vf17x	lq	vf24, PROJECTION(vi00)	/* vf24..vf27: projection, x and y / 4 */
+	madday	acc, vf21, vf17y	lq	vf25, PROJECTION+1(vi00)
+	maddaz	acc, vf22, vf17z	lq	vf26, PROJECTION+2(vi00)
+	maddw	vf02, vf23, vf17w	lq	vf27, PROJECTION+3(vi00)
+	mulax	acc, vf20, vf18x	lq	vf28, LIGHT_DIRECTIONS(vi00)	/* vf28..vf31: light directions */
+	madday	acc, vf21, vf18y	lq	vf29, LIGHT_DIRECTIONS+1(vi00)
+	maddaz	acc, vf22, vf18z	lq	vf30, LIGHT_DIRECTIONS+2(vi00)
+	maddw	vf03, vf23, vf18w	lq	vf31, LIGHT_DIRECTIONS+3(vi00)
+	mulax	acc, vf20, vf19x	mfp.w	vf05w, p
+	madday	acc, vf21, vf19y	esadd	p, vf17
+	/* With x and y divided by 4 the primitives are clipped at four times the sides of the screen, no nearer. */
+	maddaz[i] acc, vf22, vf19z	loi	0.25
+	maddw	vf04, vf23, vf19w	nop
+	muli.xy	vf24, vf24, i		rsqrt	q, vf00w, vf05w
+	muli.xy	vf25, vf25, i		nop
+	muli.xy	vf26, vf26, i		nop
+	muli.xy	vf27, vf27, i		nop
+	mulax	acc, vf24, vf01x	nop				/* vf01..vf04: the clip matrix */
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddw	vf01, vf27, vf01w	nop
+	mulax	acc, vf24, vf02x	mfp.w	vf05w, p
+	madday	acc, vf25, vf02y	esadd	p, vf18
+	maddaz	acc, vf26, vf02z	nop
+	maddw	vf02, vf27, vf02w	nop
+	mulax	acc, vf24, vf03x	nop
+	mulq	vf16, vf16, q		rsqrt	q, vf00w, vf05w		/* the axes of the model, normalized */
+	madday	acc, vf25, vf03y	nop
+	maddaz	acc, vf26, vf03z	nop
+	maddw	vf03, vf27, vf03w	nop
+	mulax	acc, vf24, vf04x	nop
+	madday	acc, vf25, vf04y	nop
+	maddaz	acc, vf26, vf04z	nop
+	maddw	vf04, vf27, vf04w	mfp.w	vf05w, p
+	nop				sq	vf01, CLIP_MATRIX(vi00)
+	nop				sq	vf02, CLIP_MATRIX+1(vi00)
+	nop				sq	vf03, CLIP_MATRIX+2(vi00)
+	nop				sq	vf04, CLIP_MATRIX+3(vi00)
+	nop				nop
+	mulq	vf17, vf17, q		rsqrt	q, vf00w, vf05w
+	mulax	acc, vf28, vf16x	nop				/* vf01..vf03: light directions * model axes */
+	madday	acc, vf29, vf16y	nop
+	maddaz	acc, vf30, vf16z	nop
+	maddw	vf01, vf31, vf16w	nop
+	mulax	acc, vf28, vf17x	nop
+	madday	acc, vf29, vf17y	nop
+	maddaz	acc, vf30, vf17z	nop
+	maddw	vf02, vf31, vf17w	nop
+	mulq	vf18, vf18, q		waitq
+	mulax	acc, vf28, vf18x	nop
+	madday	acc, vf29, vf18y	nop
+	maddaz	acc, vf30, vf18z	sq	vf01, LIGHT_MATRIX(vi00)
+	maddw	vf03, vf31, vf18w	sq	vf02, LIGHT_MATRIX+1(vi00)
+	nop				sq	vf03, LIGHT_MATRIX+2(vi00)
+	nop				sq	vf04, LIGHT_MATRIX+3(vi00)	/* redundant as written */
+	nop[e]				nop
+	nop				nop
+
+/* COMMAND_STATE: copies quadwords to an address. */
+command_state:
+	nop				ilw.y	vi02, 0(vi13)
+	nop				ilw.z	vi03, 0(vi13)
+	nop				iaddiu	vi01, vi13, 1
+	nop				iadd	vi02, vi01, vi02
+state_loop:
+	nop				lqi	vf12, (vi01++)
+	nop				sqi	vf12, (vi03++)
+	nop				ibne	vi01, vi02, state_loop
+	nop				nop
+	nop				jr	vi14
+	nop				nop
+
+/* COMMAND_DRAW */
+command_draw:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi14, 0(vi15)
+	nop				ilw.x	vi12, BUFFERS(vi00)
+	nop				ilw.y	vi11, BUFFERS(vi00)
+	/* y of the GIF tag, (type + 24576.5) * 32768: NREG = 3, the PRIM type and PRE */
+	nop				lq.yzw	vf01, GIF_TAG(vi00)
+	nop[i]				loi	24576.5
+	maxi.y	vf01y, vf00y, i		nop
+	nop				ilw.x	vi04, 1(vi13)
+	nop				mfir.y	vf02y, vi04
+	itof0.y	vf02y, vf02y		nop
+	add.y	vf01y, vf01y, vf02y	nop
+	ftoi15.y vf01y, vf01y		nop
+	nop				sq.yzw	vf01, 0(vi11)
+	nop				ilw.w	vi04, 1(vi13)
+	nop				iaddiu	vi04, vi04, 0x4000
+	nop				iaddiu	vi04, vi04, 0x4000	/* EOP, NLOOP = vertices */
+	nop				isw.x	vi04, 0(vi11)
+	nop				bal	vi14, normalize_normals
+	nop				nop
+	nop				bal	vi14, make_texcoords
+	nop				nop
+	nop				bal	vi14, make_colors
+	nop				nop
+	nop				bal	vi14, transform_positions
+	nop				nop
+	nop				iaddiu	vi01, vi13, 0
+	nop				iaddiu	vi02, vi12, 0
+	nop				iaddiu	vi03, vi11, 0
+	nop				ilw.x	vi04, OPTIONS(vi00)
+	nop				iaddiu	vi05, vi00, OPTION_CLIP
+	nop				iand	vi05, vi04, vi05
+	nop				iaddiu	vi14, vi00, draw_kick
+	nop				ibne	vi05, vi00, clip_strip
+	nop				nop
+draw_kick:
+	nop				xgkick	vi11			/* clip_strip returns here */
+	nop				isub	vi11, vi00, vi11
+	nop				iaddiu	vi11, vi11, OUTPUT_0 + OUTPUT_1	/* the other output buffer */
+	nop				isw.y	vi11, BUFFERS(vi00)
+	nop				ilw.x	vi14, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				iaddiu	vi01, vi13, 2		/* the command after this one */
+
+/* Transforms the positions to XYZF2 and, with OPTION_PERSPECTIVE, multiplies S and T by Q. The vertices that must
+   not draw get an addend in the word of F, which sets its ADC bit: 3584 for the start of a primitive and for a
+   culled triangle, 3840 if the vertex or one of the two before is outside the clip volume. Only 3840 alone leaves the
+   bits that clip_strip looks for.
+   NOTE: bug: points, lines, sprites and fans are dropped also for a vertex before that is not theirs.
+   NOTE: bug: in a fan the center counts only for the first triangle. */
+transform_positions:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				isw.w	vi05, 0(vi15)
+	nop				lq	vf24, CLIP_MATRIX(vi00)	/* vf24..vf27: clip matrix */
+	nop				lq	vf25, CLIP_MATRIX+1(vi00)
+	nop				lq	vf26, CLIP_MATRIX+2(vi00)
+	nop				lq	vf27, CLIP_MATRIX+3(vi00)
+	nop				lq	vf28, VIEWPORT(vi00)	/* vf28..vf31: viewport */
+	nop				lq	vf29, VIEWPORT+1(vi00)
+	nop				lq	vf30, VIEWPORT+2(vi00)
+	nop				lq	vf31, VIEWPORT+3(vi00)
+	/* What a vertex that must not draw adds to F. vf17.xy: the first and the second vertex of a primitive, vf17.w:
+	   one of the last three vertices is outside the clip volume */
+	nop[i]				loi	3840.0
+	muli[i].zw vf17, vf00, i	loi	3584.0
+	maxi.xy	vf17, vf00, i		fcset	0
+	nop				ilw.x	vi04, 1(vi13)
+	nop				isubiu	vi05, vi04, 1
+	nop				nop
+	nop				ibltz	vi05, start_point
+	nop				isubiu	vi05, vi04, 3
+	nop				nop
+	nop				ibltz	vi05, start_line
+	nop				isubiu	vi05, vi04, 6
+	nop				nop
+	nop				ibltz	vi05, start_triangle
+	nop				nop
+start_point:
+	mul.x	vf17x, vf00x, vf00x	nop				/* points and sprites: no such vertex */
+start_line:
+	mul.y	vf17y, vf00y, vf00y	nop				/* lines: one */
+start_triangle:
+	mulw	vf16, vf17, vf00w	nop				/* triangles: two */
+	nop				ilw.x	vi04, OPTIONS(vi00)
+	nop				iaddiu	vi05, vi00, OPTION_CULL_FACE
+	nop				iand	vi05, vi04, vi05
+	nop				iaddiu	vi07, vi00, 0
+	nop				ibeq	vi05, vi00, transform_options
+	maxw	vf19, vf00, vf00w	nop				/* vf19.z: 1 or -1, the winding to keep */
+	nop				ilw.y	vi04, OPTIONS(vi00)
+	nop				iaddiu	vi07, vi00, MAC_SIGN_Z
+	nop				ibne	vi04, vi00, transform_options
+	minix	vf18, vf00, vf00x	nop				/* vf18: the position before */
+	sub	vf19, vf18, vf19	nop
+transform_options:
+	nop				ilw.x	vi04, OPTIONS(vi00)
+	nop				iaddiu	vi05, vi00, OPTION_PERSPECTIVE
+	nop				iand	vi08, vi04, vi05
+	nop				iaddiu	vi05, vi00, OPTION_TEXTURE_FIT
+	nop				iand	vi05, vi04, vi05
+	nop				nop
+	nop				ibeq	vi05, vi00, transform_start
+	maxw	vf20, vf00, vf00w	nop				/* vf20: texture coordinate scale */
+	/* NOTE: bug: this is the ambient color; the crop is at 73, with its scale in z and w */
+	nop				lq	vf20, TEXCROP(vi00)
+transform_start:
+	nop				ilw.y	vi04, 1(vi13)
+	nop				ilw.w	vi05, 1(vi13)
+	nop				ilw.z	vi06, 1(vi13)
+	nop				ilw.w	vi03, 0(vi13)
+	nop				iadd	vi02, vi12, vi04
+	nop				iaddiu	vi02, vi02, POSITIONS
+	nop				iadd	vi04, vi02, vi03	/* end of the first primitive */
+	nop				iadd	vi05, vi02, vi05	/* end of the vertices */
+	nop				iaddiu	vi03, vi11, 1
+transform_loop:
+	nop				lqi	vf01, (vi02++)
+	mulax	acc, vf24, vf01x	nop
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddw	vf01, vf27, vf00w	nop
+	clipw.xyz vf01, vf01w		nop
+	nop				div	q, vf00w, vf01w
+	nop				lq.xyz	vf02, 0(vi03)		/* ST, 1 */
+	nop				move.w	vf02w, vf01w		/* clip_strip needs W */
+	mul.xy	vf02, vf02, vf20	nop
+	mulq	vf01, vf01, q		waitq				/* perspective division */
+	nop				ibeq	vi08, vi00, store_texcoord
+	nop				nop
+	mulq.xyz vf02, vf02, q		nop
+store_texcoord:
+	nop				sq	vf02, 0(vi03)
+	nop				fcand	vi01, 0x3ffff		/* this vertex and the two before */
+	nop				ibeq	vi01, vi00, cull
+	nop				nop
+	addw.w	vf01w, vf01w, vf17w	nop
+cull:
+	nop				ibeq	vi07, vi00, store_position
+	/* NOTE: bug: the winding alternates in a strip, not in a fan */
+	sub.z	vf19z, vf00z, vf19z	nop
+	sub	vf02, vf01, vf18	move.xy	vf18, vf01		/* vf02: this edge, vf19: the one before */
+	opmula.xyz acc, vf19, vf02	nop
+	opmsub.xyz vf02, vf02, vf19	move.xy	vf19, vf02
+	mulz.xyz vf02, vf02, vf19z	nop				/* z of their cross product */
+	nop				nop
+	nop				nop
+	nop				nop
+	nop				fmand	vi01, vi07
+	nop				ibne	vi01, vi00, store_position
+	nop				nop
+	addx.w	vf01w, vf01w, vf17x	nop
+store_position:
+	addx.w	vf01w, vf01w, vf16x	mr32.xy	vf16, vf16		/* the start of a primitive */
+	mulax	acc, vf28, vf01x	nop
+	madday	acc, vf29, vf01y	nop
+	maddaz	acc, vf30, vf01z	nop
+	maddw.xyz vf01, vf31, vf00w	nop
+	ftoi4	vf01, vf01		iaddiu	vi03, vi03, 3
+	nop				ibne	vi02, vi04, transform_loop
+	nop				sq	vf01, -1(vi03)
+	nop				iadd	vi04, vi04, vi06
+	nop				isub	vi01, vi05, vi04
+	nop				nop
+	nop				ibgez	vi01, transform_next
+	nop				nop
+	nop				iaddiu	vi04, vi05, 0
+transform_next:
+	nop				ibne	vi02, vi05, transform_loop
+	mulw	vf16, vf17, vf00w	mr32.z	vf19z, vf19z		/* the next primitive starts */
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				ilw.w	vi05, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Vertex colors: (lights + ambient) * color + emission, times the color of the vertex; without lighting only color
+   times the color of the vertex. With a texture 1.0 is 0.502 (128 in the GS), and the alpha always is. */
+make_colors:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				isw.w	vi05, 0(vi15)
+	nop				ilw.x	vi04, OPTIONS(vi00)
+	nop				iaddiu	vi05, vi00, OPTION_TEXTURE
+	nop				iand	vi05, vi04, vi05
+	/* The scale of the colors: 0.502 (128 / 255) with a texture, 1.0 without */
+	nop[i]				loi	0.502
+	nop				ibne	vi05, vi00, color_lighting
+	nop				nop
+	nop[i]				loi	1.0
+color_lighting:
+	nop				iaddiu	vi05, vi00, OPTION_LIGHTING
+	nop				iand	vi05, vi04, vi05
+	nop				nop
+	nop				ibeq	vi05, vi00, color_unlit
+	nop				nop
+	nop				ilw.z	vi04, 0(vi13)
+	nop				iaddiu	vi05, vi00, FORMAT_NORMAL
+	nop				iand	vi05, vi04, vi05
+	nop				nop
+	nop				ibeq	vi05, vi00, color_unlit
+	nop				nop
+	nop				lq	vf24, LIGHT_MATRIX(vi00)	/* vf24..vf26: light matrix */
+	nop				lq	vf25, LIGHT_MATRIX+1(vi00)
+	nop				lq	vf26, LIGHT_MATRIX+2(vi00)
+	nop				lq	vf27, LIGHT_MATRIX+3(vi00)	/* redundant as written */
+	nop				lq	vf28, LIGHT_COLORS(vi00)	/* vf28..vf31: light colors */
+	nop				lq	vf29, LIGHT_COLORS+1(vi00)
+	nop				lq	vf30, LIGHT_COLORS+2(vi00)
+	nop				lq	vf31, LIGHT_COLORS+3(vi00)
+	nop				lq	vf16, COLOR(vi00)
+	nop				lq	vf18, EMISSION(vi00)
+	nop				lq	vf19, AMBIENT(vi00)
+	maxi[i].xyz vf17, vf00, i	loi	0.502			/* vf17: the scale, also the maximum */
+	minii.w	vf17w, vf00w, i		nop
+	mul	vf16, vf16, vf17	nop
+	mul	vf18, vf18, vf17	nop
+	nop				ilw.y	vi04, 1(vi13)
+	nop				ilw.w	vi05, 1(vi13)
+	nop				iaddiu	vi03, vi11, 1
+	nop				iadd	vi02, vi12, vi04
+	nop				iaddiu	vi02, vi02, NORMALS
+	nop				iadd	vi04, vi02, vi05
+	nop				ilw.z	vi05, 0(vi13)
+	nop				iaddiu	vi06, vi00, FORMAT_COLOR
+	nop				iand	vi06, vi05, vi06
+	nop				iaddiu	vi05, vi02, COLORS - NORMALS
+	nop				ibne	vi06, vi00, lit_loop
+	nop				iaddiu	vi06, vi00, 1
+	nop				iaddiu	vi05, vi00, WHITE	/* the vertices have no colors */
+	nop				iaddiu	vi06, vi00, 0
+lit_loop:
+	nop				lqi	vf01, (vi02++)
+	nop				iaddiu	vi03, vi03, 3
+	mulax	acc, vf24, vf01x	nop
+	madday	acc, vf25, vf01y	nop
+	maddz	vf01, vf26, vf01z	nop				/* the cosines of the lights */
+	maxx	vf01, vf01, vf00x	nop				/* not under 0 */
+	mulax	acc, vf28, vf01x	nop
+	madday	acc, vf29, vf01y	nop
+	maddaz	acc, vf30, vf01z	nop
+	maddaw	acc, vf31, vf01w	nop
+	maddw	vf01, vf19, vf00w	nop
+	mul	vf01, vf16, vf01	nop
+	add.xyz	vf01, vf01, vf18	nop
+	mini	vf01, vf01, vf17	nop
+	nop				lq	vf15, 0(vi05)
+	itof0	vf15, vf15		iadd	vi05, vi05, vi06
+	mul	vf01, vf01, vf15	nop
+	ftoi0	vf01, vf01		nop
+	nop				ibne	vi02, vi04, lit_loop
+	nop				sq	vf01, -2(vi03)
+	nop				b	color_return
+color_unlit:
+	nop				lq	vf16, COLOR(vi00)
+	nop				ilw.z	vi04, 0(vi13)
+	nop				iaddiu	vi05, vi00, FORMAT_COLOR
+	nop				iand	vi04, vi04, vi05
+	nop				nop
+	nop				ibne	vi04, vi00, color_vertex
+	nop				nop
+	muli[i].xyz vf16, vf16, i	loi	0.502
+	muli[i].w vf16w, vf16w, i	loi	255.0
+	muli	vf16, vf16, i		nop
+	ftoi0	vf16, vf16		nop
+	nop				ilw.w	vi05, 1(vi13)
+	nop				iaddiu	vi03, vi11, 1
+	nop				iadd	vi04, vi03, vi05	/* 3 quadwords for each vertex */
+	nop				iadd	vi04, vi04, vi05
+	nop				iadd	vi04, vi04, vi05
+constant_loop:
+	nop				iaddiu	vi03, vi03, 3
+	nop				nop
+	nop				ibne	vi03, vi04, constant_loop
+	nop				sq	vf16, -2(vi03)
+	nop				b	color_return
+color_vertex:
+	muli[i].xyz vf16, vf16, i	loi	0.502
+	muli.w	vf16w, vf16w, i		nop
+	nop				ilw.y	vi04, 1(vi13)
+	nop				ilw.w	vi05, 1(vi13)
+	nop				iaddiu	vi03, vi11, 1
+	nop				iadd	vi02, vi12, vi04
+	nop				iaddiu	vi02, vi02, COLORS
+	nop				iadd	vi04, vi02, vi05
+vertex_loop:
+	nop				lqi	vf01, (vi02++)
+	itof0	vf01, vf01		nop
+	mul	vf01, vf01, vf16	nop
+	ftoi0	vf01, vf01		nop
+	nop				iaddiu	vi03, vi03, 3
+	nop				ibne	vi02, vi04, vertex_loop
+	nop				sq	vf01, -2(vi03)
+color_return:
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				ilw.w	vi05, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Texture coordinates, from one of the attributes of the vertex and with one of five functions (gm_graph::TexGen). */
+make_texcoords:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				isw.w	vi05, 0(vi15)
+	nop				lq	vf24, TEXTURE_MATRIX(vi00)	/* vf24..vf27: texture matrix */
+	nop				lq	vf25, TEXTURE_MATRIX+1(vi00)
+	nop				lq	vf26, TEXTURE_MATRIX+2(vi00)
+	nop				lq	vf27, TEXTURE_MATRIX+3(vi00)
+	maxw.z	vf03z, vf00z, vf00w	nop				/* Q = 1 */
+	nop				iaddiu	vi05, vi12, POSITIONS	/* vi05: positions */
+	nop				ilw.w	vi03, OPTIONS(vi00)
+	nop				iaddiu	vi04, vi00, FORMAT_TEXCOORD
+	nop				iand	vi04, vi04, vi03
+	nop				iaddiu	vi02, vi12, TEXCOORDS	/* vi02: source */
+	nop				ibne	vi04, vi00, texcoord_mode
+	nop				iaddiu	vi04, vi00, FORMAT_NORMAL
+	nop				iand	vi04, vi04, vi03
+	nop				isubiu	vi02, vi02, TEXCOORDS - NORMALS
+	nop				ibne	vi04, vi00, texcoord_mode
+	nop				nop
+	nop				isubiu	vi02, vi02, NORMALS - POSITIONS
+	nop				nop
+texcoord_mode:
+	nop				ilw.y	vi03, 1(vi13)
+	nop				ilw.w	vi04, 1(vi13)
+	nop				iadd	vi02, vi02, vi03
+	nop				iadd	vi04, vi02, vi04
+	nop				iadd	vi05, vi05, vi03
+	nop				iaddiu	vi03, vi11, 1
+	nop				ilw.z	vi06, OPTIONS(vi00)
+	nop				nop
+	nop				ibeq	vi06, vi00, texcoord_copy
+	nop				isubiu	vi06, vi06, 1
+	nop				nop
+	nop				ibeq	vi06, vi00, texcoord_matrix
+	nop				isubiu	vi06, vi06, 1
+	nop				nop
+	nop				ibeq	vi06, vi00, texcoord_projected
+	nop				isubiu	vi06, vi06, 1
+	nop				nop
+	/* vf28..vf31: clip matrix, without the division by 4 */
+	nop				lq	vf28, CLIP_MATRIX(vi00)
+	nop				lq	vf29, CLIP_MATRIX+1(vi00)
+	nop				lq	vf30, CLIP_MATRIX+2(vi00)
+	nop				lq	vf31, CLIP_MATRIX+3(vi00)
+	nop[i]				loi	4.0
+	muli.xy	vf28, vf28, i		nop
+	muli.xy	vf29, vf29, i		nop
+	muli.xy	vf30, vf30, i		nop
+	muli.xy	vf31, vf31, i		nop
+	nop[i]				loi	0.5
+	maxi	vf15, vf00, i		nop				/* vf15: from -1..1 to 0..1, y down */
+	sub.y	vf15y, vf00y, vf15y	nop
+	nop				ibeq	vi06, vi00, texcoord_screen
+	nop				isubiu	vi06, vi06, 1
+	nop				nop
+	nop				ibeq	vi06, vi00, texcoord_displaced
+	nop				nop
+
+/* 0: the attribute */
+texcoord_copy:
+	nop				lqi.xy	vf03, (vi02++)
+	nop				iaddiu	vi03, vi03, 3
+	nop				ibne	vi02, vi04, texcoord_copy
+	nop				sq	vf03, -3(vi03)
+	nop				b	texcoord_return
+	nop				nop
+
+/* 1: texture matrix * attribute */
+texcoord_matrix:
+	nop				lqi	vf01, (vi02++)
+	nop				iaddiu	vi03, vi03, 3
+	mulax	acc, vf24, vf01x	nop
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddw.xy vf03, vf27, vf00w	nop
+	nop				ibne	vi02, vi04, texcoord_matrix
+	nop				sq	vf03, -3(vi03)
+	nop				b	texcoord_return
+	nop				nop
+
+/* 2: the same, with a perspective division */
+texcoord_projected:
+	nop				lqi	vf01, (vi02++)
+	nop				iaddiu	vi03, vi03, 3
+	mulax	acc, vf24, vf01x	nop
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddw	vf01, vf27, vf00w	nop
+	nop				div	q, vf00w, vf01w
+	mulq.xy	vf03, vf01, q		waitq
+	nop				ibne	vi02, vi04, texcoord_projected
+	nop				sq	vf03, -3(vi03)
+	nop				b	texcoord_return
+	nop				nop
+
+/* 3: the position on the screen, plus texture matrix * attribute */
+texcoord_screen:
+	nop				lqi	vf02, (vi05++)
+	mulax	acc, vf28, vf02x	nop
+	madday	acc, vf29, vf02y	nop
+	maddaz	acc, vf30, vf02z	nop
+	maddw	vf02, vf31, vf00w	nop
+	nop				div	q, vf00w, vf02w
+	nop				lqi	vf01, (vi02++)
+	mulax	acc, vf24, vf01x	nop
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddw	vf01, vf27, vf00w	nop
+	mulq	vf02, vf02, q		waitq
+	mul	vf02, vf02, vf15	nop
+	addx	vf02, vf02, vf15x	nop
+	add.xy	vf03, vf01, vf02	nop
+	nop				iaddiu	vi03, vi03, 3
+	nop				ibne	vi02, vi04, texcoord_screen
+	nop				sq	vf03, -3(vi03)
+	nop				b	texcoord_return
+	nop				nop
+
+/* 4: the position on the screen of the vertex, moved by texture matrix * attribute */
+texcoord_displaced:
+	nop				lqi	vf01, (vi02++)
+	mulax	acc, vf24, vf01x	lqi	vf02, (vi05++)
+	madday	acc, vf25, vf01y	nop
+	maddaz	acc, vf26, vf01z	nop
+	maddaw	acc, vf27, vf00w	nop
+	maddw	vf02, vf02, vf00w	nop
+	mulax	acc, vf28, vf02x	nop
+	madday	acc, vf29, vf02y	nop
+	maddaz	acc, vf30, vf02z	nop
+	maddw	vf02, vf31, vf00w	nop
+	nop				div	q, vf00w, vf02w
+	mulq	vf02, vf02, q		waitq
+	mul	vf02, vf02, vf15	nop
+	addx.xy	vf03, vf02, vf15x	nop
+	nop				iaddiu	vi03, vi03, 3
+	nop				ibne	vi02, vi04, texcoord_displaced
+	nop				sq	vf03, -3(vi03)
+texcoord_return:
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				ilw.w	vi05, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Normalizes the normals, in the vertex block. */
+normalize_normals:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				ilw.y	vi02, 1(vi13)
+	nop				ilw.w	vi03, 1(vi13)
+	nop				iadd	vi02, vi02, vi12
+	nop				iaddiu	vi02, vi02, NORMALS
+	nop				iadd	vi03, vi02, vi03
+normal_loop:
+	nop				lqi	vf01, (vi02++)
+	nop				esadd	p, vf01
+	nop				waitp
+	nop				mfp.w	vf01w, p
+	nop				rsqrt	q, vf00w, vf01w
+	mulq	vf01, vf01, q		waitq
+	nop				ibne	vi02, vi03, normal_loop
+	nop				sq.xyz	vf01, -1(vi02)
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* The same routine again. Nothing calls it. */
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				ilw.y	vi02, 1(vi13)
+	nop				ilw.w	vi03, 1(vi13)
+	nop				iadd	vi02, vi02, vi12
+	nop				iaddiu	vi02, vi02, NORMALS
+	nop				iadd	vi03, vi02, vi03
+normal_loop_unused:
+	nop				lqi	vf01, (vi02++)
+	nop				esadd	p, vf01
+	nop				waitp
+	nop				mfp.w	vf01w, p
+	nop				rsqrt	q, vf00w, vf01w
+	mulq	vf01, vf01, q		waitq
+	nop				ibne	vi02, vi03, normal_loop_unused
+	nop				sq.xyz	vf01, -1(vi02)
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Draws the visible part of the triangles that transform_positions has marked as clipped, one packet for each. Only
+   for triangle strips: the other primitives lose them. */
+clip_strip:
+	nop				isubiu	vi15, vi15, 2
+	nop				isw.x	vi13, 0(vi15)
+	nop				isw.y	vi12, 0(vi15)
+	nop				isw.z	vi11, 0(vi15)
+	nop				isw.w	vi14, 0(vi15)
+	nop				isw.x	vi02, 1(vi15)
+	nop				isw.y	vi03, 1(vi15)
+	nop				ilw.x	vi01, 1(vi01)		/* vi01: the command */
+	nop				isubiu	vi01, vi01, PRIM_TRIANGLE_STRIP
+	nop				nop
+	nop				ibne	vi01, vi00, clip_strip_return
+	nop				nop
+	nop				lq	vf20, CLIP_MATRIX(vi00)	/* vf20..vf23: clip matrix */
+	nop				lq	vf21, CLIP_MATRIX+1(vi00)
+	nop				lq	vf22, CLIP_MATRIX+2(vi00)
+	nop				lq	vf23, CLIP_MATRIX+3(vi00)
+	nop				ilw.y	vi02, 1(vi13)
+	nop				ilw.w	vi03, 1(vi13)
+	nop				iaddiu	vi13, vi12, POSITIONS	/* vi13: positions of the triangle */
+	nop				iadd	vi13, vi13, vi02
+	nop				iaddiu	vi12, vi11, 1		/* vi12: its output vertices */
+	nop				isub	vi11, vi00, vi11
+	nop				iaddiu	vi11, vi11, OUTPUT_0 + OUTPUT_1	/* vi11: the other output buffer */
+	nop				iadd	vi02, vi13, vi03
+	nop				iaddiu	vi03, vi00, 0x7000	/* F of a clipped triangle */
+	nop				isubiu	vi12, vi12, 3
+	nop				isubiu	vi02, vi02, 3
+clip_strip_loop:
+	nop				ilw.w	vi01, 11(vi12)		/* F of its third vertex */
+	nop				iaddiu	vi12, vi12, 3
+	nop				iand	vi01, vi03, vi01
+	nop				nop
+	nop				ibeq	vi01, vi03, clip_triangle
+	nop				iaddiu	vi14, vi00, clip_strip_next
+clip_strip_next:
+	nop				ibne	vi13, vi02, clip_strip_loop
+	nop				iaddiu	vi13, vi13, 1
+clip_strip_return:
+	nop				ilw.x	vi13, 0(vi15)
+	nop				ilw.y	vi12, 0(vi15)
+	nop				ilw.z	vi11, 0(vi15)
+	nop				ilw.w	vi14, 0(vi15)
+	nop				ilw.x	vi02, 1(vi15)
+	nop				ilw.y	vi03, 1(vi15)
+	nop				iaddiu	vi15, vi15, 2
+	nop				jr	vi14
+	nop				nop
+
+/* Clips and draws the triangle at vi13 (positions) and vi12 (output vertices). It works in the output buffer vi11: at 0
+   and at CLIP_POINTS (9 points each) the polygon, two quadwords for each point: position and weights of the three
+   vertices of the triangle. */
+clip_triangle:
+	nop				isubiu	vi15, vi15, 2
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				isw.w	vi14, 0(vi15)
+	nop				isw.x	vi05, 1(vi15)
+	nop				isw.y	vi06, 1(vi15)
+	nop				iaddiu	vi01, vi00, GIF_TAG
+	nop				xgkick	vi01			/* waits until the GS has the buffer */
+	nop				bal	vi14, classify_triangle
+	nop				nop
+	nop				ibltz	vi01, clip_triangle_return
+	nop				nop
+	nop				iaddiu	vi02, vi13, 0
+	nop				iaddiu	vi03, vi12, 0
+	nop				iaddiu	vi04, vi11, 0
+	nop				bal	vi14, clip_polygon
+	nop				iaddiu	vi05, vi01, 0
+	nop				ibeq	vi01, vi00, clip_triangle_return
+	nop				nop
+	nop				bal	vi14, draw_polygon
+	nop				iaddiu	vi05, vi01, 0
+clip_triangle_return:
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				ilw.w	vi14, 0(vi15)
+	nop				ilw.x	vi05, 1(vi15)
+	nop				ilw.y	vi06, 1(vi15)
+	nop				iaddiu	vi15, vi15, 2
+	nop				jr	vi14
+	nop				nop
+
+/* Puts the triangle in vi11 as a polygon. Returns in vi01 -1 if it is all outside of a plane, otherwise the flags for
+   clip_polygon: in MAC_SIGN_* those of the planes x, y, z = -w that a vertex is outside of, in MAC_SIGN_* << 3 those of
+   the planes x, y, z = w that all the vertices are inside of. */
+classify_triangle:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				lq	vf01, 0(vi13)
+	nop				lq	vf03, 1(vi13)
+	nop				lq	vf05, 2(vi13)
+	mulax	acc, vf20, vf01x	mr32	vf06, vf00		/* vf02, vf04, vf06: the weights */
+	madday	acc, vf21, vf01y	nop
+	maddaz	acc, vf22, vf01z	nop
+	maddw	vf01, vf23, vf00w	nop
+	mulax	acc, vf20, vf03x	mr32	vf04, vf06
+	madday	acc, vf21, vf03y	nop
+	maddaz	acc, vf22, vf03z	nop
+	maddw	vf03, vf23, vf00w	nop
+	mulax	acc, vf20, vf05x	mr32	vf02, vf04
+	madday	acc, vf21, vf05y	nop
+	maddaz	acc, vf22, vf05z	fcset	0
+	maddw[i] vf05, vf23, vf00w	loi	1.0
+	/* The signs of x, y, z - w of each vertex, all together in vi01 */
+	subw.xyz vf00, vf01, vf01w	iaddiu	vi01, vi00, MAC_SIGN_XYZ
+	muli.xyz vf08, vf01, i		sq	vf01, 0(vi11)
+	muli.xyz vf09, vf03, i		sq	vf02, 1(vi11)
+	muli.xyz vf10, vf05, i		sq	vf03, 2(vi11)
+	subw.xyz vf00, vf03, vf03w	fmand	vi01, vi01
+	clipw.xyz vf08, vf01w		sq	vf04, 3(vi11)
+	clipw.xyz vf09, vf03w		sq	vf05, 4(vi11)
+	clipw.xyz vf10, vf05w		sq	vf06, 5(vi11)
+	subw.xyz vf00, vf05, vf05w	fmand	vi01, vi01
+	/* Outside of the same plane? The clip flags of the three vertices */
+	nop				fcget	vi02
+	nop				fcget	vi03
+	nop				fcget	vi04
+	nop				fmand	vi01, vi01
+	nop				iand	vi02, vi02, vi03
+	nop				iand	vi02, vi02, vi04
+	nop				iaddiu	vi03, vi01, 0
+	nop				ibne	vi02, vi00, classify_return
+	nop				isubiu	vi01, vi00, 1		/* it is */
+	/* The signs of x, y, z + w of any vertex, after those of before moved up by three bits */
+	addw.xyz vf08, vf01, vf01w	iaddiu	vi02, vi00, (MAC_SIGN_XYZ << 3) + MAC_SIGN_XYZ
+	addw.xyz vf09, vf03, vf03w	iadd	vi01, vi03, vi03
+	addw.xyz vf10, vf05, vf05w	iadd	vi01, vi01, vi01
+	nop				iadd	vi01, vi01, vi01
+	nop				fmor	vi01, vi01
+	nop				fmor	vi01, vi01
+	nop				fmor	vi01, vi01
+	nop				iand	vi01, vi01, vi02
+classify_return:
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Clips the polygon at vi04 (three points) against the planes of the flags vi05. Leaves it at vi04 and returns in
+   vi01 the number of its points. vi02 is the source and vi03 the destination; they are swapped after each plane. */
+clip_polygon:
+	nop				isubiu	vi15, vi15, 3
+	nop				isw.x	vi01, 0(vi15)
+	nop				isw.y	vi02, 0(vi15)
+	nop				isw.z	vi03, 0(vi15)
+	nop				isw.w	vi04, 0(vi15)
+	nop				isw.x	vi05, 1(vi15)
+	nop				isw.y	vi06, 1(vi15)
+	nop				isw.z	vi07, 1(vi15)
+	nop				isw.w	vi14, 1(vi15)
+	nop				isw.x	vi08, 2(vi15)
+	nop				isw.y	vi09, 2(vi15)
+	nop[i]				loi	1.0
+	addi[i].x vf14x, vf00x, i	loi	-1.0
+	addi[i].y vf14y, vf00y, i	loi	1.0
+	addi[i].z vf14z, vf00z, i	loi	-1.0
+	muli.w	vf14w, vf00w, i		nop				/* vf14: 1, -1, 1, -1 */
+	nop				iaddiu	vi02, vi04, 0
+	nop				iaddiu	vi03, vi04, CLIP_POINTS
+	nop				iaddiu	vi04, vi00, 3
+	nop				iaddiu	vi08, vi05, 0
+	nop				iaddiu	vi09, vi00, MAC_SIGN_X << 3
+	nop				iand	vi09, vi08, vi09
+	nop				iaddiu	vi05, vi00, MAC_SIGN_X
+	nop				ibne	vi09, vi00, clip_x_negative
+	nop				iaddiu	vi06, vi00, divide_x
+	nop				bal	vi14, clip_plane
+	addx[i]	vf15, vf00, vf14x	loi	0.999999		/* x = w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_x_negative:
+	nop				iaddiu	vi09, vi00, MAC_SIGN_X
+	nop				iand	vi09, vi08, vi09
+	nop				nop
+	nop				ibeq	vi09, vi00, clip_y_positive
+	nop				nop
+	nop				bal	vi14, clip_plane
+	addy[i]	vf15, vf00, vf14y	loi	-0.999999		/* x = -w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_y_positive:
+	nop				iaddiu	vi09, vi00, MAC_SIGN_Y << 3
+	nop				iand	vi09, vi08, vi09
+	nop				iaddiu	vi05, vi00, MAC_SIGN_Y
+	nop				ibne	vi09, vi00, clip_y_negative
+	nop				iaddiu	vi06, vi00, divide_y
+	nop				bal	vi14, clip_plane
+	addz[i]	vf15, vf00, vf14z	loi	0.999999		/* y = w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_y_negative:
+	nop				iaddiu	vi09, vi00, MAC_SIGN_Y
+	nop				iand	vi09, vi08, vi09
+	nop				nop
+	nop				ibeq	vi09, vi00, clip_z_positive
+	nop				nop
+	nop				bal	vi14, clip_plane
+	addw[i]	vf15, vf00, vf14w	loi	-0.999999		/* y = -w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_z_positive:
+	nop				iaddiu	vi09, vi00, MAC_SIGN_Z << 3
+	nop				iand	vi09, vi08, vi09
+	nop				iaddiu	vi05, vi00, MAC_SIGN_Z
+	nop				ibne	vi09, vi00, clip_z_negative
+	nop				iaddiu	vi06, vi00, divide_z
+	nop				bal	vi14, clip_plane
+	addw[i]	vf15, vf00, vf00w	loi	0.999999		/* z = w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_z_negative:
+	nop				iaddiu	vi09, vi00, MAC_SIGN_Z
+	nop				iand	vi09, vi08, vi09
+	nop				nop
+	nop				ibeq	vi09, vi00, clip_polygon_copy
+	nop				nop
+	nop				bal	vi14, clip_plane
+	subw[i]	vf15, vf00, vf00w	loi	-0.999999		/* z = -w */
+	nop				ibeq	vi01, vi00, clip_polygon_return
+	nop				iaddiu	vi04, vi01, 0
+	nop				iaddiu	vi09, vi02, 0
+	nop				iaddiu	vi02, vi03, 0
+	nop				iaddiu	vi03, vi09, 0
+clip_polygon_copy:
+	nop				isub	vi01, vi02, vi03
+	nop				nop
+	nop				ibltz	vi01, clip_polygon_return	/* it is in the first buffer */
+	nop				isubiu	vi01, vi04, 1
+copy_loop:
+	nop				lqi	vf01, (vi02++)
+	nop				lqi	vf02, (vi02++)
+	nop				sqi	vf01, (vi03++)
+	nop				sqi	vf02, (vi03++)
+	nop				ibne	vi01, vi00, copy_loop
+	nop				isubiu	vi01, vi01, 1
+clip_polygon_return:
+	nop				iaddiu	vi01, vi04, 0
+	nop				ilw.y	vi02, 0(vi15)
+	nop				ilw.z	vi03, 0(vi15)
+	nop				ilw.w	vi04, 0(vi15)
+	nop				ilw.x	vi05, 1(vi15)
+	nop				ilw.y	vi06, 1(vi15)
+	nop				ilw.z	vi07, 1(vi15)
+	nop				ilw.w	vi14, 1(vi15)
+	nop				ilw.x	vi08, 2(vi15)
+	nop				ilw.y	vi09, 2(vi15)
+	nop				iaddiu	vi15, vi15, 3
+	nop				jr	vi14
+	nop				nop
+
+/* Draws the polygon at vi04, of vi05 points, as a triangle fan. vi03 are the output vertices of the triangle it comes
+   from: colors and texture coordinates are the sums of theirs by the weights of each point. */
+draw_polygon:
+	nop				isubiu	vi15, vi15, 1
+	nop				isw.x	vi04, 0(vi15)
+	nop				isw.y	vi05, 0(vi15)
+	nop				isw.z	vi08, 0(vi15)
+	nop				isw.w	vi09, 0(vi15)
+	nop				lq	vf16, VIEWPORT(vi00)	/* vf16..vf19: viewport */
+	nop				lq	vf17, VIEWPORT+1(vi00)
+	nop				lq	vf18, VIEWPORT+2(vi00)
+	nop				lq	vf19, VIEWPORT+3(vi00)
+	nop				lq	vf01, 1(vi03)		/* vf01..vf03: colors */
+	nop				lq	vf02, 4(vi03)
+	nop				lq	vf03, 7(vi03)
+	itof0	vf01, vf01		lq	vf04, 0(vi03)		/* vf04..vf06: ST * W */
+	itof0	vf02, vf02		lq	vf05, 3(vi03)
+	itof0	vf03, vf03		lq	vf06, 6(vi03)
+	mulw.xyz vf04, vf04, vf04w	nop
+	mulw.xyz vf05, vf05, vf05w	nop
+	mulw[i].xyz vf06, vf06, vf06w	loi	0.5
+	addi	vf01, vf01, i		nop				/* rounds the color */
+	addi	vf02, vf02, i		nop
+	addi	vf03, vf03, i		nop
+	nop				iaddiu	vi09, vi05, 0x4000
+	nop				iaddiu	vi09, vi09, 0x4000	/* EOP, NLOOP = points */
+	nop				mfir.x	vf07x, vi09
+	nop				iadd	vi05, vi05, vi05
+	nop				iadd	vi05, vi04, vi05
+	nop				iaddiu	vi08, vi04, CLIP_POINTS	/* vi08: the packet */
+	nop				iaddiu	vi09, vi08, 0
+	nop				lq.zw	vf07, GIF_TAG(vi00)
+	/* The tag as in command_draw, for a triangle fan (5) */
+	nop[i]				loi	24581.5
+	maxi.y	vf07y, vf00y, i		nop
+	ftoi15.y vf07y, vf07y		nop
+	nop				sqi	vf07, (vi08++)
+polygon_loop:
+	nop				lqi	vf07, (vi04++)
+	nop				lqi	vf08, (vi04++)
+	nop				div	q, vf00w, vf07w
+	mulq	vf07, vf07, q		waitq
+	mulax	acc, vf16, vf07x	nop
+	madday	acc, vf17, vf07y	nop
+	maddaz	acc, vf18, vf07z	nop
+	maddw.xyz vf07, vf19, vf00w	nop
+	ftoi4	vf07, vf07		nop
+	mulax	acc, vf01, vf08x	nop
+	madday	acc, vf02, vf08y	nop
+	maddz	vf09, vf03, vf08z	nop
+	mulax	acc, vf04, vf08x	nop
+	madday	acc, vf05, vf08y	nop
+	maddz	vf10, vf06, vf08z	nop
+	ftoi0	vf09, vf09		nop
+	mulq	vf10, vf10, q		nop
+	nop				sq	vf10, 0(vi08)
+	nop				sq	vf09, 1(vi08)
+	nop				sq	vf07, 2(vi08)
+	nop				ibne	vi04, vi05, polygon_loop
+	nop				iaddiu	vi08, vi08, 3
+	nop				xgkick	vi09
+	nop				ilw.x	vi04, 0(vi15)
+	nop				ilw.y	vi05, 0(vi15)
+	nop				ilw.z	vi08, 0(vi15)
+	nop				ilw.w	vi09, 0(vi15)
+	nop				iaddiu	vi15, vi15, 1
+	nop				jr	vi14
+	nop				nop
+
+/* Clips the polygon at vi02, of vi04 points, against a plane, and writes the points at vi03. Returns their number in
+   vi01. The plane is component = s * w: vf15 is s, vi05 the MAC_SIGN_* of the component, vi06 the routine that divides
+   it and I is s * 0.999999. */
+clip_plane:
+	nop				isubiu	vi15, vi15, 2
+	nop				isw.x	vi02, 0(vi15)
+	nop				isw.y	vi03, 0(vi15)
+	nop				isw.z	vi04, 0(vi15)
+	nop				isw.w	vi14, 0(vi15)
+	nop				isw.x	vi08, 1(vi15)
+	nop				iadd	vi04, vi04, vi04
+	nop				iadd	vi04, vi02, vi04
+	addi	vf07, vf00, i		nop
+	abs	vf08, vf15		nop
+	add	vf09, vf00, vf00	nop
+	nop				lq	vf01, -2(vi04)		/* vf01, vf02: the last point */
+	nop				lq	vf02, -1(vi04)
+plane_loop:
+	mulaw	acc, vf08, vf01w	lq	vf03, 0(vi02)		/* vf03, vf04: the next one */
+	msub	vf00, vf07, vf01	lq	vf04, 1(vi02)		/* < 0: vf01 is outside */
+	mulaw	acc, vf01, vf00w	iaddiu	vi02, vi02, 2
+	msubw	vf10, vf15, vf01w	nop				/* vf10: component - s * w of vf01 */
+	mulaw	acc, vf03, vf00w	nop
+	msubw	vf11, vf15, vf03w	fmand	vi08, vi05		/* vf11: the same of vf03 */
+	sub	vf05, vf03, vf01	ibne	vi08, vi00, plane_cross
+	sub	vf06, vf04, vf02	nop
+	nop				sqi	vf01, (vi03++)
+	addw.x	vf09x, vf09x, vf00w	sqi	vf02, (vi03++)		/* vf01 is inside: it stays */
+plane_cross:
+	sub	vf12, vf11, vf10	nop
+	mul	vf00, vf11, vf10	jalr	vi14, vi06		/* < 0: the edge crosses the plane */
+	nop				nop				/* q = vf10 / (vf11 - vf10) */
+	nop				fmand	vi08, vi05
+	nop				ibeq	vi08, vi00, plane_next
+	nop				nop
+	mulaw	acc, vf01, vf00w	nop
+	msubq	vf05, vf05, q		waitq				/* the point where it crosses it */
+	mulaw	acc, vf02, vf00w	nop
+	msubq	vf06, vf06, q		sqi	vf05, (vi03++)
+	addw.x	vf09x, vf09x, vf00w	sqi	vf06, (vi03++)
+plane_next:
+	nop				move	vf01, vf03
+	nop				ibne	vi02, vi04, plane_loop
+	nop				move	vf02, vf04
+	ftoi0	vf09, vf09		nop
+	nop				mtir	vi01, vf09x		/* vf09.x: number of points */
+	nop				ilw.x	vi02, 0(vi15)
+	nop				ilw.y	vi03, 0(vi15)
+	nop				ilw.z	vi04, 0(vi15)
+	nop				ilw.w	vi14, 0(vi15)
+	nop				ilw.x	vi08, 1(vi15)
+	nop				iaddiu	vi15, vi15, 2
+	nop				jr	vi14
+	nop				nop
+
+divide_x:
+	nop				jr	vi14
+	nop				div	q, vf10x, vf12x
+divide_y:
+	nop				jr	vi14
+	nop				div	q, vf10y, vf12y
+divide_z:
+	nop				jr	vi14
+	nop				div	q, vf10z, vf12z
+	.endmpg
+
+	base	VERTEX_BLOCK_BASE
+	offset	VERTEX_BLOCK_SIZE
+	stcycl	4, 4
+	stmask	0
+	mscal	ENTRY_INIT

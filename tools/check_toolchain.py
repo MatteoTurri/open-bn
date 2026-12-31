@@ -16,8 +16,11 @@ entry here.
 It also checks that the Dockerfiles apply the patches and that gcc's builds
 cc1/cc1plus with -msse2 -mfpmath=sse, and pins by sha256 the binaries the gate
 and the link were verified with (docker/toolchain/, gitignored, built by
-`make sony-gcc` and `make sony-binutils`): a rebuild that does not produce the
-same compiler and assembler/linker fails here instead of in the gate.
+`make sony-gcc`, `make sony-gcc-kit` and `make sony-binutils`): a rebuild that
+does not produce the same compiler and assembler/linker fails here instead of in
+the gate.
+docker/toolchain/sony-kit/ is the same gcc without the exception_receiver patch,
+for the targets that name it in config/programs.txt.
 
 The same for the Small 2.1.0 compiler of the scripts (docker/small/README.md,
 `make small`): one patch, a fix of a write past a buffer, pinned with the
@@ -29,6 +32,8 @@ import hashlib
 import os
 import re
 import sys
+
+import target
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -61,6 +66,16 @@ BINARIES = {
     'docker/toolchain/sony/gcc':
         '69175f2b11e9eff897eb3a32589d7069081573d8c008a3fe2f234852599c3172',
     'docker/toolchain/sony/g++':
+        '9a85e2d1824ddffee48ebb6da9a55dd7c609aa24eb6907b6b1a8cfb78e1bf014',
+    'docker/toolchain/sony-kit/cc1':
+        'db14859075deb4ad683689b0f02040af6544f2890e1c89759b1f9a0f42069fa8',
+    'docker/toolchain/sony-kit/cc1plus':
+        '53d2d8f0d9f20cac2a25d417cd548718fbc4810c591a326a83c1f496637588e3',
+    'docker/toolchain/sony-kit/cpp':
+        '976864341074cd443f84f0b8d74b37e6860feef4a73b1f430d18cac6b2a0b8a5',
+    'docker/toolchain/sony-kit/gcc':
+        '69175f2b11e9eff897eb3a32589d7069081573d8c008a3fe2f234852599c3172',
+    'docker/toolchain/sony-kit/g++':
         '9a85e2d1824ddffee48ebb6da9a55dd7c609aa24eb6907b6b1a8cfb78e1bf014',
     'docker/toolchain/sonybinutils/mipsEEel-linux-as':
         '03c7cfa969b35e11680a880de6c31eb3ff9cb738d95000ed5875e6532f247bb3',
@@ -103,6 +118,11 @@ def main():
                 bad = 1
                 print(f'toolchain  error: {rel} is not applied by {dockerfile}')
 
+    # only `make sony-gcc-kit` leaves exception_receiver out
+    if 'ARG EXCEPTION_RECEIVER=1\n' not in open(os.path.join(ROOT, 'docker/Dockerfile.sonygcc')).read():
+        bad = 1
+        print('toolchain  error: docker/Dockerfile.sonygcc does not apply exception_receiver by default')
+
     # precision of gcc's internal `double`s: IEEE 53 bit like the original.
     # With the 80-bit x87 of -m32, allocno_compare breaks ties the other way
     # (static_006D8938).
@@ -113,13 +133,18 @@ def main():
             bad = 1
             print(f'toolchain  error: {dockerfile} builds without'
                   f' -msse2 -mfpmath=sse: {line.strip()}')
+    # the compiler a target names in its registry is a pinned one
+    for name, entry in {**target.modules(), **target.programs()}.items():
+        if f'docker/toolchain/{entry[3]}/cc1' not in BINARIES:
+            bad = 1
+            print(f'toolchain  error: {name}: unknown compiler {entry[3]!r} (config/programs.txt, config/modules.txt)')
     # the built binaries: the ones the gate and the link were verified with
     for rel, want in BINARIES.items():
         p = os.path.join(ROOT, rel)
         if not os.path.exists(p):
             bad = 1
             print(f'toolchain  error: {rel} missing'
-                  ' (make sony-gcc / make sony-binutils / make small)')
+                  ' (make sony-gcc / make sony-gcc-kit / make sony-binutils / make small)')
             continue
         got = hashlib.sha256(open(p, 'rb').read()).hexdigest()
         if got != want:

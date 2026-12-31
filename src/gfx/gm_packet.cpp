@@ -120,8 +120,8 @@ void gm_packet::flip()
 	cleanup_heap();
 }
 
-/* Frees the pending blocks older than fCleanupDelay generations (an inline
-   copy of free_heap); the younger ones stay pending. */
+/* Frees the pending blocks that are at least fCleanupDelay generations old (an
+   inline copy of free_heap); the younger ones stay pending. */
 void gm_packet::cleanup_heap()
 {
 	if (!(fFlags & 1))
@@ -335,7 +335,7 @@ inline void gm_print_heap(gm_packet *pk)
 		if ((unsigned long)cur < (unsigned long)minNode)
 			minNode = cur;
 		cur = cur->next;
-	} while (cur != first);
+	} while (cur != first); /* NOTE: bug: the list ends with 0, it is not circular. */
 
 	cur = minNode;
 	do {
@@ -350,7 +350,7 @@ inline void gm_print_heap(gm_packet *pk)
 		printf("%3d - %3d ( %3d QW )\n", startIdx, endIdx, size);
 
 		cur = cur->next;
-	} while (cur != minNode);
+	} while (cur != minNode); /* NOTE: bug: the list ends with 0, it is not circular. */
 }
 
 /* Walks the DMA chain from fChainStart and prints each tag (ID = word0 >> 28, values
@@ -664,9 +664,7 @@ void gm_packet::put_list(int *p)
 
 	flush_packet();
 	char *cur = fTagCursor;
-	if (((unsigned)(long)(cur + 16) & 0xfff) != 0) {
-		/* no wrap */
-	} else {
+	if (((unsigned)(long)(cur + 16) & 0xfff) == 0) {
 		char *wrapped = cur - 8176;
 		*(unsigned *)cur = PS2_DMATAG_NEXT << 28;
 		int r = (int)get_phys_addr((int *)wrapped);
@@ -766,12 +764,12 @@ void *gm_packet::get_virt_addr(int phys)
 	return 0;
 }
 
-void gm_packet::get_heap_usage(int *total, int *used, int *maxfree)
+void gm_packet::get_heap_usage(int *total, int *free, int *maxfree)
 {
 	if (total)
 		*total = fHeapSize;
 
-	if (used || maxfree) {
+	if (free || maxfree) {
 		int sum = 0;
 		gm_heap_block *cur = fHeapFreeList;
 		gm_heap_block *first = cur;
@@ -783,10 +781,10 @@ void gm_packet::get_heap_usage(int *total, int *used, int *maxfree)
 			sum += bytes;
 			if (best < bytes)
 				best = bytes;
-		} while (cur != first);
+		} while (cur != first); /* NOTE: bug: the list ends with 0, it is not circular. */
 
-		if (used)
-			*used = sum;
+		if (free)
+			*free = sum;
 		if (maxfree)
 			*maxfree = best;
 	}
@@ -863,7 +861,7 @@ void gm_packet::print_heap()
 		if ((unsigned long)cur < (unsigned long)minNode)
 			minNode = cur;
 		cur = cur->next;
-	} while (cur != first);
+	} while (cur != first); /* NOTE: bug: the list ends with 0, it is not circular. */
 
 	cur = minNode;
 	do {
@@ -878,7 +876,7 @@ void gm_packet::print_heap()
 		printf("%3d - %3d ( %3d QW )\n", startIdx, endIdx, size);
 
 		cur = cur->next;
-	} while (cur != minNode);
+	} while (cur != minNode); /* NOTE: bug: the list ends with 0, it is not circular. */
 }
 
 void gm_packet::dump_vumem(int start, int count)

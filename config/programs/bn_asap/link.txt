@@ -1,0 +1,8 @@
+# Shared libraries of the link of bn_asap (tools/relink/link_program.sh), after the objects.
+# The value in the original's GOT is of no libpthread found so far: the kit's has 6004af90, PSBBN's 6004b150.
+lib docker/kit/rootfs/lib/libpthread.so.0 gp_disp 6004afb0
+lib docker/kit/rootfs/lib/libm.so.6
+lib build/relink/dl/gcc29/x/usr/lib/libstdc++-3-libc6.2-2-2.10.0.so
+lib docker/kit/rootfs/lib/libc-2.2.2.so
+# The ST toolkit: which units were merged is a guess, for the bytes it makes no difference.
+merge src/programs/bn_asap/st/st.c src/programs/bn_asap/st/stPrimitive.c

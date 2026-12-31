@@ -30,7 +30,7 @@ information that the strip removed.
 
 | what | where | why it is copied | when developing `bn` |
 |---|---|---|---|
-| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `edclient.so`: 874, `player.so`: 4,797, `dbconvert.so`: 3,582, `mailer.so`: 1,518, `pfsd`: 132) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
+| `relvaddr` of the 6,583 `.compact_rel` entries (19 bits each; `top.so`: 261, `edclient.so`: 874, `player.so`: 4,797, `dbconvert.so`: 3,582, `mailer.so`: 1,518, `pfsd`: 132, `bn_asap`: 857) | `tools/relink/compact_rel.py`, called by `tools/relink/link.sh` (a module: `tools/relink/link_module.sh`, a program: `tools/relink/link_program.sh`) | ld 2.9EE never assigns it: the file gets whatever was on the stack of Sony's linker | remove `compact_rel.py` from `link.sh` / `link_module.sh` / `link_program.sh`: the `.compact_rel` written by ld is valid |
 | `cpt.offset` of the `.compact_rel` header (4 B) | `tools/relink/compact_rel.py` | it is the file position of `.compact_rel` before the strip, so it depends on the size of the `.mdebug` (7,529,808 B in bn, 0x2cfc4 B before `.compact_rel` in `top.so`), which the strip removed and the binary does not keep; in the unstripped `player.so` it is the offset of the entries in the file | as above |
 
 ## 2. DNAS protection: data of Sony's protection tool
@@ -81,6 +81,10 @@ mark that shows whether a password was decrypted well and the two tables between
 one of the romaji, and what a new dictionary begins with. `libocm` has six (373,648 B): the encrypted code modules of
 the OpenMG DRM.
 
+A program has its list in `config/programs/<name>/assets.txt`, and its assets go to `assets/programs/<name>/`. Only
+`bn_asap` has one: five images (196,608 B), the two textures of a photon, the two fonts of the ST toolkit and its mouse
+cursors.
+
 **Whole blobs outside every unit** (`tools/relink/make_blobs.py`, 6 blobs, 101,552 B). They sit between
 objects in the original, so they are cut from `orig/bn-jpn.elf` into `build/relink/blobs/` (never into
 the repository) and linked as objects in the place `tools/relink/link_order.py` computes from the
@@ -107,6 +111,7 @@ before the 64-aligned `.data` of `sound.o`.
 | what | where | why | when developing `bn` |
 |---|---|---|---|
 | stub of `libfreetype.so.6`: names, types and sizes of its symbols from the original `.dynsym`; `_gp_disp` and `_procedure_table_size` of the real library, read from the original's GOT entries, because ld copies them into the GOT of `bn` | `tools/relink/make_libs.py` | the FreeType 2 build Sony linked against has not been found (the one of the Definitive Patch is another build) | link against a real libfreetype; the stub is only an interface and is not needed at run time (the system library is loaded) |
+| `_gp_disp` of `libpthread.so.0` in the link of `bn_asap` (4 bytes) | `config/programs/bn_asap/link.txt` | ld copies it into the GOT; the original has 6004afb0, the kit's library 6004af90, PSBBN's 6004b150, and no build with the original's value has been found | link the kit's library unchanged |
 
 The other libraries of the link (PSBBN's libc, libstdc++ and libocm, the kit's libpthread, libm, libdl,
 libcrypt) are real third-party files downloaded at build time and checked by SHA1; they live only in

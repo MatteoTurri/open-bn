@@ -1,12 +1,13 @@
 # The programs of PSBBN
 
 Besides `bn` and its modules, PSBBN runs executables of its own from `/opt0/bn/`, dynamically linked PS2 Linux
-programs built with the same toolchain. Each one is a target as a module is: `config/programs.txt` registers
-it and its files sit under `programs/<name>` in each root (`tools/target.py`). The commands are those of a
-module with `BN_TARGET=<name>` ([`modules.md`](modules.md)). `tools/relink/link_program.sh` links the objects
-with the kit's crt files and `libgcc.a`, strips the result and copies `.compact_rel` as for `bn`
-([`original-bytes.md`](original-bytes.md)); `config/programs/<name>/link.txt` lists the shared libraries
-(`lib <file> after <unit>` places one right after a unit, which fixes the order of `.dynsym`).
+programs built with the same toolchain, except that `bn_asap` had another build of gcc ([`compiler.md`](compiler.md)).
+Each one is a target as a module is: `config/programs.txt` registers it and its files sit under `programs/<name>` in
+each root (`tools/target.py`). The commands are those of a module with `BN_TARGET=<name>` ([`modules.md`](modules.md)).
+`tools/relink/link_program.sh` links the objects with the kit's crt files and `libgcc.a`, strips the result and copies
+`.compact_rel` as for `bn` ([`original-bytes.md`](original-bytes.md)); `config/programs/<name>/link.txt` lists the
+shared libraries (`lib <file> after <unit>` places one right after a unit, which fixes the order of `.dynsym`) and has
+two more options, `gp_disp` and `merge`, that only `bn_asap` needs ([`linking.md`](linking.md)).
 
 All the functions of the programs match and the linked files have the original SHA1:
 
@@ -16,6 +17,7 @@ All the functions of the programs match and the linked files have the original S
 | `ps2cpnc` | 185 | `2eea5aa49d49aabda838313ec8c65db212d7e736` |
 | `ps2netcfg` | 101 | `a06bafd4bbd6d7ff501a38004a22b71e43d8b2ad` |
 | `pop3check` | 64 | `4456c3396d72f881944143462714e51e83d9d223` |
+| `bn_asap` | 1,306 | `53717cccba417769a8e539553e206e89a00991b1` |
 
 In the tables of the options an empty cell means that no program is known to run it.
 
@@ -128,3 +130,33 @@ then deletes it and writes anyway.
 
 `md5.c` is the public domain code of Colin Plumb, as in `ref/libscemail-0.8.24/` but with `MD5Init` at the end and
 `MD5Transform` static. The names of the files and of the functions of `pop3check.c` are ours.
+
+## `bn_asap`
+
+The animation shown while PSBBN starts, `__linux.4/bn/bn_asap` in the PSBBN Definitive Patch: a 12-hour clock of
+photons, set to the time of Japan. `rc.sysinit` runs it first, from a copy in `/sbin`. It returns when the animation
+has started and leaves a child process to draw. The child fades out after 10,800 frames or at a signal: `rc.bn` sends
+`SIGALRM` before it starts `bn`. The process id in `/var/run/bn_asap.pid` is that of the thread that waits for the
+signals (in LinuxThreads each thread has its own).
+
+When `/opt0/bn/sysconf/transitionxga.dat` appears it also shows a picture under the clock, the
+`TransitionMsg.<number>.tm2` of the same folder with the number in that file, in four digits, until START and R2 are
+held. Nothing in the Definitive Patch is known to use this. Of the command line options only `-help`, `-debug` and
+`-showDefault` have an effect.
+
+| source | what |
+|---|---|
+| root | the program, its options, the pictures (`readtim2.cpp`) and the frame buffers (`gsbuf.c`) |
+| `scene/` | the tree of objects: camera, photons, plane, defocus |
+| `gfx/`, `fw/`, `input/`, `lib/` | the 3D library with its VU1 program, the access to the GS, the pad, the allocators |
+| `st/` | the ST toolkit: widgets in the way of Xt (`st*`), what they are built with (`stw*`), fonts and cursor (`std*`), GIF, DMA and VIF packets (`stll*`) |
+
+`scene/`, `gfx/`, `fw/` and `input/` are an older version of the code of `bn`; the headers that are the same in both are
+included from there. `fw_ev.h`, `fw_gsenv.h` and `mymalloc.h` are almost the same too, but their declarations are in
+another order, and the binary depends on it. The program creates no widget: the ST toolkit is linked but not used.
+
+The names in `.dynsym` are Sony's. The others come from `bn` where it has the same function, and are ours elsewhere.
+
+The exception table of `scene.cpp` lacks a row, which the compiler loses depending on where its own allocations end up.
+A small change to the file or to its headers can bring the row back, even an enum in place of the `GM_TEXGEN_*` macros
+of `gm_graph.h`, and with some changes it comes back only in some runs: compile it many times before trusting the check.

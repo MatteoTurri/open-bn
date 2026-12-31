@@ -1,0 +1,89 @@
+# Compilation units of the program bn_asap (BN_TARGET=bn_asap), same format as config/units.txt:
+#   source | cflags | asflags | skip
+ref/gcc-2.95.2/crtstuff.c |  |  | 
+src/programs/bn_asap/gsbuf.c | -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/bn_asap.cpp | -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/lib/mymalloc.c | -Isrc/lib -O3 -g | -g2 | 
+src/programs/bn_asap/input/mypad.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/options.c | -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/readtim2.cpp | -fno-common -O2 -g | -g2 | 
+src/programs/bn_asap/fw/dmem.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/fw/fw_ev.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/fw/fw.c | -Isrc/fw -fno-common -Iref/libps2dev-1.0/ps2gs -Iref/libps2dev-1.0/ps2vpu -O3 -g | -g2 | 
+src/programs/bn_asap/fw/fw_gsdev.c | -Isrc/fw -fno-common -Iref/libps2dev-1.0/ps2gs -Iref/libps2dev-1.0/ps2vpu -O3 -g | -g2 | 
+src/programs/bn_asap/fw/fw_pk.c | -Isrc/fw -fno-common -Iref/libps2dev-1.0/ps2gs -Iref/libps2dev-1.0/ps2vpu -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/gm_graph.cpp | -O3 -g | -g2 | 
+src/gfx/gmtrig.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/gm_packet.cpp | -Iref/libps2dev-1.0/ps2vpu -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/gm_texture.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/gm_window.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/object.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/camera.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/defocus.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/plane.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/scene.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/scene/scenefacade.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tm_clut.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tm.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tm_image.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tm_mgr.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tmsettag.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/gfx/tm_texture.c | -Isrc/fw -fno-common -O3 -g | -g2 | 
+src/programs/bn_asap/scene/photon2.cpp | -O3 -g | -g2 | 
+src/programs/bn_asap/fw/fw_gsenv.c | -Isrc/fw -fno-common -Iref/libps2dev-1.0/ps2gs -Iref/libps2dev-1.0/ps2vpu -O3 -g | -g2 | 
+src/programs/bn_asap/st/st.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stYasButton.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stCore.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stApplicationShell.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stComposite.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stDecoration.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stShell.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stLabel.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stManager.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stToggleButton.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stYasDecoration.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stYasPane.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stYasSimpleLine.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stWindowManager.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwCallbackList.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwEvent.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwGrab.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwResourceConv.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwWidgetElement.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/std.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdDrawChar.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdDrawJChar.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdDrawString.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdFont.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdFontData.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdFontDataJ.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdLineStrip.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdStrdup.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdMouseCursor.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdMouseCursorData.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stdProfile.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stwInterpolation.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stllGs.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stllDma.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stllGif.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stllVif.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stScreen.c | -Os -fno-common |  | 
+src/programs/bn_asap/st/stPrimitive.c | -Os -fno-common |  | 
+ref/libps2dev-1.0/ps2gs/gs_dbuff.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_disp.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_draw.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_gparam.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_internal.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_open.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+src/programs/bn_asap/lib/gs_reset.c | -Iref/libps2dev-1.0/ps2gs -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_vc.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2vpu/ps2vpu.c | -DDEBUG -fno-common -g |  | 
+ref/libps2dev-1.0/dma/dmalib.c | -Iref/libps2dev-1.0/vpufile -Iref/libps2dev-1.0/ps2mem -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/ps2gs/gs_clear.c | -Iref/libps2dev-1.0/dma -Iref/libps2dev-1.0/vpufile -DDEBUG -fno-common -g | -g2 | 
+ref/libps2dev-1.0/vpufile/vpu_file.c | -Iref/libps2dev-1.0/ps2mem -DDEBUG -fno-common -g | -g2 | 
+src/programs/bn_asap/lib/memlib.c | -Iref/libps2dev-1.0/ps2mem -DDEBUG -fno-common -g | -g2 | 
+src/modules/libgcc/fpbit_dptoli.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/libgcc_divdi3.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/lib/libgcc_floatdisf.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+src/modules/libgcc/fpbit_litodp.c | -Iref/gcc-2.95.2 -g -G 0 -g1 -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED | -g -g1 | 
+ref/gcc-2.95.2/crtstuff_end.c |  |  | 
