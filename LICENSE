@@ -37,5 +37,7 @@ It does not cover:
 - The third-party files in src/ that README.md lists, under their own licenses.
 - docker/sonygcc/ and docker/sonybinutils/ archives and patches from the
   PlayStation 2 Linux Kit and GNU projects, under their own licenses (GPL).
+- docker/small/small-*/: the Small compilers by ITB CompuPhase, under their own
+  terms (docker/small/README.md).
 - The original executable and every byte extracted from it, which never enter
   this repository.

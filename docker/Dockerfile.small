@@ -1,5 +1,7 @@
 # Builds the Small 2.1.0 compiler, the compiler of the bn scripts (docker/small/README.md),
-# as a static 32-bit x86 program (the compiler assumes 32-bit cells and pointers).
+# as a static 32-bit x86 program (the compiler assumes 32-bit cells and pointers): sc, and sc4,
+# the same with AMX version 4 in the modules, for part of the scripts of the network channels.
+# sc18 is Small 1.8.4 with the same patch, for the scripts of the channels of file format 5.
 #
 #   docker build --platform linux/amd64 -f Dockerfile.small --output=toolchain/small .
 FROM --platform=linux/amd64 ubuntu:focal AS build
@@ -11,12 +13,25 @@ COPY small/small-2.1.0 small-2.1.0
 COPY small/small-2.1.0-operatoradjust.patch .
 RUN cd small-2.1.0 && patch -p1 < ../small-2.1.0-operatoradjust.patch
 
-RUN mkdir /build && cd small-2.1.0 && \
+RUN mkdir /build && cd small-2.1.0 && for out in sc sc4; do \
     gcc -m32 -std=gnu89 -O1 -w -fcommon -DLINUX -Dstricmp=strcasecmp -D_MAX_PATH=4096 \
-        -Icompiler -Ilinux -static -o /build/sc \
+        -Icompiler -Ilinux -static -o /build/$out \
         compiler/sc1.c compiler/sc2.c compiler/sc3.c compiler/sc4.c compiler/sc5.c compiler/sc6.c \
-        compiler/sc7.c compiler/scvars.c compiler/sclist.c compiler/scexpand.c linux/getch.c -lm
-RUN cd /tmp && printf 'main() { }\n' > t.sma && PWD=/tmp /build/sc -d0 t.sma -ot.amx && test -s t.amx
+        compiler/sc7.c compiler/scvars.c compiler/sclist.c compiler/scexpand.c linux/getch.c -lm && \
+    sed -i 's/^#define MIN_FILE_VERSION  6 /#define MIN_FILE_VERSION  4 /' compiler/amx.h || exit 1; done
+
+COPY small/small-1.8.4 small-1.8.4
+RUN cd small-1.8.4 && patch -p1 < ../small-2.1.0-operatoradjust.patch
+RUN cd small-1.8.4/compiler && cp ../../small-2.1.0/compiler/sclinux.h . && \
+    gcc -std=gnu89 -w -fcommon -o /tmp/scpack scpack.c && \
+    /tmp/scpack sc5.sch sc5.scp && /tmp/scpack sc7.sch sc7.scp && \
+    gcc -m32 -std=gnu89 -O1 -w -fcommon -DNDEBUG -DLINUX -Dstricmp=strcasecmp -D_MAX_PATH=4096 \
+        -I. -I../../small-2.1.0/linux -static -o /build/sc18 \
+        sc1.c sc2.c sc3.c sc4.c sc5.c sc6.c sc7.c scvars.c sclist.c scexpand.c \
+        ../../small-2.1.0/linux/getch.c -lm
+
+RUN cd /tmp && printf 'main() { }\n' > t.sma && for v in sc:0606 sc4:0604 sc18:0504; do \
+    PWD=/tmp /build/${v%:*} -d0 t.sma -ot.amx && test "$(od -An -tx1 -j6 -N2 t.amx | tr -d ' ')" = "${v#*:}" || exit 1; done
 
 FROM scratch AS export
-COPY --from=build /build/sc .
+COPY --from=build /build/sc /build/sc4 /build/sc18 ./

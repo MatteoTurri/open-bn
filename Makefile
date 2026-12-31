@@ -113,7 +113,7 @@ link-cmp:
 
 ## Toolchain setup
 
-# Everything a new machine needs: the Docker image, Sony gcc and binutils, the Small compiler, the PS2 SDK compilers,
+# Everything a new machine needs: the Docker image, Sony gcc and binutils, the Small compilers, the PS2 SDK compilers,
 # the PS2 Linux Kit headers.
 bootstrap: need-buildx env sony-gcc sony-gcc-kit sony-binutils small sdk-gcc kit headers
 	@echo "bootstrap  done; test it with: tools/match adler32 ref/zlib-1.1.3/adler32.c"
@@ -142,7 +142,7 @@ sony-gcc-kit: need-buildx
 sony-binutils: need-buildx
 	cd docker && docker build --platform linux/amd64 -f Dockerfile.sonybinutils --output=toolchain/sonybinutils .
 
-# The Small 2.1.0 compiler of the scripts (docker/small/README.md) into docker/toolchain/small/sc.
+# The Small compilers of the scripts (docker/small/README.md) into docker/toolchain/small/: sc, sc4 and sc18.
 small: need-buildx
 	cd docker && docker build --platform linux/amd64 -f Dockerfile.small --output=toolchain/small .
 

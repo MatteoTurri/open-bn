@@ -24,7 +24,9 @@ for the targets that name it in config/programs.txt.
 
 The same for the Small 2.1.0 compiler of the scripts (docker/small/README.md,
 `make small`): one patch, a fix of a write past a buffer, pinned with the
-binary. The compilers of the PS2 SDK (docker/toolchain/sdk/, `make sdk-gcc`) are
+binaries: `sc`, `sc4` (the same with AMX version 4) and `sc18` (Small 1.8.4
+with the same patch), the last two for the scripts of the network channels.
+The compilers of the PS2 SDK (docker/toolchain/sdk/, `make sdk-gcc`) are
 Sony's binaries, unpatched: pinned too.
 
 Usage: python3 tools/check_toolchain.py
@@ -88,6 +90,10 @@ BINARIES = {
         'ebae00fd71e23c23635546c80343bde9af34afe6c2de591e1356ed61ad5601de',
     'docker/toolchain/small/sc':
         '2f1a4b0d47b905c6590f8b84b2f90deca1076dd9077145502ca0d4b6c686e7a4',
+    'docker/toolchain/small/sc4':
+        'ffd98508359d0d724734e2da25c5a1525816af76a331bb5855d9ba1ee8777b22',
+    'docker/toolchain/small/sc18':
+        'c41980b0b1da8fba5b9346f70290ef28df55f4d76a46fe79f4759de756f45a69',
 }
 # the compilers of the PS2 SDK that build stage 2 of Chloe, as tools/fetch_sdk_gcc.py downloads them
 BINARIES.update({
