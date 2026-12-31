@@ -13,7 +13,7 @@
 class Defocus : public Object {
 public:
 	/* 0x210 */ int *render_target;  /* the accumulation buffers; only the first, 320 x 224, is used */
-	/* 0x214 */ int level;  /* option 'LEVL': number of blur passes */
+	/* 0x214 */ int level;  /* option "LEVL": number of blur passes */
 	/* 0x220 */ vec4 kernel[DEFOCUS_MAX_LEVEL];  /* color weight of each pass */
 
 	Defocus(Object *parent);

@@ -45,8 +45,8 @@ public:
 	/* 0x214 */ int blur_flags; /* PHOTON_TEX_* of blur_texture */
 	/* 0x218 */ int unk_218; /* only set to 10000 */
 	/* 0x21C */ int display_list; /* always 0: the photons are drawn directly */
-	/* 0x220 */ int texture; /* tm handle, option 'TEX' */
-	/* 0x224 */ int blur_texture; /* the glow, option 'BTEX' */
+	/* 0x220 */ int texture; /* tm handle, option "TEX" */
+	/* 0x224 */ int blur_texture; /* the glow, option "BTEX" */
 	/* 0x228 */ photon_info *photons;
 	/* 0x22C */ trail_info *trails;
 	/* 0x230 */ int trail_length;

@@ -18,7 +18,7 @@ no compiler produced are extracted from it at build time.
   native PS2 program. It loads further modules from `bn/modules/` (the Top
   Menu, movies, photos, mail, network settings, ...); each module is a target
   of its own, `top.so` the first one (see [`docs/modules.md`](docs/modules.md)). Other
-  executables of PSBBN are targets too: `pfsd`, `ps2cpnc`, `ps2netcfg` and `pop3check`
+  executables of PSBBN are targets too: `pfsd`, `ps2cpnc`, `ps2netcfg`, `pop3check` and `bn_asap`
   (see [`docs/programs.md`](docs/programs.md)).
 - Compiler: Sony gcc 2.95.2 (`mipsEEel-linux`, 2.95.2-3a); assembler and linker:
   Sony binutils 2.9EE. Both are rebuilt from the PS2 Linux Kit sources.

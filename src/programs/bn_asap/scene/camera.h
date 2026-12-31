@@ -17,7 +17,7 @@ public:
 	/* 0x2A4 */ int screen_y;
 	/* 0x2A8 */ int screen_w;
 	/* 0x2AC */ int screen_h;
-	/* 0x2B0 */ int flag_back;  /* clear to bg_color (option 'BACK') */
+	/* 0x2B0 */ int flag_back;  /* clear to bg_color (option "BACK") */
 	/* 0x2B4 */ float vscreen_z;  /* distance at which a unit is a pixel */
 	/* 0x2B8 */ float tan_half_fov_y;  /* tangent of half the vertical field of view */
 	/* 0x2BC */ float ref_distance;  /* distance at which ref_half_height fills half the view; nothing reads it */

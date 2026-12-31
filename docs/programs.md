@@ -135,13 +135,14 @@ then deletes it and writes anyway.
 
 The animation shown while PSBBN starts, `__linux.4/bn/bn_asap` in the PSBBN Definitive Patch: a 12-hour clock of
 photons, set to the time of Japan. `rc.sysinit` runs it first, from a copy in `/sbin`. It returns when the animation
-has started and leaves a child process to draw, with its process id in `/var/run/bn_asap.pid`. The child fades out
-after 10,800 frames or at `SIGALRM`, which `rc.bn` sends before it starts `bn`.
+has started and leaves a child process to draw. The child fades out after 10,800 frames or at a signal: `rc.bn` sends
+`SIGALRM` before it starts `bn`. The process id in `/var/run/bn_asap.pid` is that of the thread that waits for the
+signals (in LinuxThreads each thread has its own).
 
 When `/opt0/bn/sysconf/transitionxga.dat` appears it also shows a picture under the clock, the
-`TransitionMsg.<number>.tm2` of the same folder with the number in that file, until START and R2 are held. Nothing in
-the Definitive Patch is known to use this. Of the command line options only `-help`, `-debug` and `-showDefault` have
-an effect.
+`TransitionMsg.<number>.tm2` of the same folder with the number in that file, in four digits, until START and R2 are
+held. Nothing in the Definitive Patch is known to use this. Of the command line options only `-help`, `-debug` and
+`-showDefault` have an effect.
 
 | source | what |
 |---|---|
@@ -151,9 +152,11 @@ an effect.
 | `st/` | the ST toolkit: widgets in the way of Xt (`st*`), what they are built with (`stw*`), fonts and cursor (`std*`), GIF, DMA and VIF packets (`stll*`) |
 
 `scene/`, `gfx/`, `fw/` and `input/` are an older version of the code of `bn`; the headers that are the same in both are
-included from there. The program creates no widget: the ST toolkit is linked but not used.
+included from there. `fw_ev.h`, `fw_gsenv.h` and `mymalloc.h` are almost the same too, but their declarations are in
+another order, and the binary depends on it. The program creates no widget: the ST toolkit is linked but not used.
 
 The names in `.dynsym` are Sony's. The others come from `bn` where it has the same function, and are ours elsewhere.
 
-The exception table of `scene.cpp` depends on where the compiler's own allocations end up, so a change to that file or to
-a header it includes can make the check fail in some runs only: repeat it many times before trusting the result.
+The exception table of `scene.cpp` lacks a row, which the compiler loses depending on where its own allocations end up.
+A small change to the file or to its headers can bring the row back, even an enum in place of the `GM_TEXGEN_*` macros
+of `gm_graph.h`, and with some changes it comes back only in some runs: compile it many times before trusting the check.

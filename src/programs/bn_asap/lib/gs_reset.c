@@ -1,7 +1,7 @@
 /*
  * The gs_reset.c of libps2dev 1.0 (reset of the GS and of the video mode), only reformatted. bn links another
- * revision: there DTV 1080I is not an interlaced format, 720P is 1280x720 and the DTV modes set crtmode.res to the
- * resolution.
+ * revision: there the second switch on omode has no case for DTV, DTV 1080I is not an interlaced format, 720P is
+ * 1280x720 and the DTV modes set crtmode.res to the resolution.
  */
 
 //

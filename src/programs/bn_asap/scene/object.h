@@ -15,7 +15,7 @@ class gm_graph;
 
 typedef vector<Object *> ObjVec;
 
-/* Values of zsort_mode (option 'ZSRT', 0..5) that zsorter::sort_objs acts on; with the others the object
+/* Values of zsort_mode (option "ZSRT", 0..5) that zsorter::sort_objs acts on; with the others the object
    goes into the layer of its parent. */
 #define ZSORT_NONE       0
 #define ZSORT_OVERLAY    3  /* a new layer drawn after the others */
@@ -26,7 +26,7 @@ typedef vector<Object *> ObjVec;
 #define ROT_YXZ 0
 #define ROT_ZYX 1
 
-/* Bits of the option 'FLIP': the coordinates of the position to negate. */
+/* Bits of the option "FLIP": the coordinates of the position to negate. */
 #define FLIP_X 1
 #define FLIP_Y 2
 #define FLIP_Z 4
@@ -63,8 +63,8 @@ public:
 	/* 0x20 */ int zsort_mode;  /* layer of zsorter::sort_objs: ZSORT_* */
 	/* 0x24 */ float zsort_offset;  /* added to the depth key */
 	/* 0x28 */ float zsort_value;  /* camera-space depth, written by zsorter::sort_objs */
-	/* 0x2C */ int flip;  /* option 'FLIP': FLIP_* */
-	/* 0x30 */ int debug;  /* option 'DEBG', 0 or 1 */
+	/* 0x2C */ int flip;  /* option "FLIP": FLIP_* */
+	/* 0x30 */ int debug;  /* option "DEBG", 0 or 1 */
 	/* 0x40 */ vec4 pos;
 	/* 0x50 */ vec4 prepos;  /* previous position */
 	/* 0x60 */ vec4 scale;
@@ -75,8 +75,8 @@ public:
 	/* 0x140 */ mat4 world_mat;
 	/* 0x180 */ mat4 world_inv;
 	/* 0x1C0 */ vec4 color;
-	/* 0x1D0 */ int blend_mode;  /* option 'ALPH': GM_BLEND_*, by default GM_BLEND_ALPHA */
-	/* 0x1D4 */ int lighting;  /* option 'LIGT', 0 or 1 */
+	/* 0x1D0 */ int blend_mode;  /* option "ALPH": GM_BLEND_*, by default GM_BLEND_ALPHA */
+	/* 0x1D4 */ int lighting;  /* option "LIGT", 0 or 1 */
 	/* 0x1D8 */ int local_dirty;
 	/* 0x1DC */ int world_dirty;
 	/* 0x1E0 */ map<unsigned int, void *> user_data;

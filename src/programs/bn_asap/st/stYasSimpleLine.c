@@ -40,7 +40,7 @@ typedef struct {
 	/* 0xBB0 */ stwCallbackList *unusedCallback;  /* no resource sets it */
 	/* 0xBB4 */ int lineLength;
 	/* 0xBB8 */ int lineDirection; /* LINE_* */
-} stTyasSimpleLinePart; /* size = 0x2D0 */
+} stTyasSimpleLinePart; /* size = 0x2CC */
 
 typedef struct {
 	/* 0x000 */ stTcorePart core;

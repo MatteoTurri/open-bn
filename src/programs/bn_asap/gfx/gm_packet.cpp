@@ -239,8 +239,8 @@ void gm_packet::free_heap2(void *p)
 	fPendingList = blk;
 }
 
-/* Frees the pending blocks older than fCleanupDelay generations (an inline
-   copy of free_heap); the younger ones stay pending. */
+/* Frees the pending blocks that are at least fCleanupDelay generations old (an
+   inline copy of free_heap); the younger ones stay pending. */
 void gm_packet::cleanup_heap()
 {
 	if (!(fFlags & GM_PACKET_ACTIVE))
