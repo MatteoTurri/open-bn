@@ -139,6 +139,9 @@ scripts of `bn`, the repository has only the sources: no page, image, sound or `
   a notice in a window, `pagemgr` a document that loads each page with a script of its own (`pages`),
   and `bg` and `bgnew` the window behind them. The pages are elements with a number (`image_0`,
   `text_0`, `menu_0`), which `capcom/include/` reads.
+- `biglobe`: the BIGLOBE portal, 10 scripts, one of them the same file as CAPCOM's `info`. `index` is
+  a text and a button; the parts are scripts of their own in `gui/` (the page does not use `gwindow`
+  and `logodsp`) and answer to messages of four letters (`FRST`, `FADE`, `FOCS`, `PUSH`).
 
 ### The library
 

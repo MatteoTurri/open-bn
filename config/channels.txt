@@ -35,3 +35,15 @@ capcom/amx/pages                                     | 95d76f1389a1e274abd649d17
 capcom/amx/pickup                                    | 7b9bb0dba64cff7f5dbdeabc1c0dc011fbf2731c | bc4e0371ec0e3a62b14137cf07e51f407c98a1b3 | 12975 | KIT=5 -d1
 capcom/amx/top                                       | 48821dc9291fcbab35b9e97798fb33b426fb7bcf | a5966f11f9851feeb20b5c538dfd12401a6722e3 | 11551 | KIT=5 -d1
 capcom/bg                                            | = capcom/amx/bg
+
+# biglobe: BIGLOBE Portal, http://ps-bb.biglobe.ne.jp/index.xml
+biglobe/bgno                                         | de224743110653d1376eb7cb2fdd9530d5047c5a | de3e3e28c21f93df1da502b627dfd26afcb6baec | 1592 | KIT=5 -d1
+biglobe/gui/bgplane                                  | b91cda3708c9de6d6053e8076ae17b624bddf7e4 | b4cdb2b0c09d229625fd674894b5ae9c63c9bab5 | 4610 | KIT=5 -d1
+biglobe/gui/button                                   | a9d4f9d155a4a8fb413f42dade199ba5439cf3f4 | 93534296724ee56b2090334b34554b1dd95a7475 | 5682 | KIT=5 -d1
+biglobe/gui/focus                                    | b3a164f47bd29871cd33a8546446ae38f035ccd8 | a05f61ee3a97ea6c75b4f4019255dbf28d80857a | 6828 | KIT=5 -d1
+biglobe/gui/gwindow                                  | ac3834f8e8a0c6d12a80487dbffb477e90680b92 | c50f97a7ece9421c54d999bf58735f17c8e021f2 | 6480 | KIT=5 -d1
+biglobe/gui/largetext                                | e0d0ca8ad0672ce2539ae0c00d11047f4f734e27 | 696368a437f98f41f3f852f8207c189d9adefcea | 10844 | KIT=5 -d1
+biglobe/gui/logodsp                                  | 6004674ee6d6ab10ce37666a34a715bc9b3cf268 | 01478836f5e93ae5b4dad1e7af5c9bff1dda62d3 | 5833 | KIT=5 -d1
+biglobe/gui/winhelp                                  | f95758b903ff49abbab37651585cc66ed4d3e97b | b06891f1b40de915720cc3ea7734d0d31b14d654 | 4538 | KIT=5 -d1
+biglobe/index                                        | 009c49a755cf12ac42f09e471ad89d4ca5ef3359 | 4b9b76f918b66f45da678ed0912e67aff5e3bfdd | 7494 | KIT=5 -d1
+biglobe/info                                         | = capcom/amx/info
