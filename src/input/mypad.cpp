@@ -1,6 +1,6 @@
 /*
  * myPad: PS2 game pad through the Linux pad driver (/dev/ps2padNM): open
- * refcounts, the init/query state machine, button and analogue stick reading
+ * refcounts, the init/query state machine, button and analog stick reading
  * with auto-repeat and smoothing, and the actuators.
  */
 
@@ -54,7 +54,7 @@ void myPad::Init()
 
 /* Opens the two devices ("/dev/ps2pad%d%d" RW/NONBLOCK, "/dev/ps2padstat"
  * NONBLOCK), increments the open refcount, resets the button values and
- * initialises the remaining fields. */
+ * initializes the remaining fields. */
 myPad::myPad(int port, int slot)
 {
 	char path[128];
@@ -113,7 +113,7 @@ myPad::myPad(int port, int slot)
 /* Closes the two fds (if open) and decrements the open refcount. */
 myPad::~myPad()
 {
-	if (m_fdStat >= 0)
+	if (m_fdStat >= 0) /* NOTE: bug: m_fdStat, m_port and m_slot are unset if the pad was not opened. */
 		close(m_fdStat);
 	if (m_fd >= 0)
 		close(m_fd);
@@ -133,9 +133,10 @@ myPad::~myPad()
  *  70/76/77 mode 7 chain (76 is the only two-argument ioctl).
  *  80/81    sends the actuator alignment (PS2PAD_IOCSETACTALIGN).
  *  82/83    sends the actuators (PS2PAD_IOCSETACT), same packet as SetAct.
- *  99       error (no case: falls into default).
+ *  99       ready (no case: falls into default).
  * m_retry counts the retries, up to 31. default re-reads the port
- * state: 3 or 0 go back to 0, 1 reads the buttons and updates m_prevMode.
+ * state: 3 or 0 go back to 0, 1 reads the buttons, then goes back to 0 if the
+ * mode of the pad has changed.
  */
 void myPad::GetData(unsigned short force)
 {
@@ -306,8 +307,8 @@ void myPad::GetData(unsigned short force)
 	_MakeSmooth();
 }
 
-/* Sets the force of actuator actNo (clamped to 255) and always sends the whole
- * m_act array with an ioctl (PS2PAD_IOC_SETACTALIGN); ignores actNo >= 6. */
+/* Sets the force of actuator actNo, clamped to 255, and sends the whole m_act
+ * array; ignores actNo >= 6. */
 void myPad::SetAct(int actNo, int strength)
 {
 	if (actNo < 6) {
@@ -320,7 +321,7 @@ void myPad::SetAct(int actNo, int strength)
 	}
 }
 
-/* Angle of the stick from its centre: atan2(x - 128, 128 - y). */
+/* Angle of the stick from its center: atan2(x - 128, 128 - y). */
 float myPad::CalcStickAngle(unsigned char x, unsigned char y)
 {
 	float fx = (float)((int)x - 128);
@@ -342,7 +343,7 @@ float myPad::CalcStickSlantAngle(unsigned char x, unsigned char y)
 /*
  * Reads a pad packet (32 bytes at this+24), merges the buttons read with the
  * caller's `force` mask, computes the press/release edges, runs the
- * auto-repeat state machine and integrates the two analogue sticks into a
+ * auto-repeat state machine and integrates the two analog sticks into a
  * floating-point position.
  * Packet (mode 0x79): +0 status (0 = valid), +1 mode, +2..3 buttons (active
  * low), +4 RX +5 RY +6 LX +7 LY, +8..19 pressures of right, left, up, down,
@@ -650,7 +651,7 @@ repeatDone:
 	}
 }
 
-/* Exponential moving average over 16 channels: the first 4 (analogue axes)
+/* Exponential moving average over 16 channels: the first 4 (analog axes)
  * with alpha 1/4, the other 12 (pressure-sensitive buttons) with alpha 1/16.
  * The filtered values accumulate in m_axisSmooth/m_pressSmooth and are mirrored in
  * m_axis/m_press; the raw values are read from m_neutral in the order
@@ -691,8 +692,8 @@ void myPad::_MakeSmooth()
 	m_press[11] = m_pressSmooth[11];
 }
 
-/* Resets the buttons, the auto-repeat state and the analogue values of the
- * packet (sticks to 128 = centre, pressures to 0). */
+/* Resets the buttons, the auto-repeat state and the analog values of the
+ * packet (sticks to 128 = center, pressures to 0). */
 void myPad::_InitButtonValues()
 {
 	unsigned char *p = &m_bufStat;
@@ -722,7 +723,7 @@ void myPad::_InitButtonValues()
 	m_neutral[4] = 0;
 }
 
-/* Two identical blocks {int[4] = 128; int[12] = 0}, one per analogue axis pair. */
+/* Two identical blocks {int[4] = 128; int[12] = 0}, one per analog axis pair. */
 void myPad::_InitButtonValues2()
 {
 	m_axisSmooth[3] = 128;

@@ -328,7 +328,7 @@ TmHandle tmCreateTexture(TmHandle mgr, int width, int height, unsigned int flags
 
 /*
  * Reloads the mipmap levels into the already allocated image; each level is
- * preceded by 80 bytes of DMA tags. Formats with the same bpp are copied as is
+ * preceded by 80 bytes of GIF packet. Formats with the same bpp are copied as is
  * (row by row when the GS pitch differs from the width); otherwise only 24 to
  * 32 bpp is supported, with alpha 0x80.
  */
