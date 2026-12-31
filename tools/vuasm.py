@@ -53,7 +53,7 @@ def main():
         path = f'{OUT}/{name}.inc'
         # written only when it changes: match and the gate may run together
         if not os.path.exists(path) or open(path).read() != text:
-            tmp = f'{path}.{os.getpid()}.tmp'
+            tmp = f'{path}.{os.urandom(4).hex()}.tmp'    # not the pid: it is 1 in every container
             with open(tmp, 'w') as f:
                 f.write(text)
             os.replace(tmp, path)
