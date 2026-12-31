@@ -36,7 +36,8 @@ stack size is in each source (`#pragma dynamic`), because `-S` takes no less tha
 `build/scripts/<path>.amx` and compares it with the sha1 and size of the original module. It
 fails on a module that differs, a source that does not compile, a row without its source and a
 source without its row. It is a step of `make check` (full runs, not `UNITS=`); `make scripts`
-runs it alone (`ARGS=game/game` for one script, `ARGS=-v` for one line each).
+runs it alone (`ARGS=game/game` for one script, `ARGS=-v` for one line each). It checks the
+scripts of the network channels too (below).
 
 ## The sources
 
@@ -118,3 +119,77 @@ as decimals that the compiler turns back into the same bits.
 An `assert` (four scripts) has no code: without run-time checks (`-d0`) the compiler drops it,
 but a native called there still takes its place in the table of natives
 (`assert IsValidObject(obj)`), and a user-defined operator used there is still compiled.
+
+## The network channels
+
+The channels of the menu are pages and scripts that `bn` loads from the server of each company, so
+they are not on the disc. Their scripts run on the same host with the same natives, and
+`src/channels/<channel>/<path>.sma` is the source of `<path>.bnx` of the server.
+`config/channels.txt` lists them, with the address of each channel, in the columns of
+`config/scripts.txt` plus one with the version of the library and, for some, `-d1`;
+`make scripts ARGS=channels/<channel>` checks the ones of a channel. Where the servers have the same
+file twice, only one row has the source and the other says which (`= capcom/amx/info`). As for the
+scripts of `bn`, the repository has only the sources: no page, image, sound or `.bnx`.
+
+- `ea`: EA Channel, 17 scripts, one for each kind of page: the opening, the menu, the pages of the
+  games, the slides, the catalog, the interviews and the notices, and `bg`, the window behind them,
+  which plays the music. `ea/include/image.inc` has the functions that load an image; most scripts
+  have a copy of their own, which is a little older.
+- `capcom`: CAPCOM, 8 scripts, one of them twice on the server. `top` and `pickup` are menus, `info`
+  a notice in a window, `pagemgr` a document that loads each page with a script of its own (`pages`),
+  and `bg` and `bgnew` the window behind them. The pages are elements with a number (`image_0`,
+  `text_0`, `menu_0`), which `capcom/include/` reads.
+- `biglobe`: the BIGLOBE portal, 10 scripts, one of them the same file as CAPCOM's `info`. `index` is
+  a text and a button; the parts are scripts of their own in `gui/` (the page does not use `gwindow`
+  and `logodsp`) and answer to messages of four letters (`FRST`, `FADE`, `FOCS`, `PUSH`).
+- `sonet`: So-net, 9 scripts, one of them (`B04_01`) the same module as another. `A00_01` is the
+  first page and that of three sections, a ring with the items of the page; `B01_01` is all the
+  others, a menu with the details of the item, in panels that slide in. The ring is a list
+  (`parts/menu`, `include/listsys.inc`), with functions that `src/bnx/parts/general_menu.sma` has
+  too and whose names are from there, and its items (`parts/menu_item`, `include/listitem.inc`).
+
+### The library
+
+The companies wrote their scripts with a library of Sony's, `src/channels/include/`: a script includes
+`bn.inc`, which includes the other files (natives, constants and the helpers that every channel shares,
+`wait_xml_load`, `get_tag_attr`, `copy_string`, ...) and gives the script its stack of 1280 cells.
+`common/`, which only EA uses here, is from the samples of Sony: the window behind the page and the help
+of the buttons. A channel has its own include files in `src/channels/<channel>/include/`, looked up
+before the library and `src/bnx/include/` (`core.inc`, `float.inc`).
+
+The modules compiled with `-d1` hold the number of the file and the line of every statement, and they
+agree across the companies: that gives the number of files, their order and the place of each helper. The
+names of the files are the original ones, which a script of another channel has in its symbols, but for
+`bn.inc` (theirs is `all.inc`), `float_old.inc` (`float.inc`), `model.inc`, `msgbox.inc` and
+`wnd_var.inc`. What the files without a helper hold (`console.inc`, `list.inc`, `math.inc`, `window.inc`,
+`his.inc`, ...) is ours, by their names.
+
+There are several versions of the library, told apart by those lines and by the parameters of some
+natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
+`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 5 and 8. The other
+versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`, `WITH_MSGBOX` and
+`WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
+
+| KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
+|---|---|---|---|---|
+| 1 | 224 | as 5; the TM2 images with functions of their own | 4, file format 5 | `sc18` |
+| 2 | 225 | as 5 | 4, file format 5 | `sc18` |
+| 3 | 230 | as 5 | 4, file format 5 | `sc18` |
+| 4 | 226 | as 5 | 4, file format 5 | `sc18` |
+| 5 | 233 | as 7; no lists of tags (`{Float,_}`), which the compiler does not have; `GetColor` with an optional alpha | 4, file format 5 | `sc18` |
+| 6a | 232 | as 5 | 4, file format 5 | `sc18` |
+| 6 | 222 | as 5 | 4, file format 5 | `sc18` |
+| 7 | 222 | `PadState` with 4 parameters, `SetTexture` and `SetOptionP` with 3 | 6 | `sc` |
+| 8 | 551 | one parameter more in each; `GetColor` with an optional alpha again | 4 | `sc4` (`docker/small/README.md`) |
+| 9 | 551 | one parameter more in each; `date` and `time` with the UTC one too | 6 | `sc` |
+
+6a is an earlier 6, with the constant `KIT6A` next to `KIT=6`. `float_old.inc` is the `float.inc` of the
+toolkit before the one in `src/bnx/include/`, with fewer comments and a mark of ours; versions 1 to 5, 6a
+and 9 have it.
+
+### The lines
+
+Our sources have other comments than the originals, so in a `-d1` module they would fall on other lines. A
+mark above a function gives the line of its first statement (`/* @line 24 */`), and `tools/scriptlines.py`
+lays the files out on those lines before the compiler reads them, without the parts of the other versions.
+Its header describes the marks. Inside a function every line is where the module has it.

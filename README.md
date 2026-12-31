@@ -30,7 +30,8 @@ no compiler produced are extracted from it at build time.
   still copied from it; see [`docs/original-bytes.md`](docs/original-bytes.md).
 - The pages of the interface run Small scripts (`/opt0/bn/script/*.bnx`): their
   sources in `src/bnx/`, built with the Small 2.1.0 compiler, rebuild the 227
-  original modules byte for byte (see [`docs/scripts.md`](docs/scripts.md)).
+  original modules byte for byte (see [`docs/scripts.md`](docs/scripts.md)). The
+  scripts of the network channels are in `src/channels/`, rebuilt in the same way.
 
 ## Building
 
@@ -91,9 +92,10 @@ A clone made before the PS2 SDK compilers were needed gets them with `make sdk-g
 | `config/units.txt` | the list of compilation units with their compiler flags |
 | `config/` | other inputs of the build and of the checks (symbols, asset list, data regions) |
 | `src/bnx/`, `config/scripts.txt` | the Small scripts of the interface (`/opt0/bn/script/*.bnx`), as sources that rebuild the original modules (see [`docs/scripts.md`](docs/scripts.md)) |
+| `src/channels/`, `config/channels.txt` | the scripts of the network channels, one folder per channel, rebuilt in the same way |
 | `config/modules.txt`, `*/modules/<name>/` | the modules `bn` loads with `dlopen` (`top.so`, ...) and `libocm.so`, each a target of its own with the same layout under `modules/<name>` (see [`docs/modules.md`](docs/modules.md)) |
 | `config/programs.txt`, `*/programs/<name>/` | the other executables of PSBBN (`pfsd`, `ps2cpnc`, `ps2netcfg`, `pop3check`, `bn_asap`), targets with the same layout under `programs/<name>` (see [`docs/programs.md`](docs/programs.md)) |
-| `docker/` | Dockerfiles and patches that rebuild the Sony toolchain and the Small compiler |
+| `docker/` | Dockerfiles and patches that rebuild the Sony toolchain and the Small compilers |
 | `tools/` | the checks (`tools/check.py`, `tools/datacheck.py`), the linker pipeline (`tools/relink/`), `tools/match` and a few diagnostics |
 | `docs/` | how the gate, the link, DNAS and the compiler work, open questions, code conventions |
 | `orig/`, `assets/`, `expected/`, `build/` | your executable, extracted data, reference disassembly, build output (all gitignored) |
@@ -117,9 +119,10 @@ How the checks, the link and the compiler work: [`docs/`](docs/).
 
 ## License
 
-The tools, build files and documentation written for this project, and the changes and additions
-made to `src/` here, are under the MIT license ([`LICENSE`](LICENSE)). The sources in `src/` reconstruct a
-program by Sony Computer Entertainment, over which no rights are claimed or granted; the libraries in `ref/`,
-the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of libps2dev in `src/programs/bn_asap/lib/`, the
-files of newlib and libgcc in `src/chloe/stage2/` (`libc/`, `eeload/libc/`, `eeload/libgcc/`) and the Small toolkit's
-`core.inc` and `float.inc` in `src/bnx/include/` (`smallkit-license.txt`) keep their own licenses.
+The tools, build files and documentation written for this project, and the changes and additions made to `src/` here,
+are under the MIT license ([`LICENSE`](LICENSE)). The sources in `src/` reconstruct a program by Sony Computer
+Entertainment, and those in `src/channels/` the scripts of the companies of the channels, over which no rights are
+claimed or granted; the libraries in `ref/`, the toolchain sources in `docker/`, the `gs_reset.c` and `memlib.c` of
+libps2dev in `src/programs/bn_asap/lib/`, the files of newlib and libgcc in `src/chloe/stage2/` (`libc/`,
+`eeload/libc/`, `eeload/libgcc/`) and the Small toolkit's `core.inc` and `float.inc` in `src/bnx/include/`
+(`smallkit-license.txt`) and `float_old.inc` in `src/channels/include/` keep their own licenses.

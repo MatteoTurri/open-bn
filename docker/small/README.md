@@ -1,9 +1,10 @@
-# Small 2.1.0 compiler
+# Small compilers
 
 The Small compiler of ITB CompuPhase, release 2.1.0 (2002), the compiler of the bn scripts
 (`/opt0/bn/script/**/*.bnx`, docs/scripts.md). It writes AMX file format 6 with AMX version 6,
 the version field of every script of `/opt0/bn`; 2.2.0 already sets the nochecks flag and 2.4
-writes format 7. `make small` builds it (`Dockerfile.small`) into `docker/toolchain/small/sc`.
+writes format 7. `make small` builds it (`Dockerfile.small`) into `docker/toolchain/small/sc`, and
+next to it the two below, `sc4` and `sc18`, for scripts of the network channels.
 License: `small-2.1.0/license.txt`.
 
 ## Where it comes from
@@ -26,7 +27,7 @@ in `sc1.c`, `sc2.c`, `sc6.c`; a comment reworded in `sc6.c`; the CVS `$Id$` line
 -Icompiler -Ilinux ... -lm`, linked statically. `_MAX_PATH`: with the default 255 bytes
 `setconfig()` overflows its buffer on long paths. `-m32`: the compiler assumes 32-bit cells
 and pointers. None of these affects the code the compiler generates. `tools/check_toolchain.py`
-pins the patch below and the sha256 of the `sc` the scripts were verified with.
+pins the patch below and the sha256 of the compilers the scripts were verified with.
 
 On Linux the compiler rebuilds its own path from the `PWD` environment variable and crashes
 when it is not set (a NULL entry in its scan of the environment): run it with `PWD` set.
@@ -43,3 +44,25 @@ definition (error 025), or a symbol is no longer found. Six scripts of `/opt0/bn
 without the patch (`guide/menu`, `guide/qa`, `guide/text_nofocus`, `feegaguide/menu`,
 `feegaguide/qa`) or compile to another module (`utility/browser`). The list now grows first.
 The code of a script that compiled before is the same.
+
+## AMX version 4
+
+Part of the scripts of the network channels are of file format 6 with AMX version 4. 2.1.0 writes the
+version from `MIN_FILE_VERSION` of `amx.h`, 6 in the sources we have; `sc4` is the same compiler with 4
+there. Which release had that value is not known.
+
+## Small 1.8.4
+
+Others are of file format 5 with AMX version 4, which 1.8.4 (2002) writes: it is `sc18`. The sources in
+`small-1.8.4/compiler/` are those of the kit that CompuPhase published
+(https://www.compuphase.com/pawn/smallkit-184.zip, sha256
+`c82f254d1dd5ade64a79ecb235bc147a1246cbf489e265e4f08457afe2f88540`), only the files of the compiler, with
+the names in lower case and without the carriage returns. The kit has no license file. The headers of most
+sources say that they "may be freely used"; `sc.h` (R. Cain, J.E. Hendrix, T. Riemersma), `osdefs.h`
+(CompuPhase), `scexpand.c` and `scpack.c` (Philip Gage) have only their copyright.
+
+The build is that of 2.1.0, whose `sclinux.h` and `linux/getch.c` it takes; `scpack` makes the `.scp` files
+from the `.sch` ones first. `-DNDEBUG` is the release build of the makefile of the kit: with the assertions
+three of the scripts of CAPCOM stop the compiler, on an unused `stock` function that tests the result of
+another one (`checkfunction()`, `sc3.c`). `operatoradjust()` has the same defect in the same lines, so the
+patch is applied here too, though no script here needs it.

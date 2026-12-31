@@ -29,13 +29,16 @@ ref/README.md), the formatting configuration, and every change or addition
 made to src/ in this repository.
 
 It does not cover:
-- `bn`, the program by Sony Computer Entertainment that src/ reconstructs.
-  No rights over that program are claimed or granted; the license applies
-  only to the changes and additions made on top of it.
+- `bn`, the program by Sony Computer Entertainment that src/ reconstructs,
+  and the scripts of the network channels (src/channels/), by the company of
+  each one. No rights over them are claimed or granted; the license applies
+  only to the changes and additions made on top of them.
 - ref/: third-party libraries, each under its own upstream license (see
   ref/README.md).
 - The third-party files in src/ that README.md lists, under their own licenses.
 - docker/sonygcc/ and docker/sonybinutils/ archives and patches from the
   PlayStation 2 Linux Kit and GNU projects, under their own licenses (GPL).
+- docker/small/small-*/: the Small compilers by ITB CompuPhase, under their own
+  terms (docker/small/README.md).
 - The original executable and every byte extracted from it, which never enter
   this repository.

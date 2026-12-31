@@ -1,0 +1,60 @@
+# The scripts of the network channels, each rebuilt from src/channels/<channel>/<path>.sma by its Small
+# compiler (docs/scripts.md). `make check` (tools/scriptcheck.py) compiles every row and checks the module it writes
+# against the sha1 and size of the original one.
+#
+# <channel>/<path> | sha1 of the .bnx the server of the channel gives | sha1 of the module the .bnx carries
+#      | size of the module | version of the library, then -d1 where the module has line records (-d0 otherwise)
+# <channel>/<path> | = <channel>/<path>: the server gives the same file as in that row, or the same module encrypted
+#      again; that row has the source
+#
+# ea: EA Channel, http://psbb.japan.ea.com/PSBB/main/menu1.xml
+ea/PSBB/main/bg                                      | 38d7a1f8fd4283c54c09814324aa3de717f1cc96 | cbe57db1530de22c757832b51d75f97a22bab8d5 | 3254 | KIT=8 -d1
+ea/PSBB/main/burnout                                 | f107f892bca876af4b1dac68b03eda80588c704a | 352e3eaa34c69c068398710ff889799f210ea625 | 5745 | KIT=8 -d1
+ea/PSBB/main/catalog                                 | 5937c65f4f7c171e99242ce4c91b73b246503ac7 | db26178b7db091559fe26c5535b0641ac8957b86 | 9691 | KIT=8 -d1
+ea/PSBB/main/catalogpage                             | bb7294a7da8ff3ed4947c04b878a83660833fee6 | a1ca9222e489fff03818140422b4036be41bd5e8 | 5672 | KIT=8 -d1
+ea/PSBB/main/fifa-index                              | 183b8c667bd55e689ef708f05e2c71d7841226ed | 6e55a11734192325b336ea2745d89953df359c77 | 5401 | KIT=8 -d1
+ea/PSBB/main/gamemenu2                               | 7a8d034e22aee90805bb54f7a4f5d9abb81155a1 | 89b48c985a9c2d01834736b2c631c419073e686a | 4829 | KIT=8 -d1
+ea/PSBB/main/gameslide                               | ad34a475f7b0842e0c5796383cbe05431b6bfea4 | de0b18a42cedc15b3e746e8e215182a3dca48d6d | 6745 | KIT=8 -d1
+ea/PSBB/main/gameslide_sbf                           | 51d845f42f0b01819272c8210f075f44d7cfe32f | d0aa0bdfeac06d58f84e43a30bfb47fb413ecc45 | 6693 | KIT=8 -d1
+ea/PSBB/main/info                                    | db59fd485d6d1a28a9ffd49cf5f03fd78f2b4146 | 1a5e767f5d925220138abccea4640aca9bc195fd | 5453 | KIT=8 -d1
+ea/PSBB/main/interview-sub                           | 8ab1d3651ea93887e43a0dfc752ec9afd956aa34 | 621002c4e6756907b2db662f13ea6a82b7cc0d43 | 5768 | KIT=8 -d1
+ea/PSBB/main/interview                               | d7df5bcc31b0603e96f0bca40f9401963d5a51ba | 8b38492c0dc983c56c910c82234c1d7960c63745 | 7343 | KIT=8 -d1
+ea/PSBB/main/intmenu                                 | 0e9eed6dc062025757c2d945a3ce18a9b8963c38 | 84d6ded1d9ad1540e31e52054f89af30a84993e8 | 4731 | KIT=8 -d1
+ea/PSBB/main/menu                                    | 9874006e305e23ec2c19cb836c733f0b57b49159 | 213336dbcb9364275d4231b92d8c111c6043db63 | 6140 | KIT=8 -d1
+ea/PSBB/main/open                                    | 56157afded25009f4e4c25f678dd8c5e56567483 | 226aa782ed78be980da221ec94355f877c9af793 | 3330 | KIT=8 -d1
+ea/PSBB/main/slideshow-full                          | ed9dd9d4a70e0c668a8f410b4f05bd51c0f83782 | 5da068befeb4896684766756e93166bf923ac3b1 | 7643 | KIT=8 -d1
+ea/PSBB/main/slideshow                               | b861fa1d2a81f9c730946f35b583891f53adc66b | 3e5a8cccf4e0dfa068e4cc02ffc66030e2366d4f | 5753 | KIT=8 -d1
+ea/PSBB/main/swbf                                    | 5202a3dde8ad965fa54a719365120b0be85dd5dc | 0120bcf522f071bb8aaee20df66d518eb78d1d98 | 5354 | KIT=8 -d1
+
+# capcom: CAPCOM, http://www.capcombb.download.2iij.net/top.xml
+capcom/amx/bg                                        | 70635ad9b0612a48b8f8ec7ead853f46d8817eb1 | 837d952fabd19b6c2735f4bb314d9a6b8f0d76fc | 4541 | KIT=5 -d1
+capcom/amx/bgnew                                     | fcb96f543e5d20246b3f1046d435698c1454a13e | 678ed4a9173ef94b7bfbac951eea47bf21dae290 | 3983 | KIT=5 -d1
+capcom/amx/info                                      | 641107301d765138f40fd83a618d95d17fde99e7 | f1933fb804e98d84921ff77abf1a8d41416fd51d | 7978 | KIT=5 -d1
+capcom/amx/pagemgr                                   | 79eb238070ef9cdbd0406b303723d11f971df90f | 87ffc828054e71e24186dd06d0ffe1516147b277 | 11543 | KIT=5 -d1
+capcom/amx/pages                                     | 95d76f1389a1e274abd649d17c584e086107f24b | 845f6413f6fa2ef6ea7d4421dc208b95342ef228 | 8131 | KIT=5 -d1
+capcom/amx/pickup                                    | 7b9bb0dba64cff7f5dbdeabc1c0dc011fbf2731c | bc4e0371ec0e3a62b14137cf07e51f407c98a1b3 | 12975 | KIT=5 -d1
+capcom/amx/top                                       | 48821dc9291fcbab35b9e97798fb33b426fb7bcf | a5966f11f9851feeb20b5c538dfd12401a6722e3 | 11551 | KIT=5 -d1
+capcom/bg                                            | = capcom/amx/bg
+
+# biglobe: BIGLOBE Portal, http://ps-bb.biglobe.ne.jp/index.xml
+biglobe/bgno                                         | de224743110653d1376eb7cb2fdd9530d5047c5a | de3e3e28c21f93df1da502b627dfd26afcb6baec | 1592 | KIT=5 -d1
+biglobe/gui/bgplane                                  | b91cda3708c9de6d6053e8076ae17b624bddf7e4 | b4cdb2b0c09d229625fd674894b5ae9c63c9bab5 | 4610 | KIT=5 -d1
+biglobe/gui/button                                   | a9d4f9d155a4a8fb413f42dade199ba5439cf3f4 | 93534296724ee56b2090334b34554b1dd95a7475 | 5682 | KIT=5 -d1
+biglobe/gui/focus                                    | b3a164f47bd29871cd33a8546446ae38f035ccd8 | a05f61ee3a97ea6c75b4f4019255dbf28d80857a | 6828 | KIT=5 -d1
+biglobe/gui/gwindow                                  | ac3834f8e8a0c6d12a80487dbffb477e90680b92 | c50f97a7ece9421c54d999bf58735f17c8e021f2 | 6480 | KIT=5 -d1
+biglobe/gui/largetext                                | e0d0ca8ad0672ce2539ae0c00d11047f4f734e27 | 696368a437f98f41f3f852f8207c189d9adefcea | 10844 | KIT=5 -d1
+biglobe/gui/logodsp                                  | 6004674ee6d6ab10ce37666a34a715bc9b3cf268 | 01478836f5e93ae5b4dad1e7af5c9bff1dda62d3 | 5833 | KIT=5 -d1
+biglobe/gui/winhelp                                  | f95758b903ff49abbab37651585cc66ed4d3e97b | b06891f1b40de915720cc3ea7734d0d31b14d654 | 4538 | KIT=5 -d1
+biglobe/index                                        | 009c49a755cf12ac42f09e471ad89d4ca5ef3359 | 4b9b76f918b66f45da678ed0912e67aff5e3bfdd | 7494 | KIT=5 -d1
+biglobe/info                                         | = capcom/amx/info
+
+# sonet: So-net, http://psbb.so-net.ne.jp/index.xml
+sonet/A00_01                                         | 957dcfcda0457cd6dfe490349fe420f6991b0c41 | 90f82cd25a600298f9114aeeda2c2ec7dab24a34 | 14348 | KIT=2
+sonet/B01_01                                         | c5ab59b4073718af02d8e4c8e0f7a7e19835392e | 880de7a47ce5b556fa88cd4ccf7c88d977eff61f | 17516 | KIT=2
+sonet/B04_01                                         | = sonet/B01_01
+sonet/bgfg/bg                                        | 7bb285aead832546ce1bbd5ed56ecb34197e8cad | 3dba6fe490e66ffa5fe875369139a49853d674a4 | 4599 | KIT=2
+sonet/image_manager                                  | a80e7a61e88f64b8654e1f727c1249f4c329b155 | 678d57abf55323e71ed33e01adc215ec2efc1f0e | 1818 | KIT=2
+sonet/parts/button_list_B00_01                       | 54dc134c59acc3edec3f9c111ec428d6b747c175 | 0ae7ae9ff8ed3b0fc35937a94b0c7a4623b22eac | 3217 | KIT=2
+sonet/parts/menu                                     | bc701208b503e35b0b8c496349176844aef26b73 | cebeaab04cabbd56e68e2d6106fd5a72086d5287 | 9805 | KIT=2
+sonet/parts/menu_item                                | 692a389362238c04cfff938c26e9cd804cf14ceb | ca7c1fd0c074f10260abf283f3ce076880f15c14 | 4485 | KIT=2 -d1
+sonet/parts/scroll_text                              | c93358ebab4cf471c031f9369bad3d85f8bb4c97 | 7f71c3a37f95b64e7429e09a6e7a9d0434ca859b | 8066 | KIT=2

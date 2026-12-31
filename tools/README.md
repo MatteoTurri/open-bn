@@ -34,8 +34,10 @@ or through the Makefile target shown.
 - **`chloe_stage2.py`**: Builds stage 2 of the Chloe library from src/chloe/stage2/ (docs/dnas.md, "Chloe").
 - **`chloe_layers.py`**: The layers around the programs of stage 2 of the Chloe library, in both directions (docs/dnas.md, "Chloe").
 - **`irx.py`**: Links IOP modules (IRX) from relocatable objects, for tools/chloe_stage2.py.
-- **`scriptcheck.py`**: Gate of the scripts: every src/bnx/<path>.sma rebuilds its original module byte for byte.
+- **`scriptcheck.py`**: Gate of the scripts: every src/bnx/<path>.sma and src/channels/<path>.sma rebuilds its original module byte for byte.
   - `Usage: python3 tools/scriptcheck.py [-v] [PATH ...]`
+- **`scriptlines.py`**: Lays a Small source out on the lines its module records.
+  - `Usage: python3 tools/scriptlines.py KIT MODULE FILE`
 - **`objdiff.py`**: Diff of the gate objects against a snapshot: what `make check` does not see but the link does.
   - `python3 tools/objdiff.py snapshot [UNITS_FILE]   # copy build/check/<unit>/out.o into build/objdiff/snapshot/`
 

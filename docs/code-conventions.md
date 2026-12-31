@@ -170,7 +170,7 @@ Rules:
   (`_sce_dnas_pwrap_main`, `pwrap_info_lookup`, `ssl_rcv`: clang-format misparses them).
 - Every formatting run is a source change: `make check` and `make link && make link-cmp` as always.
 
-## 8. The scripts (`src/bnx/`)
+## 8. The scripts (`src/bnx/`, `src/channels/`)
 
 The Small sources of the scripts follow the same model: code a person can read, with the names and comments a
 programmer of the time would have given it. Layout and comments follow the Small sources published in those years.
@@ -268,6 +268,15 @@ its place changes the code. A constant never has a value or a tag other than the
 - What has no effect says so: `// not read` (set, but nothing reads it), `// not used` (nothing sets it either),
   `// always 0`, `// never set` (a constant), `// never sent` (a message), `// never reached` (code), and
   `// redundant as written` for a test that is always true or a value given twice. Bugs are `// NOTE: bug: ...`.
+
+### The channels (`src/channels/`)
+
+- What the line records of a module say about its layout wins over the rules above.
+- Names: `lower_snake_case`, constants in upper case, and the form of the public names of the channel where they have
+  another one.
+- `/* @line N */` above a function is for `tools/scriptlines.py` (`docs/scripts.md`), not a comment: only where a module
+  with line records has the function.
+- `// never sent` is for a message that no script of the same channel sends.
 
 ### Verification
 

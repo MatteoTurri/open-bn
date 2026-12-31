@@ -13,7 +13,7 @@ Usage of each tool named here: `tools/README.md`.
 | step | tool | what fails it |
 |---|---|---|
 | format | `tools/format.py --check` | a file of `src/` not formatted by clang-format 23.1.5 (`docs/code-conventions.md`, section 7) |
-| toolchain | `tools/check_toolchain.py` | a patch other than the ones allowed for gcc, ld and the Small compiler, a gcc build without `-msse2 -mfpmath=sse`, or a toolchain binary other than the pinned build (`docs/compiler.md`) |
+| toolchain | `tools/check_toolchain.py` | a patch other than the ones allowed for gcc, ld and the Small compilers, a gcc build without `-msse2 -mfpmath=sse`, or a toolchain binary other than the pinned build (`docs/compiler.md`) |
 | unnamed functions | `tools/statics.py --verify-list` | `config/static_funcs.txt` differs from the functions the detector finds in the original |
 | assets | `tools/extract_assets.py` | `orig/bn-jpn.elf` missing, or a hash of `config/assets.txt` (for a module also of `config/modules/<name>/assets.txt`) that does not match (`docs/original-bytes.md`) |
 | VU programs | `tools/vuasm.py` | a VU1 program (`.dsm`) that does not assemble; its bytes are data of the unit that includes them |
@@ -21,7 +21,7 @@ Usage of each tool named here: `tools/README.md`.
 | data | `tools/datacheck.py` | a placed data block that differs |
 | exceptions | `tools/ehcheck.py` | an `.eh_frame` / `.gcc_except_table` block that is not `ok` |
 | Chloe | `tools/chloe.py` (full run only) | an encrypted stage of Chloe that, built from source, differs from the original (`docs/dnas.md`) |
-| scripts | `tools/scriptcheck.py` (full run only) | a script of `src/bnx/` that does not rebuild its original module, or one missing from `config/scripts.txt` (`docs/scripts.md`) |
+| scripts | `tools/scriptcheck.py` (full run only) | a script of `src/bnx/` or `src/channels/` that does not rebuild its original module, or one missing from `config/scripts.txt` or `config/channels.txt` (`docs/scripts.md`) |
 
 The format check, `vuasm.py`, `check.py`, `datacheck.py`, `ehcheck.py`, `chloe.py` and `scriptcheck.py` run in the
 `open-bn-env` container, the other steps on the host. Before comparing, `tools/check.py` checks the SHA1
