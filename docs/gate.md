@@ -16,7 +16,7 @@ Usage of each tool named here: `tools/README.md`.
 | toolchain | `tools/check_toolchain.py` | a patch other than the ones allowed for gcc, ld and the Small compiler, a gcc build without `-msse2 -mfpmath=sse`, or a toolchain binary other than the pinned build (`docs/compiler.md`) |
 | unnamed functions | `tools/statics.py --verify-list` | `config/static_funcs.txt` differs from the functions the detector finds in the original |
 | assets | `tools/extract_assets.py` | `orig/bn-jpn.elf` missing, or a hash of `config/assets.txt` (for a module also of `config/modules/<name>/assets.txt`) that does not match (`docs/original-bytes.md`) |
-| VU programs | `tools/vuasm.py` (`bn` only) | a VU1 program (`.dsm`) that does not assemble; its bytes are data of the unit that includes them |
+| VU programs | `tools/vuasm.py` | a VU1 program (`.dsm`) that does not assemble; its bytes are data of the unit that includes them |
 | functions | `tools/check.py` | a function that does not match, or a GOT identity outside the debt |
 | data | `tools/datacheck.py` | a placed data block that differs |
 | exceptions | `tools/ehcheck.py` | an `.eh_frame` / `.gcc_except_table` block that is not `ok` |

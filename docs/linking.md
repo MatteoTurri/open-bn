@@ -19,7 +19,8 @@ of it is tracked. Every path and binary comes from `tools/relink/paths.py`.
 
 1. **fetch.py**: third-party files, each pinned by SHA1. `crtbegin.o`, `crtend.o` and `libgcc.a` from
    `GCC-29_1.RPM` of the PS2 Linux Kit disc 2 (`/SCEI/RPMS/`; the disc is downloaded by
-   `tools/fetch_kit.py` if missing), and the PSBBN Definitive Patch v4.1.0 tarball from archive.org
+   `tools/fetch_kit.py` if missing), the kit's libstdc++ from `LIBSTD_1.RPM` of the same disc (for
+   `bn_asap` only), and the PSBBN Definitive Patch v4.1.0 tarball from archive.org
    (PSBBN's libc, `ld.so`, libstdc++, libocm, and the reference libfreetype).
 2. **layoutcheck.py**, only if `build/layoutcheck.json` is older than `build/check.json`: the
    original `.text` base of every object (below).
@@ -72,7 +73,12 @@ library Sony linked against.
 `malloc`, `free`, `realloc` and `calloc` have size 0 in libc (weak aliases); the sizes in the original
 (404, 52, 192, 100) come from the weak definitions of `ld.so.1` (`dl-minimal.c`), which ld reads while
 resolving libc's dependencies through `-rpath-link`. The same four sizes are in `bn_asap`, another Sony
-executable linked in the same environment.
+executable.
+
+`bn_asap` was linked against the kit's libraries: the sizes in its `.dynsym` are those of the kit's libstdc++ (24 of 24;
+PSBBN's: 20) and libpthread (21 of 21; PSBBN's: 20), and its `__register_frame_info` has 68 bytes. Only the `_gp_disp`
+that ld copied from libpthread is of neither build: `lib <file> gp_disp <value>` in its `link.txt` links a copy of the
+library with the original's value ([`original-bytes.md`](original-bytes.md)).
 
 `libc.so` is replaced by a script `GROUP ( libc.so.6 )` without `libc_nonshared.a`: `stat` and `lstat`
 are units of our own (`src/lib/libc_stat.c`, `libc_lstat.c`). The crt files are the kit's `crt1.o`,
@@ -98,7 +104,8 @@ the original is `strip(link)`, not `ld -s`, and only the strip reproduces the 7 
 **`.fini`.** The original has 24 zero bytes in `.fini` between crtbegin and crtn: the signature of an
 input made with `ld -r` (the `-r` script closes `.fini` with `QUAD(0)` x3). `config/relink_partial_r.txt`
 lists the objects merged that way, which must be contiguous in the link order. Which group it was is
-not known (the Chloe files are used); for the bytes it makes no difference.
+not known (the Chloe files are used); for the bytes it makes no difference. `bn_asap` has the same 24 bytes: the
+`merge` line of its `link.txt` merges the ST toolkit, a guess too.
 
 **`.mdebug` and `.compact_rel`.** ld creates `.compact_rel` in the dynamic object, `crt1.o`, after its
 sections. The kit's `crt1.o` is linked as is, with its `.mdebug`, so that the two non-allocated orphans
@@ -165,9 +172,9 @@ not by SHA1.
 
 ## Environment notes
 
-- After a pull that touches `docker/patches/` or the Dockerfiles, rebuild with `make sony-gcc` (or
-  `make sony-binutils`) and check the timestamps of the binaries in `docker/toolchain/`, not the exit
-  code.
+- After a pull that touches `docker/patches/` or the Dockerfiles, rebuild with `make sony-gcc` and
+  `make sony-gcc-kit` (or `make sony-binutils`) and check the timestamps of the binaries in
+  `docker/toolchain/`, not the exit code.
 - The container runs as the host user (`--user $(id -u):$(id -g)`, `HOME=/tmp`). A checkout used as
   root before needs one `sudo chown -R "$USER" build docker/toolchain`.
 - On Apple Silicon the i386 compiler runs under Docker Desktop's `qemu-i386`; `tools/fixtime.py` uses

@@ -23,6 +23,7 @@ OUT = 'build/vu'
 PROGRAMS = [
     ('gm_vu1_prog0', 'src/gfx/gm_vu1_prog.dsm', {'PROG': 0}),
     ('gm_vu1_prog1', 'src/gfx/gm_vu1_prog.dsm', {'PROG': 1}),
+    ('bn_asap_vu1_prog', 'src/programs/bn_asap/gfx/gm_vu1_prog.dsm', {}),
 ]
 
 

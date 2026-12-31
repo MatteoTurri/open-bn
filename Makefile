@@ -48,6 +48,7 @@ check-target:
 	@python3 tools/check_toolchain.py
 	@python3 tools/statics.py --verify-list
 	@python3 tools/extract_assets.py
+	@$(DOCKER) python3 tools/vuasm.py
 	@$(DOCKER) python3 tools/check.py
 	@$(DOCKER) python3 tools/datacheck.py
 	@$(DOCKER) python3 tools/ehcheck.py

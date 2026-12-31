@@ -1,0 +1,12 @@
+# The images that Sony drew for the boot animation, extracted from the user's original at build time (the
+# format is that of config/assets.txt; docs/original-bytes.md).
+#
+# name | address | bytes | sha1 | file in assets/programs/bn_asap/ | bytes of an element
+#
+# The two 64 x 64 RGBA textures of a photon, sharp and blurred.
+photon_disc | 0x10000050 | 16384 | 66b19abdd4e88a7a | photon_disc.inc | 4
+photon_glow | 0x10004050 | 16384 | a59e1096302dde71 | photon_glow.inc | 4
+# The images of the ST toolkit: its two fonts and the shapes of the mouse cursor.
+normal_font | 0x1000dcb0 | 65536 | f36a9aabfa824bde | normal_font.inc
+bold_font | 0x1001dcb0 | 65536 | 4c019c70faea90f4 | bold_font.inc
+mouse_cursors | 0x1002e250 | 32768 | 0c3ffdb6a1728f5e | mouse_cursors.inc

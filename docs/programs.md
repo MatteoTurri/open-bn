@@ -1,12 +1,13 @@
 # The programs of PSBBN
 
 Besides `bn` and its modules, PSBBN runs executables of its own from `/opt0/bn/`, dynamically linked PS2 Linux
-programs built with the same toolchain. Each one is a target as a module is: `config/programs.txt` registers
-it and its files sit under `programs/<name>` in each root (`tools/target.py`). The commands are those of a
-module with `BN_TARGET=<name>` ([`modules.md`](modules.md)). `tools/relink/link_program.sh` links the objects
-with the kit's crt files and `libgcc.a`, strips the result and copies `.compact_rel` as for `bn`
-([`original-bytes.md`](original-bytes.md)); `config/programs/<name>/link.txt` lists the shared libraries
-(`lib <file> after <unit>` places one right after a unit, which fixes the order of `.dynsym`).
+programs built with the same toolchain, except that `bn_asap` had another build of gcc ([`compiler.md`](compiler.md)).
+Each one is a target as a module is: `config/programs.txt` registers it and its files sit under `programs/<name>` in
+each root (`tools/target.py`). The commands are those of a module with `BN_TARGET=<name>` ([`modules.md`](modules.md)).
+`tools/relink/link_program.sh` links the objects with the kit's crt files and `libgcc.a`, strips the result and copies
+`.compact_rel` as for `bn` ([`original-bytes.md`](original-bytes.md)); `config/programs/<name>/link.txt` lists the
+shared libraries (`lib <file> after <unit>` places one right after a unit, which fixes the order of `.dynsym`) and has
+two more options, `gp_disp` and `merge`, that only `bn_asap` needs ([`linking.md`](linking.md)).
 
 All the functions of the programs match and the linked files have the original SHA1:
 
@@ -16,6 +17,7 @@ All the functions of the programs match and the linked files have the original S
 | `ps2cpnc` | 185 | `2eea5aa49d49aabda838313ec8c65db212d7e736` |
 | `ps2netcfg` | 101 | `a06bafd4bbd6d7ff501a38004a22b71e43d8b2ad` |
 | `pop3check` | 64 | `4456c3396d72f881944143462714e51e83d9d223` |
+| `bn_asap` | 1,306 | `53717cccba417769a8e539553e206e89a00991b1` |
 
 In the tables of the options an empty cell means that no program is known to run it.
 
@@ -128,3 +130,30 @@ then deletes it and writes anyway.
 
 `md5.c` is the public domain code of Colin Plumb, as in `ref/libscemail-0.8.24/` but with `MD5Init` at the end and
 `MD5Transform` static. The names of the files and of the functions of `pop3check.c` are ours.
+
+## `bn_asap`
+
+The animation shown while PSBBN starts, `__linux.4/bn/bn_asap` in the PSBBN Definitive Patch: a 12-hour clock of
+photons, set to the time of Japan. `rc.sysinit` runs it first, from a copy in `/sbin`. It returns when the animation
+has started and leaves a child process to draw, with its process id in `/var/run/bn_asap.pid`. The child fades out
+after 10,800 frames or at `SIGALRM`, which `rc.bn` sends before it starts `bn`.
+
+When `/opt0/bn/sysconf/transitionxga.dat` appears it also shows a picture under the clock, the
+`TransitionMsg.<number>.tm2` of the same folder with the number in that file, until START and R2 are held. Nothing in
+the Definitive Patch is known to use this. Of the command line options only `-help`, `-debug` and `-showDefault` have
+an effect.
+
+| source | what |
+|---|---|
+| root | the program, its options, the pictures (`readtim2.cpp`) and the frame buffers (`gsbuf.c`) |
+| `scene/` | the tree of objects: camera, photons, plane, defocus |
+| `gfx/`, `fw/`, `input/`, `lib/` | the 3D library with its VU1 program, the access to the GS, the pad, the allocators |
+| `st/` | the ST toolkit: widgets in the way of Xt (`st*`), what they are built with (`stw*`), fonts and cursor (`std*`), GIF, DMA and VIF packets (`stll*`) |
+
+`scene/`, `gfx/`, `fw/` and `input/` are an older version of the code of `bn`; the headers that are the same in both are
+included from there. The program creates no widget: the ST toolkit is linked but not used.
+
+The names in `.dynsym` are Sony's. The others come from `bn` where it has the same function, and are ours elsewhere.
+
+The exception table of `scene.cpp` depends on where the compiler's own allocations end up, so a change to that file or to
+a header it includes can make the check fail in some runs only: repeat it many times before trusting the result.
