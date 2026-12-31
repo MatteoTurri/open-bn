@@ -25,3 +25,13 @@ ea/PSBB/main/open                                    | 56157afded25009f4e4c25f67
 ea/PSBB/main/slideshow-full                          | ed9dd9d4a70e0c668a8f410b4f05bd51c0f83782 | 5da068befeb4896684766756e93166bf923ac3b1 | 7643 | KIT=8 -d1
 ea/PSBB/main/slideshow                               | b861fa1d2a81f9c730946f35b583891f53adc66b | 3e5a8cccf4e0dfa068e4cc02ffc66030e2366d4f | 5753 | KIT=8 -d1
 ea/PSBB/main/swbf                                    | 5202a3dde8ad965fa54a719365120b0be85dd5dc | 0120bcf522f071bb8aaee20df66d518eb78d1d98 | 5354 | KIT=8 -d1
+
+# capcom: CAPCOM, http://www.capcombb.download.2iij.net/top.xml
+capcom/amx/bg                                        | 70635ad9b0612a48b8f8ec7ead853f46d8817eb1 | 837d952fabd19b6c2735f4bb314d9a6b8f0d76fc | 4541 | KIT=5 -d1
+capcom/amx/bgnew                                     | fcb96f543e5d20246b3f1046d435698c1454a13e | 678ed4a9173ef94b7bfbac951eea47bf21dae290 | 3983 | KIT=5 -d1
+capcom/amx/info                                      | 641107301d765138f40fd83a618d95d17fde99e7 | f1933fb804e98d84921ff77abf1a8d41416fd51d | 7978 | KIT=5 -d1
+capcom/amx/pagemgr                                   | 79eb238070ef9cdbd0406b303723d11f971df90f | 87ffc828054e71e24186dd06d0ffe1516147b277 | 11543 | KIT=5 -d1
+capcom/amx/pages                                     | 95d76f1389a1e274abd649d17c584e086107f24b | 845f6413f6fa2ef6ea7d4421dc208b95342ef228 | 8131 | KIT=5 -d1
+capcom/amx/pickup                                    | 7b9bb0dba64cff7f5dbdeabc1c0dc011fbf2731c | bc4e0371ec0e3a62b14137cf07e51f407c98a1b3 | 12975 | KIT=5 -d1
+capcom/amx/top                                       | 48821dc9291fcbab35b9e97798fb33b426fb7bcf | a5966f11f9851feeb20b5c538dfd12401a6722e3 | 11551 | KIT=5 -d1
+capcom/bg                                            | = capcom/amx/bg

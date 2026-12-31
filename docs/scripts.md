@@ -135,6 +135,10 @@ scripts of `bn`, the repository has only the sources: no page, image, sound or `
   games, the slides, the catalog, the interviews and the notices, and `bg`, the window behind them,
   which plays the music. `ea/include/image.inc` has the functions that load an image; most scripts
   have a copy of their own, which is a little older.
+- `capcom`: CAPCOM, 8 scripts, one of them twice on the server. `top` and `pickup` are menus, `info`
+  a notice in a window, `pagemgr` a document that loads each page with a script of its own (`pages`),
+  and `bg` and `bgnew` the window behind them. The pages are elements with a number (`image_0`,
+  `text_0`, `menu_0`), which `capcom/include/` reads.
 
 ### The library
 
