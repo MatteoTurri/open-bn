@@ -75,3 +75,19 @@ konami/konami                                        | 96072ae87647adf5e38541096
 konami/mascot/mascot                                 | = bn/utility/browser_infomenu
 konami/menu                                          | 1d9751110a336abfaabaf4e43bf946615aa4bef4 | ca3dd3c9386aaa91f29d2b824731314bf88e8a58 | 27793 | KIT=4 -d1
 konami/thumb                                         | 257a5746cda77b77ae2f062374fad6f9e426d1d2 | 24d52e5be81d099b019e02ead74e82131b142077 | 1982 | KIT=4 -d1
+
+# bbguide: PlayStation BB Guide, http://bb-scej.scei.co.jp/bbguide/main.xml
+bbguide/common/focus                                 | 040473967ce40060480556f6e11ac6027bcf9fa0 | 9213e35cf55f444f8d888d3370a541969bdf5bf8 | 8763 | KIT=9 -d1
+bbguide/common/label_item                            | = bn/guide/common/label_item
+bbguide/common/labelsize                             | = bn/parts/labelsize
+bbguide/common/scroll_bar                            | 9b72de385642028fa1b78345fcfdd0693c5c7ff9 | f9a9097b7e66021bf3bb32b2744a1e73b332862c | 2483 | KIT=9 -d1
+bbguide/common/textarea                              | 04267d8151c0bab418aaa4aaaaa3a3fc4a971056 | b6bc60aaa40a16e85e8543ddc6478427f91dd00c | 3247 | KIT=9 -d1
+bbguide/common/texture_obj                           | = bn/guide/common/texture_obj
+bbguide/common/trim_tex                              | 859f4b8d1e4b626408c4465f4b023e8746da602c | 2384d519d4d6b727f9a516085bd656c1e4721c37 | 4007 | KIT=9 -d1
+bbguide/dialogbox                                    | 4b0b7eb5477cd21fa946655ef9abfea83f774ac3 | 8b7df918d368a4720551bf514cd5e2f0dd3977e7 | 4791 | KIT=9 -d1
+bbguide/ground/bg                                    | 5c8ccd97d6a52cbe28b7ea045b2457aad8419cff | a61bb806daff5f11ca225eaf698fae004749ec57 | 31611 | KIT=9 -d1
+bbguide/main                                         | 9db4d1818c43c75a27037799aab2797e22f1a7c5 | 3aa5586b00946d164b5650b6e31ec0f4b8eccf52 | 13533 | KIT=9 -d1
+bbguide/menu                                         | 58f8213153f3f7a8d32c85fad49060559b992c02 | c04ce06952956df3168f18b0b4f787c9508f98b8 | 49953 | KIT=9 -d1
+bbguide/qa                                           | c301db1d06529b5ed18060ba85c11b90837da3a0 | 2a35459c26c5fc4999d673a5d2a7a9aa5ae425d7 | 49763 | KIT=9 -d1
+bbguide/text_nofocus                                 | 3556ba4660d265dbe882df33986c1be16b361834 | d38c49a98b36c58251f6175e4b5e2d5eab18254a | 51527 | KIT=9 -d1
+bbguide/text_tex                                     | = bn/guide/text_tex

@@ -156,6 +156,13 @@ has only the sources: no page, image, sound or `.bnx`.
   source, with a few lines that `KIT` chooses, and `konami` and `menu` are files of their own.
   `mascot/mascot` should be the mascot of the page of 2003, but both versions have there a page of
   the file browser of `bn`.
+- `bbguide`: PlayStation BB Guide, 14 scripts of Sony's: the guide on the disc (`src/bnx/guide/`) as
+  a channel, in a version of its own. `main` is the first page; `menu`, `qa` and `text_nofocus` are
+  the three kinds of page (a list of links, questions and answers, text with images), `dialogbox` is
+  a box over them and `ground/bg` the window behind, with a ring of planes for each item of the
+  first page. The functions that each page of the disc has a copy of are in `include/`, most of them
+  in `textarea.inc`, the text that scrolls. Four scripts are files of `bn`; no page that is left
+  uses them.
 
 ### The library
 
@@ -176,9 +183,10 @@ names of the files are the original ones, which a script of another channel has 
 
 There are several versions of the library, told apart by those lines and by the parameters of some
 natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
-`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 4, 5, 7 and 8. The
-other versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`, `WITH_MSGBOX`
-and `WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
+`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 4, 5, 7, 8 and 9.
+The other versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`,
+`WITH_MSGBOX` and `WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not
+cover them.
 
 | KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
 |---|---|---|---|---|
