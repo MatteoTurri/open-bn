@@ -34,6 +34,14 @@ when it is not set (a NULL entry in its scan of the environment): run it with `P
 Its `-S` option takes no less than 65 cells; the scripts give their stack size with
 `#pragma dynamic` instead.
 
+`declargs()` (`sc1.c`) does not set the `usage` of the `...` parameter of a function, and the call of
+a variadic native reads it to decide whether a `const` argument is passed by address or as a copy.
+What it finds there depends on the heap, so on the length of the paths too. `tools/scriptcheck.py` runs
+the compiler with `MALLOC_PERTURB_=255`, with which glibc fills new memory with zeros: without it five of
+the menus of `src/channels/psnow/amx` (`genre`, `software`, ...) can compile to other modules. The
+original compiler had the same defect: the other two, `main` and `nowhot`, have the code of a field with
+`uCONST` in it, and `PLAIN_RADIUS` takes off the `const` of the parameter there.
+
 ## The patch
 
 `small-2.1.0-operatoradjust.patch`: on the second pass `operatoradjust()` (`sc1.c`) gives a

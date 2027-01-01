@@ -48,6 +48,9 @@ SC18 = SMALL + 'sc18'           # Small 1.8.4, which writes file format 5
 # by version of the library, none for the scripts of bn
 COMPILERS = {'': SC, **dict.fromkeys(['1', '2', '3', '4', '5', '6a', '6'], SC18), '7': SC, '8': SC4, '9': SC}
 FLAGS = ['-t0', '-\\', '-C+', '-P+', '-;+']
+# The compiler reads a field that it has not set (docker/small/README.md): glibc fills new memory with
+# the complement of this byte, 0
+MALLOC_PERTURB = '255'
 TIMEOUT = 60
 
 
@@ -164,7 +167,8 @@ def build(path, src, debug, kit):
         with tempfile.TemporaryDirectory() as cwd:
             r = subprocess.run([os.path.abspath(COMPILERS[kit]), debug] + FLAGS + constants
                                + ['-i' + os.path.abspath(i) for i in include]
-                               + [os.path.abspath(src), '-o' + dst], cwd=cwd, env=dict(os.environ, PWD=cwd),
+                               + [os.path.abspath(src), '-o' + dst], cwd=cwd,
+                               env=dict(os.environ, PWD=cwd, MALLOC_PERTURB_=MALLOC_PERTURB),
                                capture_output=True, text=True, errors='replace', timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
         return None, f'(the compiler ran for more than {TIMEOUT} s)'
