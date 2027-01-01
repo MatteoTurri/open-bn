@@ -127,3 +127,18 @@ psnow/amx/parts/focus                                | b51fbf07de9b04fed7f42fcc1
 psnow/amx/software                                   | 407a1ef334e72a5b2c621b13266ba0a0cf940673 | 861311488e09296a6cd9a3c59ac3e06181800038 | 77015 | KIT=5 -d1
 psnow/amx/support                                    | 76f8a31a23ca4c043c92efd9d0c882e2414ec2c3 | 661a691913c93a4947286b7807123b7c94073909 | 18085 | KIT=5 -d1
 psnow/amx/whatsnew                                   | 4df6e8d0453521a508e202f30de838b39f3077b8 | a5dc21817ec9b782feef22e2a1ebda60db32ef38 | 17830 | KIT=5 -d1
+
+# scej: SCEJ ch., http://bb-scej.scei.co.jp/scej/main.xml, as it was in July 2003 (2003-07/) and after the channel had moved
+#     (moved/), and http://scejch.scej-online.jp/JCH/main.xml, in July 2004 (2004-07/)
+scej/2003-07/amx/confirm_yesno                       | 02eb4ac035d8570448d0a1446ceb6e22ea175037 | bac2617ef2b0d08fc4d2c819a45aae31d7f11199 | 6053 | KIT=5
+scej/2003-07/amx/main                                | = scej/2003-07/amx/top
+scej/2003-07/amx/top                                 | 731a5c9bb3b8c81fdaadbd7179b05976d7646b55 | cf890452c2daae6ace9ae5bc789013003e953d01 | 8616 | KIT=5
+scej/2004-07/mingol/xml/amx/main                     | 811209f3785fdf056ad4b1019f4af34e40732b04 | 5443aa0395720faf189c9b8b004a536af5c7ce88 | 9087 | KIT=5 -d1
+scej/2004-07/mingol/xml/amx/scej_scrshot             | cb5b9c7b46c3478b42868c82df084cdd825cf1eb | 712bc3b42b83a036581f46e23cbd3c9fbd395674 | 2150 | KIT=5 -d1
+scej/2004-07/mingol/xml/ground/bg3f                  | c3083d995e9f150b79690aa2bd40c7203563161b | ec3f8d4586f1a59e97c5c5b9841a80d22f448018 | 11409 | KIT=5 -d1
+scej/2004-07/psxinfo                                 | dc045bba51ecf63177fac0f8f23880ed68016048 | 30bd9baad9ec4bbb3edd5cc4a654f18b193e92ad | 4160 | KIT=8 -d1
+scej/2004-07/scej                                    | 20cb7dd898b6c822c3818c7da7d0384a42636436 | 9916db5c3525c7ec659e8a35b74deed3c3318f6a | 40815 | KIT=8 -d1
+scej/2004-07/schedule/schedule                       | 003db86ea2e13a097f3e8962574dee2a7a81f875 | 2b48ed6ad9e7ab714d0b6417cc820fa1a60e4f73 | 29402 | KIT=8 -d1
+scej/2004-07/top/topbg_normal                        | 1324c96fde15228dc36463607b7d64e88df61a21 | b749b1137e137d989e7987be42596693f9502643 | 7064 | KIT=8 -d1
+scej/moved/psxinfo                                   | a80cd4ea9aca65b6f653d9986a8f734a147fb3a4 | 34ed597787677fd34c12520a4facf16d2b3244a3 | 3093 | KIT=8 -d1
+scej/moved/scej                                      | = scej/2004-07/scej

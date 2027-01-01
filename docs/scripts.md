@@ -177,6 +177,17 @@ left, each has a folder with its date, which is not in the path of the server. A
   buttons, and `link_00` to `link_02` are what they open; `acs` is the list of the accessories, and
   `whatsnew`, `aboutpsn` and `support` are pages of text. `bg` is the window behind them all, which
   takes the orders of `include/background.inc`.
+- `scej`: SCEJ ch., 12 scripts of Sony's, two of them the same files as others, in the versions of its
+  two servers. Of the first one, in `2003-07/`, the first page (`amx/top`) and its question are left;
+  the window behind it and its focus are lost. `moved/` is what that server had in the end, a notice
+  that the channel has moved. The second server is `2004-07/`: `scej` is the first page, channels with
+  their items that move as `main.xml` says. `include/menu.inc` keeps the tree of the items and, for
+  each one, the places of all the others when it is the current one, in a heap that is an array
+  (`include/exheap.inc`), and `include/image_queue.inc` loads the images one at a time.
+  `schedule/schedule` is the list of the titles, `psxinfo` a page of text, `top/topbg_normal` the dots
+  behind the first page, and `mingol/` the pages of the golf games with their window (`bg3f`), which
+  are still those of 2003. `mingol/xml/amx/abst_text` is missing: a third of the file of the server is
+  lost.
 
 ### The library
 
@@ -184,9 +195,9 @@ The companies wrote their scripts with a library of Sony's, `src/channels/includ
 `bn.inc`, which includes the other files (natives, constants and the helpers that every channel shares,
 `wait_xml_load`, `get_tag_attr`, `copy_string`, ...) and gives the script its stack of 1280 cells.
 `common/`, which EA and KONAMI use, is from the samples of Sony: the window behind the page and the help
-of the buttons. `bbml/download.inc` starts a download. A channel has its own include files in
-`src/channels/<channel>/include/`, looked up before the library and `src/bnx/include/` (`core.inc`,
-`float.inc`).
+of the buttons. `bbml/download.inc` starts a download and `escape.inc` writes a string as a part of a
+URL. A channel has its own include files in `src/channels/<channel>/include/`, looked up before the
+library and `src/bnx/include/` (`core.inc`, `float.inc`).
 
 The modules compiled with `-d1` hold the number of the file and the line of every statement, and they
 agree across the companies: that gives the number of files, their order and the place of each helper. The
