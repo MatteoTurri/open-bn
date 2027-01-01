@@ -170,6 +170,13 @@ left, each has a folder with its date, which is not in the path of the server. A
   first page. The functions that each page of the disc has a copy of are in `include/`, most of them
   in `textarea.inc`, the text that scrolls. Four scripts are files of `bn`; no page that is left
   uses them.
+- `psnow`: PlayStation Now, 17 scripts of Sony's. `main` is the first page, with the opening
+  (`include/opening_logo.inc`). It and the other menus (`information`, `accessory`, `software`,
+  `nowhot`, `comsoon`, `genre`) are a ring of items that turns, `include/ring_menu.inc`: a script of
+  its own that takes orders from the page. `hot` is the page of a title, a crystal with three
+  buttons, and `link_00` to `link_02` are what they open; `acs` is the list of the accessories, and
+  `whatsnew`, `aboutpsn` and `support` are pages of text. `bg` is the window behind them all, which
+  takes the orders of `include/background.inc`.
 
 ### The library
 
@@ -190,9 +197,9 @@ names of the files are the original ones, which a script of another channel has 
 
 There are several versions of the library, told apart by those lines and by the parameters of some
 natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
-`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 1 to 5, 7, 8 and 9.
-The other versions, the helpers that none of these scripts calls and the constants `WITH_MSGBOX` and
-`WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
+`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 1 to 9.
+Version 6a, the helpers that none of these scripts calls and the constant `WITH_WND_VAR` of `bn.inc`
+are for channels that are not here yet: `make check` does not cover them.
 
 | KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
 |---|---|---|---|---|

@@ -108,3 +108,22 @@ bbguide/menu                                         | 58f8213153f3f7a8d32c85fad
 bbguide/qa                                           | c301db1d06529b5ed18060ba85c11b90837da3a0 | 2a35459c26c5fc4999d673a5d2a7a9aa5ae425d7 | 49763 | KIT=9 -d1
 bbguide/text_nofocus                                 | 3556ba4660d265dbe882df33986c1be16b361834 | d38c49a98b36c58251f6175e4b5e2d5eab18254a | 51527 | KIT=9 -d1
 bbguide/text_tex                                     | = bn/guide/text_tex
+
+# psnow: PlayStation Now, http://bb-scej.scei.co.jp/psnow/main.xml
+psnow/amx/aboutpsn                                   | 13b267c7e0867067b205a89dce2c6f27c71378a0 | 15fff6eff4f03c2286731987a5a0af0d827154b1 | 17728 | KIT=5 -d1
+psnow/amx/accessory                                  | 391e47cb92bef3584ba08c804ec92a1350e0c309 | 21351c1e6a89e2e7e6996ae0a6e330afc998e461 | 76644 | KIT=5 -d1
+psnow/amx/acs                                        | 53210f062b8b6e55357d71096fce9505d5e844cc | e72c09d802b9605c8a2b3b42ec231c6917a66fcd | 31592 | KIT=5 -d1
+psnow/amx/bg                                         | ae06c28d887b550a2226ca848fa8cce9ebe7af26 | 34ce27e616bff84874e95cccd1aa516cdfcd3b88 | 25127 | KIT=5 -d1
+psnow/amx/comsoon                                    | 8061a0f03c5d0499c9465d8bf01f25bf1a3c7be1 | bf16377b18f29f3a80fdb44d1960e4aec54f2bdb | 76764 | KIT=5 -d1
+psnow/amx/genre                                      | bd30e65574392fc1657d50c9963b5a8338d6a16c | 7248ed0fa3ccc4ed19919663b3adf98ab950961d | 76763 | KIT=5 -d1
+psnow/amx/hot                                        | d88b9dbdc96751d98796f745952c076d76159212 | 09f7b0c943bafbf9d0c1aed4a63c368fa02c0195 | 22555 | KIT=6 -d1
+psnow/amx/information                                | a6ed1ca5da05fd4afe2ad74b13c126438685cd49 | 03e9421dd13c55431595d6ceb3d6683867d01e51 | 76664 | KIT=5 -d1
+psnow/amx/link_00                                    | 4233e7e0e2fea845da5b714e907908d154b56bf1 | b91859fa14db3dffa63e00873554e3d913fc9368 | 17716 | KIT=5 -d1
+psnow/amx/link_01                                    | c4416ee362f4bfda827366cf7cdae0ae9c7b66d0 | 97b2d09a49b4a6cc0ae56f21a23992cbf20fbebc | 29212 | KIT=5 -d1
+psnow/amx/link_02                                    | a75d2a88e836b356dc01c942d3bea845512eafa2 | 2e87f7dbf4505210fbbd85560e037e5802736087 | 14779 | KIT=5 -d1
+psnow/amx/main                                       | 1fce5cb4a17adaf0ba1074acda2316a1664e5e0b | a20c23e905996fde1c5b5062aea3522a8a826b67 | 82569 | KIT=5 -d1
+psnow/amx/nowhot                                     | d6c249d3c67a7f6f03ee343a1643f9eb13da5833 | ebe01afabb1425bfe30837ab3e10867544eff4b3 | 76761 | KIT=5 -d1
+psnow/amx/parts/focus                                | b51fbf07de9b04fed7f42fcc14a2895982af3a43 | 25363a7369b9ddb91c26116925c046708676b11c | 6527 | KIT=5
+psnow/amx/software                                   | 407a1ef334e72a5b2c621b13266ba0a0cf940673 | 861311488e09296a6cd9a3c59ac3e06181800038 | 77015 | KIT=5 -d1
+psnow/amx/support                                    | 76f8a31a23ca4c043c92efd9d0c882e2414ec2c3 | 661a691913c93a4947286b7807123b7c94073909 | 18085 | KIT=5 -d1
+psnow/amx/whatsnew                                   | 4df6e8d0453521a508e202f30de838b39f3077b8 | a5dc21817ec9b782feef22e2a1ebda60db32ef38 | 17830 | KIT=5 -d1
