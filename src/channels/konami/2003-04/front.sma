@@ -1,4 +1,4 @@
-// front.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
+// 2003-04/front.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
 // The frame of the channel: logo, frame of the texts and copyright, over a cover that fades
 
 #include <bn>

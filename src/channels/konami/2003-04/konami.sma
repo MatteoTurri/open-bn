@@ -1,4 +1,4 @@
-// konami.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
+// 2003-04/konami.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
 // The first page of the channel (konami.xml): the music, the window behind it and the other scripts
 
 #include <bn>

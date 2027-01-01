@@ -1,5 +1,5 @@
-// 2003/konami.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ KIT=7
-// The first page of the channel (konami.xml) in the version of 2003, which has a mascot on it
+// 2003-09/konami.bnx: Small 2.1.0, sc -d0 -t0 -\ -C+ -P+ -;+ KIT=7
+// The first page of the channel (konami.xml) in the version of September 2003, which has a mascot on it
 
 #include <bn>
 #pragma dynamic 2560

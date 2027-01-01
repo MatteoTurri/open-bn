@@ -1,4 +1,4 @@
-// dispbg.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
+// 2003-04/dispbg.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
 // Five bands behind the page, that turn around its right side
 
 #include <bn>

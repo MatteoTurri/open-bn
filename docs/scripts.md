@@ -129,8 +129,9 @@ they are not on the disc. Their scripts run on the same host with the same nativ
 `config/scripts.txt` plus one with the version of the library and, for some, `-d1`;
 `make scripts ARGS=channels/<channel>` checks the ones of a channel. Where the servers have the same
 file twice, or one of `bn`, only one row has the source and the other says which
-(`= capcom/amx/info`, `= bn/utility/browser_infomenu`). As for the scripts of `bn`, the repository
-has only the sources: no page, image, sound or `.bnx`.
+(`= capcom/amx/info`, `= bn/utility/browser_infomenu`). When more than one version of a channel is
+left, each has a folder with its date, which is not in the path of the server. As for the scripts of
+`bn`, the repository has only the sources: no page, image, sound or `.bnx`.
 
 - `ea`: EA Channel, 17 scripts, one for each kind of page: the opening, the menu, the pages of the
   games, the slides, the catalog, the interviews and the notices, and `bg`, the window behind them,
@@ -148,14 +149,15 @@ has only the sources: no page, image, sound or `.bnx`.
   others, a menu with the details of the item, in panels that slide in. The ring is a list
   (`parts/menu`, `include/listsys.inc`), with functions that `src/bnx/parts/general_menu.sma` has
   too and whose names are from there, and its items (`parts/menu_item`, `include/listitem.inc`).
-- `konami`: KONAMI, 15 scripts, 7 of them in `2003/`, an earlier version of the same pages. `konami`
-  is the first page: it plays the music and starts `front` (the logo and the frame of the texts),
-  `dispbg` (five bands that turn, behind them) and `menu` (all the menus and the questions); `thumb`
-  is a picture in the frame. No page has `dialog/dialog_yesno`, a question made of the objects that
-  the page describes, with its library in `include/dialog/`. In `2003/` four scripts are the same
-  source, with a few lines that `KIT` chooses, and `konami` and `menu` are files of their own.
-  `mascot/mascot` should be the mascot of the page of 2003, but both versions have there a page of
-  the file browser of `bn`.
+- `konami`: KONAMI, 15 scripts, in two versions of the same pages: `2003-04/`, whose page has its
+  last update on 28 April 2003, and `2003-09/`, with pages of 24 September 2003 and 9 January 2004.
+  `konami` is the first page: it plays the music and starts `front` (the logo and the frame of the
+  texts), `dispbg` (five bands that turn, behind them) and `menu` (all the menus and the questions);
+  `thumb` is a picture in the frame. In `2003-09/` `konami` and `menu` are files of their own, and
+  the others include those of `2003-04/`, with a few lines that `KIT` chooses. No page has
+  `dialog/dialog_yesno`, a question made of the objects that the page describes, with its library in
+  `include/dialog/`. `mascot/mascot` should be the mascot of the page of September, but both
+  versions have there a page of the file browser of `bn`.
 - `bbguide`: PlayStation BB Guide, 14 scripts of Sony's: the guide on the disc (`src/bnx/guide/`) as
   a channel, in a version of its own. `main` is the first page; `menu`, `qa` and `text_nofocus` are
   the three kinds of page (a list of links, questions and answers, text with images), `dialogbox` is

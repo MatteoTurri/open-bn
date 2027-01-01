@@ -1,4 +1,4 @@
-// thumb.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
+// 2003-04/thumb.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
 // The picture of an item, in the frame of the texts; the argument path is its address
 
 #include <bn>
