@@ -188,6 +188,21 @@ left, each has a folder with its date, which is not in the path of the server. A
   behind the first page, and `mingol/` the pages of the golf games with their window (`bg3f`), which
   are still those of 2003. `mingol/xml/amx/abst_text` is missing: a third of the file of the server is
   lost.
+- `namco`: Namco, 53 scripts, five of them the same files as others, as the channel was in January
+  2005. `namco` is the first page: its menus are rings of images on cubes, one inside the other, with a
+  character next to them (`set_chara`) and an opening (`namco_ch_opening`). `top_extra/` has another
+  opening and something that flies for the days of each season, and `gallery/` a theater to see them
+  again. The games have pages of their own: `motogp/`, `yumeria/`, `venus/` (Venus & Braves: menus, a
+  fortune teller and the downloads, for which `include/venus_server.inc` asks the server for a place)
+  and `nina/` (Death by Degrees: buttons that turn and grow until they are the page). `common/` has the
+  window of the questions and the focus, from the same samples as Bandai's. `ikuneko/` is a game with a
+  server of its own: `attract` is its first page (logo, title and a story), `portal` the pages of the
+  players, which are windows, lists and texts that the page describes, and `bg` the window behind them,
+  which has the images, the music, the voices and the stories: scenes written in the page, with a time
+  for each element. Their parts are in `include/ikuneko*.inc`. Not here yet: `xeno/xeno_menu`,
+  `tales/toe/toe_geo` and `toe_chara_dtl`, `top_extra/fall/fall_fly`, and `namco` and `set_chara` as
+  they were in November 2003. The files of `top_extra`, `R/R_menu`, `venus/networkmode/list`,
+  `tales/toe/toe_prod` and the three scripts of `taiko/` are damaged.
 
 ### The library
 
@@ -209,8 +224,9 @@ names of the files are the original ones, which a script of another channel has 
 There are several versions of the library, told apart by those lines and by the parameters of some
 natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
 `tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 1 to 9.
-Version 6a, the helpers that none of these scripts calls and the constant `WITH_WND_VAR` of `bn.inc`
-are for channels that are not here yet: `make check` does not cover them.
+`WITH_WND_VAR`, which eight scripts of Namco define, puts `wnd_var.inc`, the variables that the scripts
+of a window share, in the place of `old_0.inc`. Version 6a and the helpers that none of these scripts
+calls are for channels that are not here yet: `make check` does not cover them.
 
 | KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
 |---|---|---|---|---|
