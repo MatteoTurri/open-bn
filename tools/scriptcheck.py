@@ -12,9 +12,9 @@ needed. The include files the scripts of bn share are in src/bnx/include. A chan
 next to the script, then in src/channels/<channel>/include, then in src/channels/include, the
 library of the channels; its row gives the version of that library (KIT=n), which also decides
 the compiler. The sources of a module with line records (-d1) are laid out on its lines first
-(tools/scriptlines.py). A row that says "= PATH" is a file that the servers have twice: PATH has its
-source. It fails on a module that differs, a source that does not compile, a row without its source
-and a source without its row.
+(tools/scriptlines.py). A row that says "= PATH" is a file that the servers have twice, or one of bn
+(bn/<path>): PATH has its source. It fails on a module that differs, a source that does not compile,
+a row without its source and a source without its row.
 
     python3 tools/scriptcheck.py                   every script (in the container: `make check`)
     python3 tools/scriptcheck.py game/game         only the named ones (src/bnx/game/game.sma too)
@@ -66,7 +66,8 @@ def registry():
                 if prefix and len(parts) == 2 and parts[1].startswith('= '):
                     if prefix + parts[0] in same:
                         sys.exit(f'error: {name}:{n}: repeated row')
-                    same[prefix + parts[0]] = prefix + parts[1][2:].strip()
+                    other = parts[1][2:].strip()
+                    same[prefix + parts[0]] = other[3:] if other.startswith('bn/') else prefix + other
                     continue
                 options = re.fullmatch(r'(?:KIT=(\w+))?\s*(-d1)?', parts.pop() if len(parts) == 5 else '')
                 if (len(parts) != 4 or prefix + parts[0] in rows or not parts[3].isdigit()
