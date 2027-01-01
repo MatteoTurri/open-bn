@@ -1,4 +1,4 @@
-// bottombg.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
+// 2003-04/bottombg.bnx: Small 1.8.4, sc -d1 -t0 -\ -C+ -P+ -;+ KIT=4
 // The window behind the channel (konamibg.xml): dark blue, until the message "BG" "END"
 
 #include <bn>
@@ -19,7 +19,7 @@ main()
 
 
 	new answer;
-	// From front, or from konami in 2003
+	// From front, or from konami in 2003-09
 	do {
 		wait_message(TAG("BG"), answer);
 	} while(answer != TAG("END"));

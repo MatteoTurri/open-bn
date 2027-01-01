@@ -65,5 +65,5 @@ The build is that of 2.1.0, whose `sclinux.h` and `linux/getch.c` it takes; `scp
 from the `.sch` ones first. `-DNDEBUG` is the release build of the makefile of the kit: with the assertions
 three of the scripts of CAPCOM stop the compiler, on an unused `stock` function that tests the result of
 another one (`checkfunction()`, `sc3.c`). `operatoradjust()` has the same defect in the same lines, so the
-patch is applied here too: without it `menu` of `src/channels/konami` compiles to another module or,
-depending on the length of the paths, does not compile.
+patch is applied here too: without it `menu` of `src/channels/konami/2003-04` compiles to another
+module or, depending on the length of the paths, does not compile.

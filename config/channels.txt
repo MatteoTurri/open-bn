@@ -59,22 +59,22 @@ sonet/parts/menu                                     | bc701208b503e35b0b8c49634
 sonet/parts/menu_item                                | 692a389362238c04cfff938c26e9cd804cf14ceb | ca7c1fd0c074f10260abf283f3ce076880f15c14 | 4485 | KIT=2 -d1
 sonet/parts/scroll_text                              | c93358ebab4cf471c031f9369bad3d85f8bb4c97 | 7f71c3a37f95b64e7429e09a6e7a9d0434ca859b | 8066 | KIT=2
 
-# konami: KONAMI, http://konami-psbb.net/konami.xml, and in 2003/ an earlier version of the same pages
-konami/2003/bottombg                                 | e8a75943480dc624d23e008089ae38d9c8186e35 | de8e4a1ff1e12645c121a518cb56a5307496e3b7 | 617 | KIT=7
-konami/2003/dispbg                                   | 6aa1c760943921277084afaed6b6ba7ae4ae1af7 | bde85b0404d0078586033a36145cbbf30907793f | 6177 | KIT=7
-konami/2003/front                                    | b97021dcafa1ca0d59780cfd92c8b9f373334a67 | 0019850fe675b1e6a3b77551c8fef604e89d991e | 4205 | KIT=7
-konami/2003/konami                                   | d2953bb5789bd8fe3dfeaf769d22b2b19314ad02 | f166f0213b967c1acb70138866799fbaef7a69b7 | 3473 | KIT=7
-konami/2003/mascot/mascot                            | = bn/utility/browser_infomenu
-konami/2003/menu                                     | 6d17a0e6cd3b974da8c46e9cffac7c588a471f98 | 9639afd6a1095ef4224fc85eaff1d3ace9c15e6e | 33119 | KIT=7
-konami/2003/thumb                                    | 855ad5babb9469de654ab9d238fae16b07927e92 | d57b3710e0da2e79cd4edca19aa90d52fa47dd73 | 1674 | KIT=7
-konami/bottombg                                      | c0c5e70fb34cd7f990bc53b36b79fe63de86e131 | 0690f3bcb23df41aa58d50355500ca83263b8050 | 700 | KIT=4 -d1
+# konami: KONAMI, http://konami-psbb.net/konami.xml, as it was in April 2003 (2003-04/) and from September 2003 (2003-09/)
+konami/2003-04/bottombg                              | c0c5e70fb34cd7f990bc53b36b79fe63de86e131 | 0690f3bcb23df41aa58d50355500ca83263b8050 | 700 | KIT=4 -d1
+konami/2003-04/dispbg                                | bf659292b3a38658fceaf74c6440ebaa3f8b115a | 55264c819ba1fd55a9d3440edef0fe645792fe8b | 7347 | KIT=4 -d1
+konami/2003-04/front                                 | 65d09a222c22151a06f1051f86f93862344b44ed | 70904a0121a05a81f309d66daba9238a6d37edb5 | 4876 | KIT=4 -d1
+konami/2003-04/konami                                | 96072ae87647adf5e385410960ddec6e0d33b59a | 4c7455a99ae49bc213240f0710dc05a2d5904d17 | 3499 | KIT=4 -d1
+konami/2003-04/mascot/mascot                         | = bn/utility/browser_infomenu
+konami/2003-04/menu                                  | 1d9751110a336abfaabaf4e43bf946615aa4bef4 | ca3dd3c9386aaa91f29d2b824731314bf88e8a58 | 27793 | KIT=4 -d1
+konami/2003-04/thumb                                 | 257a5746cda77b77ae2f062374fad6f9e426d1d2 | 24d52e5be81d099b019e02ead74e82131b142077 | 1982 | KIT=4 -d1
+konami/2003-09/bottombg                              | e8a75943480dc624d23e008089ae38d9c8186e35 | de8e4a1ff1e12645c121a518cb56a5307496e3b7 | 617 | KIT=7
+konami/2003-09/dispbg                                | 6aa1c760943921277084afaed6b6ba7ae4ae1af7 | bde85b0404d0078586033a36145cbbf30907793f | 6177 | KIT=7
+konami/2003-09/front                                 | b97021dcafa1ca0d59780cfd92c8b9f373334a67 | 0019850fe675b1e6a3b77551c8fef604e89d991e | 4205 | KIT=7
+konami/2003-09/konami                                | d2953bb5789bd8fe3dfeaf769d22b2b19314ad02 | f166f0213b967c1acb70138866799fbaef7a69b7 | 3473 | KIT=7
+konami/2003-09/mascot/mascot                         | = bn/utility/browser_infomenu
+konami/2003-09/menu                                  | 6d17a0e6cd3b974da8c46e9cffac7c588a471f98 | 9639afd6a1095ef4224fc85eaff1d3ace9c15e6e | 33119 | KIT=7
+konami/2003-09/thumb                                 | 855ad5babb9469de654ab9d238fae16b07927e92 | d57b3710e0da2e79cd4edca19aa90d52fa47dd73 | 1674 | KIT=7
 konami/dialog/dialog_yesno                           | a13a75bce6f3fce13983caf42ce649722a50d091 | 03de915f371b83ec7163a31dfda1be5f28482620 | 31932 | KIT=8
-konami/dispbg                                        | bf659292b3a38658fceaf74c6440ebaa3f8b115a | 55264c819ba1fd55a9d3440edef0fe645792fe8b | 7347 | KIT=4 -d1
-konami/front                                         | 65d09a222c22151a06f1051f86f93862344b44ed | 70904a0121a05a81f309d66daba9238a6d37edb5 | 4876 | KIT=4 -d1
-konami/konami                                        | 96072ae87647adf5e385410960ddec6e0d33b59a | 4c7455a99ae49bc213240f0710dc05a2d5904d17 | 3499 | KIT=4 -d1
-konami/mascot/mascot                                 | = bn/utility/browser_infomenu
-konami/menu                                          | 1d9751110a336abfaabaf4e43bf946615aa4bef4 | ca3dd3c9386aaa91f29d2b824731314bf88e8a58 | 27793 | KIT=4 -d1
-konami/thumb                                         | 257a5746cda77b77ae2f062374fad6f9e426d1d2 | 24d52e5be81d099b019e02ead74e82131b142077 | 1982 | KIT=4 -d1
 
 # bbguide: PlayStation BB Guide, http://bb-scej.scei.co.jp/bbguide/main.xml
 bbguide/common/focus                                 | 040473967ce40060480556f6e11ac6027bcf9fa0 | 9213e35cf55f444f8d888d3370a541969bdf5bf8 | 8763 | KIT=9 -d1
