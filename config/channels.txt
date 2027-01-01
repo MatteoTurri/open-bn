@@ -76,6 +76,23 @@ konami/2003-09/menu                                  | 6d17a0e6cd3b974da8c46e9cf
 konami/2003-09/thumb                                 | 855ad5babb9469de654ab9d238fae16b07927e92 | d57b3710e0da2e79cd4edca19aa90d52fa47dd73 | 1674 | KIT=7
 konami/dialog/dialog_yesno                           | a13a75bce6f3fce13983caf42ce649722a50d091 | 03de915f371b83ec7163a31dfda1be5f28482620 | 31932 | KIT=8
 
+# bandai: Bandai, http://psbb.channel.or.jp/main.xml
+bandai/bg/bg                                         | 31da3b1c160ac865b7ebf0935120652b931a484a | 80e6a72cd45b571df0ccca0466e1ac2bc321328a | 69254 | KIT=5 -d1
+bandai/common/focus                                  | fe7603610c3440092b0af751c11c372d33f91c2f | 259a7924757b5c0126271bd47e745d744d9b78b0 | 7687 | KIT=3 -d1
+bandai/common/labelsize                              | cc2dfa5a45e404a0237bc7491a340fa90d715fe1 | b46e9074ed8c35228c578a70671578391b7e1f89 | 623 | KIT=3
+bandai/common/labelsize_dec2002                      | 68bd87112e6ef8d63d12a7f31a3fe921ea18f3ae | 986c00cd1f2ddf1b5ae6e4d5a6e3ade283049f65 | 686 | KIT=1 -d1
+bandai/common/scroll_bar                             | 180db04bf53abd86bd44766f7498844e4c699c6f | 81f66dc6e7a456db5bad24430ecf63a8784eab49 | 2566 | KIT=3 -d1
+bandai/common/scroll_bar_dec2002                     | fc377d75660b7f5b5e8c6479719ecb9d8c9f9aee | 6ca43b179e8efe5fd1911e53f4bfa9b23ff6ce4c | 2566 | KIT=1 -d1
+bandai/common/textarea                               | e2d15e6ad8caa7cf1ea5bbcc7d50e0e1e189474c | 22f933a2d7ab1f7221bc94a6edf514a1b73aab4c | 16299 | KIT=5 -d1
+bandai/common/textarea_dec2002                       | df55aa94cbf6064c576484b5b5977ac7c13d4253 | 296f5507fa9b3e2f7705b1d73c5a703d6a346804 | 16721 | KIT=1 -d1
+bandai/ground/bgm_player                             | 3830328f95465b940e97534ff169ddf16c41fba6 | 207f59a242efa4ca6228d23d0faf941f9a3ab008 | 1419 | KIT=5 -d1
+bandai/ground/bgv2                                   | 68d2a2e98d4d12c893dd136d0eb1ac60ca7555a4 | e34c706a2c13c7808b43b6cd7a60acd9e31eccdb | 31548 | KIT=5 -d1
+bandai/ground/opening                                | 862923a4e621d71e6bdc0cb51937d288cc654986 | eaaed0b2011b89d0aa15df4f83f8595aa79e6191 | 3053 | KIT=5 -d1
+bandai/ground/preload_images                         | d99556edc0b0871ed61bf7fc91010fadf25724f4 | 3546a45174ab802af841501de1af65162cfa3823 | 1055 | KIT=5 -d1
+bandai/ground/text_page1                             | 7a83ade235ecda61aeb261b677218d1b96928692 | abae6829d8f67a42b408f32508cfd837333ad451 | 3600 | KIT=5 -d1
+bandai/ground/text_page2                             | bcf553ec60af68667eaf11fe84b6a5ad87d67a43 | 7f27056ea1068b49f4cd1de421a6fe843c5d8d7f | 18155 | KIT=5 -d1
+bandai/main                                          | b99a92833baf19e3e2cf07cc74ed6d8364459092 | d7ef87aa6870ea8ab0cef7340d4058e87bac6bd3 | 1049 | KIT=3 -d1
+
 # bbguide: PlayStation BB Guide, http://bb-scej.scei.co.jp/bbguide/main.xml
 bbguide/common/focus                                 | 040473967ce40060480556f6e11ac6027bcf9fa0 | 9213e35cf55f444f8d888d3370a541969bdf5bf8 | 8763 | KIT=9 -d1
 bbguide/common/label_item                            | = bn/guide/common/label_item

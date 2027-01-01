@@ -158,6 +158,11 @@ left, each has a folder with its date, which is not in the path of the server. A
   `dialog/dialog_yesno`, a question made of the objects that the page describes, with its library in
   `include/dialog/`. `mascot/mascot` should be the mascot of the page of September, but both
   versions have there a page of the file browser of `bn`.
+- `bandai`: Bandai, 15 scripts, in two versions that the server has in folders of its own. `main` only
+  opens the window behind the page, whose script does everything. `bg/bg` is the window of 2002, rings
+  of triangles in front of a sky with the color of the hour; the parts of its texts are in `common/`,
+  where the `_dec2002` ones are older and no page uses them. `ground/bgv2` is the window of 2003, menus
+  made of cubes, which opens `text_page1` (a text) and `text_page2` (a game, with its screenshots).
 - `bbguide`: PlayStation BB Guide, 14 scripts of Sony's: the guide on the disc (`src/bnx/guide/`) as
   a channel, in a version of its own. `main` is the first page; `menu`, `qa` and `text_nofocus` are
   the three kinds of page (a list of links, questions and answers, text with images), `dialogbox` is
@@ -185,10 +190,9 @@ names of the files are the original ones, which a script of another channel has 
 
 There are several versions of the library, told apart by those lines and by the parameters of some
 natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
-`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 4, 5, 7, 8 and 9.
-The other versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`,
-`WITH_MSGBOX` and `WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not
-cover them.
+`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 1 to 5, 7, 8 and 9.
+The other versions, the helpers that none of these scripts calls and the constants `WITH_MSGBOX` and
+`WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
 
 | KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
 |---|---|---|---|---|
