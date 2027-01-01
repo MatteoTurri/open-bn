@@ -128,8 +128,9 @@ they are not on the disc. Their scripts run on the same host with the same nativ
 `config/channels.txt` lists them, with the address of each channel, in the columns of
 `config/scripts.txt` plus one with the version of the library and, for some, `-d1`;
 `make scripts ARGS=channels/<channel>` checks the ones of a channel. Where the servers have the same
-file twice, only one row has the source and the other says which (`= capcom/amx/info`). As for the
-scripts of `bn`, the repository has only the sources: no page, image, sound or `.bnx`.
+file twice, or one of `bn`, only one row has the source and the other says which
+(`= capcom/amx/info`, `= bn/utility/browser_infomenu`). As for the scripts of `bn`, the repository
+has only the sources: no page, image, sound or `.bnx`.
 
 - `ea`: EA Channel, 17 scripts, one for each kind of page: the opening, the menu, the pages of the
   games, the slides, the catalog, the interviews and the notices, and `bg`, the window behind them,
@@ -147,15 +148,24 @@ scripts of `bn`, the repository has only the sources: no page, image, sound or `
   others, a menu with the details of the item, in panels that slide in. The ring is a list
   (`parts/menu`, `include/listsys.inc`), with functions that `src/bnx/parts/general_menu.sma` has
   too and whose names are from there, and its items (`parts/menu_item`, `include/listitem.inc`).
+- `konami`: KONAMI, 15 scripts, 7 of them in `2003/`, an earlier version of the same pages. `konami`
+  is the first page: it plays the music and starts `front` (the logo and the frame of the texts),
+  `dispbg` (five bands that turn, behind them) and `menu` (all the menus and the questions); `thumb`
+  is a picture in the frame. No page has `dialog/dialog_yesno`, a question made of the objects that
+  the page describes, with its library in `include/dialog/`. In `2003/` four scripts are the same
+  source, with a few lines that `KIT` chooses, and `konami` and `menu` are files of their own.
+  `mascot/mascot` should be the mascot of the page of 2003, but both versions have there a page of
+  the file browser of `bn`.
 
 ### The library
 
 The companies wrote their scripts with a library of Sony's, `src/channels/include/`: a script includes
 `bn.inc`, which includes the other files (natives, constants and the helpers that every channel shares,
 `wait_xml_load`, `get_tag_attr`, `copy_string`, ...) and gives the script its stack of 1280 cells.
-`common/`, which only EA uses here, is from the samples of Sony: the window behind the page and the help
-of the buttons. A channel has its own include files in `src/channels/<channel>/include/`, looked up
-before the library and `src/bnx/include/` (`core.inc`, `float.inc`).
+`common/`, which EA and KONAMI use, is from the samples of Sony: the window behind the page and the help
+of the buttons. `bbml/download.inc` starts a download. A channel has its own include files in
+`src/channels/<channel>/include/`, looked up before the library and `src/bnx/include/` (`core.inc`,
+`float.inc`).
 
 The modules compiled with `-d1` hold the number of the file and the line of every statement, and they
 agree across the companies: that gives the number of files, their order and the place of each helper. The
@@ -166,9 +176,9 @@ names of the files are the original ones, which a script of another channel has 
 
 There are several versions of the library, told apart by those lines and by the parameters of some
 natives. `KIT` is the number of ours; `config/channels.txt` gives it for each script and
-`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 5 and 8. The other
-versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`, `WITH_MSGBOX` and
-`WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
+`tools/scriptcheck.py` passes it to the compiler as a constant. The scripts here use 2, 4, 5, 7 and 8. The
+other versions, the helpers that none of these scripts calls and the constants `NO_STRUTIL`, `WITH_MSGBOX`
+and `WITH_WND_VAR` of `bn.inc` are for channels that are not here yet: `make check` does not cover them.
 
 | KIT | line of `TAG` | natives (main differences) | AMX version | compiler |
 |---|---|---|---|---|
